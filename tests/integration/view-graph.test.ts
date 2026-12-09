@@ -78,7 +78,7 @@ describe("グラフ(REQ-055, 060)", () => {
 });
 
 describe("まとめの数字と更新(REQ-054, 056, 058)", () => {
-  it.fails("computeSummary: 試合数・勝率(引き分け除く)・平均 [T-0008]", () => {
+  it("computeSummary: 試合数・勝率(引き分け除く)・平均", () => {
     const s = computeSummary(POINTS);
     expect([s.count, s.wins, s.losses, s.draws, s.winRate]).toEqual([3, 1, 1, 1, 50]);
     expect(s.avgAcs).toBe(175);
