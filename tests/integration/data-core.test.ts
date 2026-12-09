@@ -83,12 +83,12 @@ describe("ノートの切り出しと安全な書き換え(REQ-022, 050, 091, 09
     const next = replaceScoreboardBlock(NOTE, 1, "result: DEFEAT");
     expect(next).toBe(NOTE.replace(BLOCK, "result: DEFEAT"));
   });
-  it.fails("loadMatches: サブフォルダも含め、Day 番号順・試合の上から順に返す [T-0004]", async () => {
+  it("loadMatches: サブフォルダも含め、Day 番号順・試合の上から順に返す", async () => {
     const store = memoryStore({ "試合メモ/Day 2.md": NOTE, "試合メモ/sub/Day 1.md": NOTE });
     const list = await loadMatches(store, "試合メモ/");
     expect(list.map((x) => `${x.day}-${x.match.matchNumber}`)).toEqual(["1-1", "1-2", "2-1", "2-2"]);
   });
-  it.fails("saveMatchSection: store.process を使い、読んでから書くまでの他の変更を上書きしない [T-0004]", async () => {
+  it("saveMatchSection: store.process を使い、読んでから書くまでの他の変更を上書きしない", async () => {
     const files: Record<string, string> = { "試合メモ/Day 1.md": NOTE };
     const store = memoryStore(files);
     await saveMatchSection(store, "試合メモ/Day 1.md", 2, "## 2戦目\n### ブリーフィング\n- changed\n");
