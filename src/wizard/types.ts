@@ -19,7 +19,11 @@ export interface StepTemplate {
 }
 
 /** 画面上の入力値。数値欄は文字列のまま持ち、検査で数値にする。 */
-export type ScoreboardInput = Partial<Record<string, string>> & { custom?: Record<string, string> };
+export interface ScoreboardInput {
+  [key: string]: string | Record<string, string> | undefined;
+  /** custom.<名前> の欄(キーは名前だけ)。 */
+  custom?: Record<string, string>;
+}
 
 export interface WizardState {
   step: StepId;

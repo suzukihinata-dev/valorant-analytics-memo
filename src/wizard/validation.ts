@@ -60,10 +60,31 @@ export function validateScoreboardInput(input: ScoreboardInput): FieldError[] {
 
 /** 入力を数値に直した ScoreboardValues にする(空欄は undefined。全角・「,」区切りの小数を正規化)。 */
 export function toScoreboardValues(input: ScoreboardInput): ScoreboardValues {
-  throw new Error("未実装: toScoreboardValues");
+  const raw = input as Record<string, string | undefined>;
+  const values: ScoreboardValues = { custom: {} };
+  const v = values as unknown as Record<string, unknown>;
+  const text = (key: string) => (raw[key] ?? "").trim();
+  if (RESULT_VALUES.includes(text("result"))) values.result = text("result") as ScoreboardValues["result"];
+  for (const key of ["agent", "map"]) if (text(key) !== "") v[key] = text(key);
+  for (const r of NUM_RULES) {
+    if (text(r.key) === "") continue;
+    const n = normalizeDecimal(text(r.key));
+    if (n !== null) v[r.key] = n;
+  }
+  const custom = (input as { custom?: Record<string, string> }).custom ?? {};
+  for (const [name, t] of Object.entries(custom)) {
+    const n = t.trim() === "" ? null : normalizeDecimal(t);
+    if (n !== null) values.custom[name] = n;
+  }
+  return values;
 }
 
 /** 勝敗とスコアの矛盾の警告(保存はできる)。 */
 export function checkConsistency(values: ScoreboardValues): Warning[] {
-  throw new Error("未実装: checkConsistency");
+  const { result, score_ally: a, score_enemy: e } = values;
+  if (result === undefined || a === undefined || e === undefined) return [];
+  if (result === "VICTORY" && a <= e) return [{ message: `結果は VICTORY ですが、味方スコア(${a})が敵スコア(${e})以下です` }];
+  if (result === "DEFEAT" && a >= e) return [{ message: `結果は DEFEAT ですが、味方スコア(${a})が敵スコア(${e})以上です` }];
+  if (result === "DRAW" && a !== e) return [{ message: `結果は DRAW ですが、味方スコア(${a})と敵スコア(${e})が等しくありません` }];
+  return [];
 }
