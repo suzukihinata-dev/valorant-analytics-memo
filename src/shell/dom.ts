@@ -1,0 +1,411 @@
+/** DOM の描画(REQ-010, 031, 034, 044, 045, 053〜058, 080)。純粋な層のモデルを HTMLElement に描く。 */
+import { resultClass, type CardModel } from "../view/card";
+import type { FieldError, StepTemplate, WizardState } from "../wizard/types";
+import { buildMatchMarkdown } from "../wizard/flow";
+import { allMetrics, applyFilter, sortPoints, type SortKey } from "../graph/aggregate";
+import { buildChartModel, formatTick, renderChartSvg } from "../graph/chart";
+import { computeSummary } from "../graph/summary";
+import { addField, moveField, removeField, renameField, resetTemplates, type PluginSettings } from "../settings/settings";
+import type { GraphViewState, MatchPoint } from "../graph/types";
+
+export interface WizardHandlers {
+  onChange(state: WizardState): void;
+  onNext(): void;
+  onBack(): void;
+  onSave(): void;
+  onPaste(text: string): void;
+}
+/** card を描く。`mm-result-*` のクラスを付け、「編集」ボタンは onEdit を呼ぶ。 */
+function node(tag: string, cls: string, text?: string): HTMLElement {
+  const e = document.createElement(tag);
+  e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void): void {
+  el.replaceChildren();
+  const root = node("div", `mm-card ${resultClass(card.header.result)}`);
+  const h = card.header;
+  const headParts = [h.result, h.score, h.agent, h.map].filter((x): x is string => x !== undefined);
+  if (headParts.length > 0) {
+    const header = node("div", "mm-card-header");
+    if (h.result) header.append(node("span", "mm-result", h.result));
+    for (const t of [h.score, h.agent, h.map]) if (t !== undefined) header.append(node("span", "mm-header-item", t));
+    root.append(header);
+  }
+  const m = card.main;
+  const mainItems: [string, string][] = [];
+  if (m.acs !== undefined) mainItems.push(["ACS", String(m.acs)]);
+  if (m.kda !== undefined) mainItems.push(["K/D/A", m.kda]);
+  if (m.kd !== undefined) mainItems.push(["K/D", String(m.kd)]);
+  if (mainItems.length > 0) {
+    const main = node("div", "mm-card-main");
+    for (const [label, value] of mainItems) {
+      const stat = node("div", "mm-stat");
+      stat.append(node("span", "mm-stat-label", label), node("span", "mm-stat-value", value));
+      main.append(stat);
+    }
+    root.append(main);
+  }
+  if (card.grid.length > 0) {
+    const grid = node("div", "mm-card-grid");
+    for (const g of card.grid) {
+      const cell = node("div", "mm-cell");
+      cell.append(node("span", "mm-cell-label", g.label), node("span", "mm-cell-value", String(g.value)));
+      grid.append(cell);
+    }
+    root.append(grid);
+  }
+  if (card.unreadableNotice !== null) root.append(node("div", "mm-notice", card.unreadableNotice));
+  const edit = node("button", "mm-edit", "編集");
+  edit.addEventListener("click", () => onEdit());
+  root.append(edit);
+  el.append(root);
+}
+const NUM_FIELDS: [string, string][] = [
+  ["score_ally", "味方スコア"], ["score_enemy", "敵スコア"], ["acs", "ACS"], ["k", "キル"], ["d", "デス"], ["a", "アシスト"],
+  ["econ", "エコレーティング"], ["fb", "ファーストブラッド"], ["plants", "スパイク設置"], ["defuses", "スパイク解除"], ["ps", "パフォーマンススコア"],
+  ["dmg_r", "ダメージ/R"], ["kill_r", "調整済みキル/R"], ["death_r", "調整済みデス/R"], ["trade_r", "トレード/R"], ["assist_r", "アシスト/R"],
+  ["ability_r", "補助系使用量/R"], ["plant_r", "スパイク設置/R"], ["defuse_r", "スパイク解除/R"],
+];
+
+/** ウィザードの現在の画面を描く(errors があれば該当欄を赤枠にして理由を欄の下に出す)。 */
+export function renderWizardStep(el: HTMLElement, state: WizardState, templates: StepTemplate[], errors: FieldError[], handlers: WizardHandlers): void {
+  let cur = state;
+  const update = (next: WizardState) => {
+    cur = next;
+    handlers.onChange(cur);
+  };
+  const setScore = (key: string, value: string) => update({ ...cur, scoreboard: { ...cur.scoreboard, [key]: value } });
+  const errorOf = (key: string) => errors.find((e) => e.field === key);
+  const scoreInput = (key: string, label: string): HTMLElement => {
+    const wrap = node("label", "mm-field");
+    wrap.append(node("span", "mm-label", label));
+    const input = document.createElement("input");
+    input.dataset.field = key;
+    input.value = (cur.scoreboard[key] as string | undefined) ?? "";
+    input.addEventListener("input", () => setScore(key, input.value));
+    const err = errorOf(key);
+    if (err) input.classList.add("mm-invalid");
+    wrap.append(input);
+    if (err) wrap.append(node("div", "mm-error", err.message));
+    return wrap;
+  };
+
+  el.replaceChildren();
+  const root = node("div", "mm-wizard");
+  root.dataset.step = state.step;
+
+  if (state.step === "info") {
+    root.append(node("div", "mm-match-number", `${state.matchNumber}戦目`), scoreInput("agent", "エージェント"), scoreInput("map", "マップ"));
+  } else if (state.step === "result") {
+    const paste = document.createElement("textarea");
+    paste.className = "mm-paste";
+    paste.placeholder = "試合後のスコアボードを貼り付け";
+    paste.addEventListener("input", () => handlers.onPaste(paste.value));
+    root.append(paste);
+    const buttons = node("div", "mm-result-buttons");
+    for (const v of ["VICTORY", "DEFEAT", "DRAW"]) {
+      const b = node("button", `mm-result-btn${cur.scoreboard.result === v ? " mm-selected" : ""}`, v);
+      b.dataset.value = v;
+      b.addEventListener("click", () => setScore("result", v));
+      buttons.append(b);
+    }
+    root.append(buttons);
+    const rerr = errorOf("result");
+    if (rerr) root.append(node("div", "mm-error", rerr.message));
+    root.append(scoreInput("agent", "エージェント"), scoreInput("map", "マップ"));
+    const grid = node("div", "mm-grid");
+    for (const [k, label] of NUM_FIELDS) grid.append(scoreInput(k, label));
+    root.append(grid);
+  } else if (state.step === "confirm") {
+    root.append(node("pre", "mm-preview", buildMatchMarkdown(cur, templates)));
+    const save = node("button", "mm-save", "保存");
+    save.addEventListener("click", () => handlers.onSave());
+    root.append(save);
+  } else {
+    const tpl = templates.find((t) => t.step === state.step);
+    for (const f of tpl?.fields ?? []) {
+      const box = node("div", "mm-field");
+      box.dataset.field = f.id;
+      box.append(node("div", "mm-label", f.label));
+      if (f.kind === "text") {
+        const ta = document.createElement("textarea");
+        ta.dataset.field = f.id;
+        ta.value = typeof cur.fields[f.id] === "string" ? (cur.fields[f.id] as string) : "";
+        ta.addEventListener("input", () => update({ ...cur, fields: { ...cur.fields, [f.id]: ta.value } }));
+        box.replaceChildren(box.firstChild as Node, ta);
+        box.removeAttribute("data-field");
+      } else {
+        const items = Array.isArray(cur.fields[f.id]) ? [...(cur.fields[f.id] as string[])] : [""];
+        const list = node("div", "mm-list");
+        const addRow = (value: string, index: number) => {
+          const input = document.createElement("input");
+          input.value = value;
+          input.addEventListener("input", () => {
+            const arr = [...((cur.fields[f.id] as string[] | undefined) ?? items)];
+            arr[index] = input.value;
+            update({ ...cur, fields: { ...cur.fields, [f.id]: arr } });
+          });
+          list.append(input);
+        };
+        items.forEach((v, i) => addRow(v, i));
+        const add = node("button", "mm-add", "＋項目を追加");
+        add.addEventListener("click", () => {
+          const arr = [...((cur.fields[f.id] as string[] | undefined) ?? items), ""];
+          addRow("", arr.length - 1);
+          update({ ...cur, fields: { ...cur.fields, [f.id]: arr } });
+        });
+        box.append(list, add);
+      }
+      root.append(box);
+    }
+  }
+  const nav = node("div", "mm-nav");
+  if (state.step !== "info") {
+    const back = node("button", "mm-back", "戻る");
+    back.addEventListener("click", () => handlers.onBack());
+    nav.append(back);
+  }
+  if (state.step !== "confirm") {
+    const next = node("button", "mm-next", "次へ");
+    next.addEventListener("click", () => handlers.onNext());
+    nav.append(next);
+  }
+  root.append(nav);
+  el.append(root);
+}
+
+export interface GraphHandlers {
+  onState(next: GraphViewState): void;
+  onOpenMatch(path: string, matchNumber: number): void;
+  onRecord(): void;
+}
+const TABLE_COLUMNS: { key: SortKey; label: string; cell: (p: MatchPoint) => string }[] = [
+  { key: "match", label: "Dayと試合", cell: (p) => p.label },
+  { key: "result", label: "結果", cell: (p) => p.values.result ?? "−" },
+  { key: "score", label: "スコア", cell: (p) => (p.values.score_ally !== undefined && p.values.score_enemy !== undefined ? `${p.values.score_ally}-${p.values.score_enemy}` : "−") },
+  { key: "agent", label: "エージェント", cell: (p) => p.values.agent ?? "−" },
+  { key: "acs", label: "ACS", cell: (p) => String(p.values.acs ?? "−") },
+  { key: "kda", label: "K/D/A", cell: (p) => (p.values.k !== undefined && p.values.d !== undefined && p.values.a !== undefined ? `${p.values.k}/${p.values.d}/${p.values.a}` : "−") },
+  { key: "dmg_r", label: "ダメージ/R", cell: (p) => String(p.values.dmg_r ?? "−") },
+  { key: "ability_r", label: "アビリティ/R", cell: (p) => String(p.values.ability_r ?? "−") },
+];
+
+/** グラフ画面(絞り込み、指標チップ、まとめ、グラフ、一覧表)を描く。 */
+export function renderGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewState, customMetrics: string[], handlers: GraphHandlers): void {
+  el.replaceChildren();
+  const w = el.clientWidth;
+  const wide = w >= 600;
+  const root = node("div", `mm-graph ${wide ? "mm-cols-2" : "mm-cols-1"}`);
+  el.append(root);
+  if (points.length === 0) {
+    root.append(node("p", "mm-empty", "まだスコアボードのある試合がありません"));
+    const rec = node("button", "mm-record", "試合を記録");
+    rec.addEventListener("click", () => handlers.onRecord());
+    root.append(rec);
+    return;
+  }
+  // 絞り込みの行
+  const filterRow = node("div", "mm-filter");
+  const range = document.createElement("select");
+  range.className = "mm-range";
+  for (const [v, label] of [["all", "すべて"], ["recent", "直近N試合"], ["day", "Dayを指定"]]) {
+    const o = document.createElement("option");
+    o.value = v;
+    o.textContent = label;
+    range.append(o);
+  }
+  range.value = state.filter.range.kind;
+  const rangeValue = document.createElement("input");
+  rangeValue.type = "number";
+  rangeValue.className = "mm-range-value";
+  rangeValue.value = String(state.filter.range.kind === "recent" ? state.filter.range.count : state.filter.range.kind === "day" ? state.filter.range.day : 5);
+  const emitFilter = () => {
+    const n = Number(rangeValue.value) || 1;
+    const rangeNext = range.value === "recent" ? { kind: "recent" as const, count: n } : range.value === "day" ? { kind: "day" as const, day: n } : { kind: "all" as const };
+    const checked = (cls: string) => Array.from(root.querySelectorAll<HTMLInputElement>(`input.${cls}`)).filter((i) => i.checked).map((i) => i.value);
+    handlers.onState({ ...state, filter: { range: rangeNext, agents: checked("mm-agent"), maps: checked("mm-map") } });
+  };
+  range.addEventListener("change", emitFilter);
+  rangeValue.addEventListener("change", emitFilter);
+  filterRow.append(range, rangeValue);
+  const options = (cls: string, values: string[], selected: string[]) => {
+    const box = node("span", `mm-filter-group ${cls}-group`);
+    for (const v of values) {
+      const label = node("label", "mm-check");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.className = cls;
+      input.value = v;
+      input.checked = selected.includes(v);
+      input.addEventListener("change", emitFilter);
+      label.append(input, document.createTextNode(v));
+      box.append(label);
+    }
+    return box;
+  };
+  const uniq = (xs: (string | undefined)[]) => [...new Set(xs.filter((x): x is string => x !== undefined && x !== ""))];
+  filterRow.append(options("mm-agent", uniq(points.map((p) => p.values.agent)), state.filter.agents), options("mm-map", uniq(points.map((p) => p.values.map)), state.filter.maps));
+  root.append(filterRow);
+  // 指標のチップ
+  const chips = node("div", "mm-chips");
+  for (const m of allMetrics(customMetrics)) {
+    const on = state.metrics.includes(m.id);
+    const chip = node("button", `mm-chip${on ? " mm-on" : ""}`, m.label);
+    chip.dataset.metric = m.id;
+    chip.addEventListener("click", () => handlers.onState({ ...state, metrics: on ? state.metrics.filter((x) => x !== m.id) : [...state.metrics, m.id] }));
+    chips.append(chip);
+  }
+  root.append(chips);
+  const filtered = applyFilter(points, state.filter);
+  // まとめの数字
+  const sum = computeSummary(filtered);
+  const summary = node("div", "mm-summary");
+  const stat = (label: string, value: string, sub = "") => {
+    const d = node("div", "mm-stat");
+    d.append(node("span", "mm-stat-label", label), node("span", "mm-stat-value", value));
+    if (sub) d.append(node("span", "mm-stat-sub", sub));
+    return d;
+  };
+  const diff = (v: number | null | undefined) => (v === null || v === undefined ? "" : `直近5試合との差 ${v >= 0 ? "+" : ""}${v.toFixed(1)}`);
+  summary.append(
+    stat("試合数", String(sum.count), `${sum.wins}勝 ${sum.losses}敗 ${sum.draws}分`),
+    stat("勝率", sum.winRate === null ? "−" : `${sum.winRate}%`),
+    stat("平均ACS", sum.avgAcs === null ? "−" : formatTick(sum.avgAcs), diff(sum.recentDiff?.acs)),
+    stat("平均K/D", sum.avgKd === null ? "−" : formatTick(sum.avgKd), diff(sum.recentDiff?.kd)),
+  );
+  root.append(summary);
+  // グラフ
+  const charts = node("div", "mm-charts");
+  const chartWidth = w === 0 ? 600 : Math.max(300, wide ? Math.floor(w / 2) - 16 : w - 16);
+  for (const id of state.metrics) {
+    const label = allMetrics(customMetrics).find((m) => m.id === id)?.label ?? id;
+    const card = node("div", "mm-chart-card");
+    card.append(node("div", "mm-chart-title", label));
+    const holder = node("div", "mm-chart");
+    holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: state.movingAverage }));
+    card.append(holder);
+    charts.append(card);
+  }
+  charts.addEventListener("click", (e) => {
+    const c = (e.target as Element).closest?.("circle[data-path]") as SVGElement | null;
+    if (c) handlers.onOpenMatch(c.getAttribute("data-path") ?? "", Number(c.getAttribute("data-match")));
+  });
+  root.append(charts);
+  // 一覧表
+  let sortKey: SortKey = "match";
+  let asc = false;
+  const table = node("table", "mm-table");
+  const thead = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  const tbody = document.createElement("tbody");
+  const fill = () => {
+    tbody.replaceChildren();
+    for (const p of sortPoints(filtered, sortKey, asc)) {
+      const tr = document.createElement("tr");
+      tr.addEventListener("click", () => handlers.onOpenMatch(p.path, p.matchNumber));
+      for (const c of TABLE_COLUMNS) tr.append(node("td", "", c.cell(p)));
+      tbody.append(tr);
+    }
+  };
+  for (const c of TABLE_COLUMNS) {
+    const th = node("th", "", c.label);
+    th.dataset.sort = c.key;
+    th.addEventListener("click", () => {
+      asc = sortKey === c.key ? !asc : true;
+      sortKey = c.key;
+      fill();
+    });
+    headRow.append(th);
+  }
+  thead.append(headRow);
+  table.append(thead, tbody);
+  fill();
+  root.append(table);
+}
+
+/** 設定画面を描く。変更のたびに onChange を呼ぶ。 */
+export function renderSettings(el: HTMLElement, settings: PluginSettings, onChange: (next: PluginSettings) => void): void {
+  let cur = settings;
+  const apply = (next: PluginSettings, rerender = false) => {
+    cur = next;
+    onChange(cur);
+    if (rerender) renderSettings(el, cur, onChange);
+  };
+  el.replaceChildren();
+  const root = node("div", "mm-settings");
+  const row = (label: string, control: HTMLElement) => {
+    const r = node("label", "mm-setting");
+    r.append(node("span", "mm-setting-label", label), control);
+    return r;
+  };
+  const folder = document.createElement("input");
+  folder.name = "folder";
+  folder.value = cur.folder;
+  folder.addEventListener("change", () => apply({ ...cur, folder: folder.value }));
+  root.append(row("保存先フォルダ", folder));
+
+  const metrics = node("div", "mm-setting-metrics");
+  cur.customMetrics.forEach((name, i) => {
+    const line = node("div", "mm-metric-row");
+    const del = node("button", "mm-remove-metric", "削除");
+    del.addEventListener("click", () => apply({ ...cur, customMetrics: cur.customMetrics.filter((_, j) => j !== i) }, true));
+    line.append(node("span", "mm-metric-name", name), del);
+    metrics.append(line);
+  });
+  const newMetric = document.createElement("input");
+  newMetric.className = "mm-new-metric";
+  newMetric.placeholder = "追加の指標の名前";
+  const addMetric = node("button", "mm-add-metric", "追加");
+  addMetric.addEventListener("click", () => {
+    const name = newMetric.value.trim();
+    if (name !== "" && !cur.customMetrics.includes(name)) apply({ ...cur, customMetrics: [...cur.customMetrics, name] }, true);
+  });
+  metrics.append(newMetric, addMetric);
+  root.append(row("追加の指標", metrics));
+
+  const ma = document.createElement("input");
+  ma.type = "checkbox";
+  ma.name = "movingAverage";
+  ma.checked = cur.movingAverage;
+  ma.addEventListener("change", () => apply({ ...cur, movingAverage: ma.checked }));
+  root.append(row("グラフに移動平均(直近5試合)を重ねる", ma));
+
+  const instruction = document.createElement("textarea");
+  instruction.name = "instruction";
+  instruction.value = cur.instruction;
+  instruction.addEventListener("change", () => apply({ ...cur, instruction: instruction.value }));
+  root.append(row("AI への依頼文", instruction));
+
+  for (const t of cur.templates) {
+    const sec = node("div", "mm-setting-step");
+    sec.dataset.step = t.step;
+    sec.append(node("div", "mm-setting-step-title", t.heading));
+    for (const f of t.fields) {
+      const line = node("div", "mm-field-row");
+      const name = document.createElement("input");
+      name.className = "mm-field-name";
+      name.value = f.label;
+      name.addEventListener("change", () => apply(renameField(cur, t.step, f.id, name.value)));
+      const idx = t.fields.findIndex((x) => x.id === f.id);
+      const up = node("button", "mm-up", "↑");
+      up.addEventListener("click", () => apply(moveField(cur, t.step, f.id, idx - 1), true));
+      const down = node("button", "mm-down", "↓");
+      down.addEventListener("click", () => apply(moveField(cur, t.step, f.id, idx + 1), true));
+      const del = node("button", "mm-del", "削除");
+      del.addEventListener("click", () => apply(removeField(cur, t.step, f.id), true));
+      line.append(name, up, down, del);
+      sec.append(line);
+    }
+    const add = node("button", "mm-add-field", "＋欄を追加");
+    add.addEventListener("click", () => apply(addField(cur, t.step, "新しい欄", "list"), true));
+    sec.append(add);
+    root.append(sec);
+  }
+  const reset = node("button", "mm-reset", "入力欄を初期値に戻す");
+  reset.addEventListener("click", () => apply(resetTemplates(cur), true));
+  root.append(reset);
+  el.append(root);
+}

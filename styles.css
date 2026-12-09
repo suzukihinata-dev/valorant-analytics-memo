@@ -1,0 +1,57 @@
+/* 試合メモ: 色は Obsidian のテーマの CSS 変数だけを使う(ライト・ダークの両方で読める)。 */
+.mm-card { border: 1px solid var(--background-modifier-border); border-radius: 8px; padding: 12px; margin: 8px 0; background: var(--background-secondary); }
+.mm-card-header { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.mm-result { font-weight: 700; }
+.mm-result-win .mm-result { color: var(--color-green); }
+.mm-result-loss .mm-result { color: var(--color-red); }
+.mm-result-draw .mm-result { color: var(--text-muted); }
+.mm-result-none .mm-result { color: var(--text-faint); }
+.mm-card-main { display: flex; gap: 24px; margin: 8px 0; }
+.mm-stat { display: flex; flex-direction: column; }
+.mm-stat-label { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.mm-stat-value { font-size: var(--font-ui-large); font-weight: 600; }
+.mm-card-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 12px; color: var(--text-muted); }
+.mm-cell { display: flex; justify-content: space-between; gap: 8px; }
+.mm-notice { color: var(--text-error); margin-top: 4px; }
+.mm-edit { margin-top: 8px; }
+
+.mm-wizard { display: flex; flex-direction: column; gap: 8px; }
+.mm-field { display: flex; flex-direction: column; gap: 2px; }
+.mm-label, .mm-setting-label { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.mm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.mm-invalid { border-color: var(--text-error); box-shadow: 0 0 0 1px var(--text-error); }
+.mm-error { color: var(--text-error); font-size: var(--font-ui-smaller); }
+.mm-hl { background-color: var(--background-modifier-success); transition: background-color 0.3s; }
+.mm-result-buttons { display: flex; gap: 8px; }
+.mm-selected { background-color: var(--interactive-accent); color: var(--text-on-accent); }
+.mm-paste { width: 100%; min-height: 4em; }
+.mm-list { display: flex; flex-direction: column; gap: 4px; }
+.mm-nav { display: flex; justify-content: space-between; margin-top: 8px; }
+.mm-preview { white-space: pre-wrap; background: var(--background-secondary); padding: 8px; border-radius: 6px; }
+.mm-suggest { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+
+.mm-graph { display: flex; flex-direction: column; gap: 12px; }
+.mm-filter, .mm-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mm-chip.mm-on { background-color: var(--interactive-accent); color: var(--text-on-accent); }
+.mm-summary { display: flex; gap: 24px; flex-wrap: wrap; }
+.mm-charts { display: grid; gap: 12px; }
+.mm-cols-1 .mm-charts { grid-template-columns: 1fr; }
+.mm-cols-2 .mm-charts { grid-template-columns: 1fr 1fr; }
+.mm-chart-title { font-weight: 600; }
+.mm-chart .mm-dot { cursor: pointer; }
+.mm-table { width: 100%; border-collapse: collapse; }
+.mm-table th, .mm-table td { border-bottom: 1px solid var(--background-modifier-border); padding: 4px 8px; text-align: left; }
+.mm-table th { cursor: pointer; color: var(--text-muted); }
+.mm-table tbody tr { cursor: pointer; }
+.mm-table tbody tr:hover { background-color: var(--background-modifier-hover); }
+.mm-empty { color: var(--text-muted); }
+
+.mm-settings { display: flex; flex-direction: column; gap: 12px; }
+.mm-setting { display: flex; flex-direction: column; gap: 4px; }
+.mm-field-row, .mm-metric-row { display: flex; gap: 4px; align-items: center; }
+.mm-setting-step-title { font-weight: 600; }
+
+/* スマホ(狭い画面)では数値欄を2列にする */
+@media (max-width: 600px) {
+  .mm-grid, .mm-card-grid { grid-template-columns: repeat(2, 1fr); }
+}

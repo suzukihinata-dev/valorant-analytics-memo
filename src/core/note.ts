@@ -1,0 +1,102 @@
+/** ノート内の試合の切り出しと、1試合だけの安全な書き換え(REQ-022, 050, 091, 093)。 */
+import { parseDayNumber } from "./day";
+import type { MatchSection, NoteStore } from "./types";
+
+/** ノート本文を `## N戦目` 単位に分ける。各セクションの最初の scoreboard ブロックだけを対象にする。 */
+/** レベル2の見出し(`## `)の行番号を、コードブロックの外だけから集める。 */
+function level2Headings(lines: string[]): number[] {
+  const heads: number[] = [];
+  let fenced = false;
+  lines.forEach((line, i) => {
+    if (/^```/.test(line)) fenced = !fenced;
+    else if (!fenced && /^## /.test(line)) heads.push(i);
+  });
+  return heads;
+}
+
+/** セクションの行から、最初の scoreboard ブロックの範囲(開始行と終了行、フェンスを含む)を返す。 */
+export function findScoreboardBlock(lines: string[]): { start: number; end: number } | null {
+  const start = lines.findIndex((l) => /^```scoreboard\s*$/.test(l));
+  if (start < 0) return null;
+  for (let i = start + 1; i < lines.length; i++) if (/^```\s*$/.test(lines[i])) return { start, end: i };
+  return null;
+}
+
+export function splitMatches(noteText: string): MatchSection[] {
+  const lines = noteText.split("\n");
+  const heads = level2Headings(lines);
+  const out: MatchSection[] = [];
+  heads.forEach((h, idx) => {
+    const m = /^## (\d+)戦目\s*$/.exec(lines[h]);
+    if (!m) return;
+    const end = idx + 1 < heads.length ? heads[idx + 1] : lines.length;
+    const sec = lines.slice(h, end);
+    const blk = findScoreboardBlock(sec);
+    out.push({
+      matchNumber: Number(m[1]),
+      headingLine: h,
+      text: sec.join("\n"),
+      scoreboardBody: blk ? sec.slice(blk.start + 1, blk.end).join("\n") : undefined,
+    });
+  });
+  return out;
+}
+
+/** 試合1つ分を Artifact 版と同じ見出し構成(`## N戦目`、`### ブリーフィング` など)の Markdown にする。 */
+export function renderMatchSection(matchNumber: number, sections: { heading: string; markdown: string }[], scoreboardBody: string): string {
+  const lines = [`## ${matchNumber}戦目`];
+  for (const sec of sections) {
+    lines.push(`### ${sec.heading}`, sec.markdown.replace(/\s+$/, ""), "");
+  }
+  lines.push("```scoreboard", scoreboardBody, "```");
+  return lines.join("\n") + "\n";
+}
+
+/** N戦目の scoreboard ブロックだけを書き換えた本文を返す(ほかの部分は 1 文字も変えない)。 */
+export function replaceScoreboardBlock(noteText: string, matchNumber: number, newBody: string): string {
+  const lines = noteText.split("\n");
+  const heads = level2Headings(lines);
+  const idx = heads.findIndex((h) => new RegExp(`^## ${matchNumber}戦目\\s*$`).test(lines[h]));
+  if (idx < 0) throw new Error(`${matchNumber}戦目が見つかりません`);
+  const from = heads[idx];
+  const to = idx + 1 < heads.length ? heads[idx + 1] : lines.length;
+  const cr = noteText.includes("\r\n") ? "\r" : "";
+  const bodyLines = newBody.split(/\r?\n/).map((l) => l + cr);
+  const blk = findScoreboardBlock(lines.slice(from, to));
+  if (blk) {
+    lines.splice(from + blk.start + 1, blk.end - blk.start - 1, ...bodyLines);
+  } else {
+    let p = to;
+    while (p > from + 1 && lines[p - 1].trim() === "") p--;
+    lines.splice(p, 0, cr, "```scoreboard" + cr, ...bodyLines, "```" + cr);
+  }
+  return lines.join("\n");
+}
+
+/** 保存先フォルダの Day ノートを読み、試合の一覧(Day 番号、試合番号、scoreboard)にする。サブフォルダも含む。 */
+export async function loadMatches(store: NoteStore, folder: string): Promise<{ day: number; match: MatchSection; path: string }[]> {
+  const paths = (await store.listNotes(folder)).filter((p) => parseDayNumber(p) !== null);
+  const out: { day: number; match: MatchSection; path: string }[] = [];
+  for (const path of paths) {
+    const day = parseDayNumber(path) as number;
+    for (const match of splitMatches(await store.read(path))) out.push({ day, match, path });
+  }
+  // Array.prototype.sort は安定。ノート内の並びは splitMatches が上から順に返している。
+  return out.sort((a, b) => a.day - b.day);
+}
+
+/** N戦目のセクション全体を置き換えた本文を返す(純粋関数)。見つからなければ Error。 */
+export function replaceMatchSection(noteText: string, matchNumber: number, sectionText: string): string {
+  const lines = noteText.split("\n");
+  const heads = level2Headings(lines);
+  const idx = heads.findIndex((h) => new RegExp(`^## ${matchNumber}戦目\\s*$`).test(lines[h]));
+  if (idx < 0) throw new Error(`${matchNumber}戦目が見つかりません`);
+  const to = idx + 1 < heads.length ? heads[idx + 1] : lines.length;
+  lines.splice(heads[idx], to - heads[idx], ...sectionText.split("\n"));
+  return lines.join("\n");
+}
+
+/** N戦目のセクションを store.process で書き換える(読んでから書くまでの他の変更を上書きしない)。 */
+export async function saveMatchSection(store: NoteStore, path: string, matchNumber: number, sectionText: string): Promise<void> {
+  await store.process(path, (current) => replaceMatchSection(current, matchNumber, sectionText));
+}

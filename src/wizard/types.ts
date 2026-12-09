@@ -1,0 +1,58 @@
+/** 基本設計: docs/design/basic/wizard.md */
+import type { ScoreboardValues } from "../core/types";
+
+export type StepId = "info" | "briefing" | "result" | "analysis" | "freeform" | "confirm";
+export const STEP_ORDER: readonly StepId[] = ["info", "briefing", "result", "analysis", "freeform", "confirm"];
+
+/** 入力欄の定義(設定で追加・削除・名前変更・並べ替えできる)。 */
+export interface FieldDef {
+  id: string;
+  label: string;
+  /** text = 1行/複数行のテキスト、list = 「＋項目を追加」の箇条書き。 */
+  kind: "text" | "list";
+}
+export interface StepTemplate {
+  step: StepId;
+  /** Markdown の見出し(`### ブリーフィング` など)。 */
+  heading: string;
+  fields: FieldDef[];
+}
+
+/** 画面上の入力値。数値欄は文字列のまま持ち、検査で数値にする。 */
+export interface ScoreboardInput {
+  [key: string]: string | Record<string, string> | undefined;
+  /** custom.<名前> の欄(キーは名前だけ)。 */
+  custom?: Record<string, string>;
+}
+
+export interface WizardState {
+  step: StepId;
+  /** 何戦目か(自動)。 */
+  matchNumber: number;
+  /** info・briefing・analysis・freeform の入力。キーは FieldDef.id。text は文字列、list は文字列配列。 */
+  fields: Record<string, string | string[]>;
+  scoreboard: ScoreboardInput;
+}
+
+export interface FieldError {
+  /** 赤枠にする欄のキー。 */
+  field: string;
+  /** 欄の下に出す理由。 */
+  message: string;
+}
+export interface Warning {
+  message: string;
+}
+
+export interface Draft {
+  state: WizardState;
+  /** 何を編集中の下書きか(新規は null、既存の試合の再編集は path と matchNumber)。 */
+  target: { path: string; matchNumber: number } | null;
+  savedAt: string;
+}
+
+/** 設定の保存先(loadData/saveData)の抽象。 */
+export interface KeyValueStore {
+  load(): Promise<Record<string, unknown>>;
+  save(data: Record<string, unknown>): Promise<void>;
+}

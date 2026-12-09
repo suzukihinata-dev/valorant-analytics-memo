@@ -1,0 +1,72 @@
+// @vitest-environment happy-dom
+// 受入テスト: F4 スコアボードの入力
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { computeDerived, normalizeDecimal, serializeScoreboard } from "../../src/core/scoreboard";
+import { saveMatch } from "../../src/shell/commands";
+import { renderWizardStep } from "../../src/shell/dom";
+import { defaultSettings } from "../../src/settings/settings";
+import { createInitialState, defaultTemplates, goNext } from "../../src/wizard/flow";
+import { applyPaste, parsePaste } from "../../src/wizard/paste";
+import { checkConsistency, toScoreboardValues, validateScoreboardInput } from "../../src/wizard/validation";
+import { INPUT, memoryStore } from "./helpers";
+
+const fields = (i: Parameters<typeof validateScoreboardInput>[0]) => validateScoreboardInput(i).map((e) => e.field).sort();
+const css = readFileSync(join(__dirname, "..", "..", "styles.css"), "utf-8");
+
+describe("F4 スコアボードの入力", () => {
+  it("REQ-030 スコアボードの項目定義", () => {
+    expect(fields(INPUT)).toEqual([]);
+    expect(fields({ ...INPUT, score_ally: "30", acs: "999", k: "99", d: "0", a: "0", econ: "999", ps: "500", dmg_r: "999.9", kill_r: "9.99" })).toEqual([]);
+    expect(fields({ ...INPUT, score_ally: "31", acs: "1000", k: "100", ps: "501", kill_r: "10", agent: "あ".repeat(31) })).toEqual(["acs", "agent", "k", "kill_r", "ps", "score_ally"]);
+    expect(fields({ ...INPUT, result: "WIN" })).toEqual(["result"]);
+    expect(toScoreboardValues({ ...INPUT, custom: { x: "3" } }).custom).toEqual({ x: 3 });
+  });
+  it("REQ-031 数値欄の格子とレスポンシブ", () => {
+    expect(css).toMatch(/\.mm-grid[^}]*repeat\(4, 1fr\)/);
+    expect(css).toMatch(/@media \(max-width: 600px\)[^@]*\.mm-grid[^}]*repeat\(2, 1fr\)/);
+    const el = document.createElement("div");
+    renderWizardStep(el, { ...createInitialState([], 1), step: "result" }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
+    expect(el.querySelector(".mm-grid")).not.toBeNull();
+  });
+  it("REQ-032 任意項目の空欄は保存しない", () => {
+    const body = serializeScoreboard(toScoreboardValues({ ...INPUT, map: "", econ: "", dmg_r: "" }));
+    expect(body).not.toMatch(/map|econ|dmg_r/);
+  });
+  it("REQ-033 自動計算する値", () => {
+    expect(computeDerived(toScoreboardValues({ ...INPUT, k: "16", d: "0", score_ally: "0", score_enemy: "0" }))).toEqual({ rounds: null, kd: 16 });
+    expect(computeDerived(toScoreboardValues(INPUT))).toEqual({ rounds: 15, kd: 0.13 });
+    expect(serializeScoreboard(toScoreboardValues(INPUT))).not.toMatch(/rounds|kd:/);
+  });
+  it("REQ-034 「次へ」での入力チェック", () => {
+    const r = goNext({ ...createInitialState([], 1), step: "result", scoreboard: { ...INPUT, acs: "" } });
+    expect(r.state.step).toBe("result");
+    const el = document.createElement("div");
+    renderWizardStep(el, r.state, defaultTemplates(), r.errors, { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
+    expect(el.querySelector('[data-field="acs"].mm-invalid')).not.toBeNull();
+    expect(el.querySelector('[data-field="acs"]')?.nextElementSibling?.textContent).toBe(r.errors[0].message);
+  });
+  it("REQ-035 勝敗とスコアの矛盾の警告", async () => {
+    const v = toScoreboardValues({ ...INPUT, score_ally: "5", score_enemy: "13" });
+    expect(checkConsistency(v)).toHaveLength(1);
+    const files = { "試合メモ/Day 1.md": "記入日時: x\n" };
+    await saveMatch(memoryStore(files), "試合メモ/Day 1.md", { ...createInitialState([], 1), scoreboard: { ...INPUT, score_ally: "5", score_enemy: "13" } }, defaultSettings(), "append");
+    expect(files["試合メモ/Day 1.md"]).toContain("score: 5-13"); // 警告だけで保存はできる
+  });
+  it("REQ-036 小数の正規化", () => {
+    expect(normalizeDecimal("３８，９")).toBe(38.9);
+    expect(serializeScoreboard(toScoreboardValues({ ...INPUT, dmg_r: "３８，９" }))).toContain("dmg_r: 38.9");
+  });
+  it("REQ-037 貼り付けによる自動入力", () => {
+    const r = parsePaste("VICTORY 13 : 2\n57 | 1 / 8 / 7 | 2 | 0 | 1 | 1");
+    expect(r.input).toEqual({ result: "VICTORY", score_ally: "13", score_enemy: "2", acs: "57", k: "1", d: "8", a: "7", econ: "2", fb: "0", plants: "1", defuses: "1" });
+    expect(applyPaste({ agent: "セージ" }, r).agent).toBe("セージ"); // 拾えなかった欄は変更しない
+    expect(parsePaste("74 | 7 / 16 / 5 | 0 | 2 | 0").input.econ).toBeUndefined(); // 右詰め
+  });
+  it("REQ-038 自動入力のハイライトと件数", () => {
+    const r = parsePaste("ダメージ : 38.9\n調整キル数 : 0.05\n設置数 : 0.07");
+    expect(r.filled).toEqual(["dmg_r", "kill_r", "plant_r"]);
+    expect(r.filled).toHaveLength(3);
+  });
+});

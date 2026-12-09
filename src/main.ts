@@ -1,0 +1,234 @@
+import { ItemView, Modal, Notice, Plugin, PluginSettingTab, type App, type MarkdownPostProcessorContext, type WorkspaceLeaf } from "obsidian";
+import { copyDayForAi, currentDay } from "./ai/copy";
+import { replaceScoreboardBlock, splitMatches } from "./core/note";
+import { parseScoreboard, serializeScoreboard } from "./core/scoreboard";
+import type { NoteStore, ScoreboardValues } from "./core/types";
+import { collectPoints } from "./graph/aggregate";
+import { createDebouncer, isTargetPath, loadGraphState, saveGraphState } from "./graph/refresh";
+import { loadSettings, saveSettings, type PluginSettings } from "./settings/settings";
+import { commandDefinitions, currentDayPath, saveMatch, startNewDay } from "./shell/commands";
+import { renderCard, renderGraphView, renderSettings, renderWizardStep } from "./shell/dom";
+import { createVaultNoteStore, type VaultLike } from "./shell/vault-store";
+import { buildCardModel } from "./view/card";
+import { createDraftManager } from "./wizard/draft";
+import { createInitialState, goBack, goNext, suggestionsFromPrevious } from "./wizard/flow";
+import { applyPaste, parsePaste } from "./wizard/paste";
+import type { FieldError, KeyValueStore, ScoreboardInput, WizardState } from "./wizard/types";
+import { checkConsistency, toScoreboardValues } from "./wizard/validation";
+import { loadMatches } from "./core/note";
+
+export const GRAPH_VIEW_TYPE = "match-memo-graph";
+
+/** この Plugin は接続だけを持つ。ロジックは src/shell と純粋な層にある。 */
+export default class MatchMemoPlugin extends Plugin {
+  declare settings: PluginSettings;
+  store!: NoteStore;
+  kv!: KeyValueStore;
+
+  async onload(): Promise<void> {
+    this.kv = { load: async () => ((await this.loadData()) as Record<string, unknown> | null) ?? {}, save: (d) => this.saveData(d) };
+    this.settings = await loadSettings(this.kv);
+    this.store = createVaultNoteStore(this.app.vault as unknown as VaultLike);
+
+    this.registerView(GRAPH_VIEW_TYPE, (leaf) => new GraphView(leaf, this));
+    this.registerMarkdownCodeBlockProcessor("scoreboard", (source, el, ctx) => this.renderBlock(source, el, ctx));
+
+    const actions: Record<string, () => Promise<void>> = {
+      "start-new-day": () => this.startDay(),
+      "add-match-today": () => this.openWizard(),
+      "record-match": () => this.openWizard(),
+      "open-score-graph": () => this.openGraph(),
+      "copy-day-for-ai": () => this.copyDay(),
+    };
+    for (const def of commandDefinitions()) {
+      this.addCommand({ id: def.id, name: def.name, callback: () => void this.guard(actions[def.id]) });
+    }
+    this.addRibbonIcon("bar-chart-2", "スコアの推移を開く", () => void this.guard(actions["open-score-graph"]));
+    this.addRibbonIcon("pencil", "試合を記録", () => void this.guard(actions["record-match"]));
+    this.addSettingTab(new MatchMemoSettingTab(this.app, this));
+  }
+
+  async persistSettings(next: PluginSettings): Promise<void> {
+    this.settings = next;
+    await saveSettings(this.kv, next);
+  }
+
+  /** 失敗は Notice で通知する(保存・コピーの Error など)。 */
+  async guard(fn: () => Promise<void>): Promise<void> {
+    try {
+      await fn();
+    } catch (e) {
+      new Notice(`試合メモ: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  async startDay(): Promise<void> {
+    const path = await startNewDay(this.store, this.settings, new Date());
+    await this.app.workspace.openLinkText(path, "", false);
+    new Notice(`${path} を作りました`);
+  }
+
+  async openWizard(): Promise<void> {
+    const path = await currentDayPath(this.store, this.settings, new Date());
+    new WizardModal(this.app, this, { kind: "new", path }).open();
+  }
+
+  async openGraph(): Promise<void> {
+    const existing = this.app.workspace.getLeavesOfType(GRAPH_VIEW_TYPE)[0];
+    const leaf = existing ?? this.app.workspace.getLeaf("tab");
+    await leaf.setViewState({ type: GRAPH_VIEW_TYPE, active: true });
+    void this.app.workspace.revealLeaf(leaf);
+  }
+
+  async copyDay(): Promise<void> {
+    const names = (await this.store.listNotes(this.settings.folder)).map((p) => p.split("/").pop() ?? p);
+    const day = currentDay(names);
+    if (day === null) throw new Error("Day のノートがありません");
+    await copyDayForAi(this.store, this.settings.folder, day, this.settings.instruction, navigator.clipboard);
+    new Notice(`Day ${day} を AI 用にコピーしました`);
+  }
+
+  async renderBlock(source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext): Promise<void> {
+    const parsed = parseScoreboard(source);
+    const onEdit = () => void this.guard(async () => {
+      const info = ctx.getSectionInfo(el);
+      const sections = splitMatches(await this.store.read(ctx.sourcePath));
+      const line = info?.lineStart ?? -1;
+      const owner = [...sections].reverse().find((s) => s.headingLine <= line);
+      if (!owner) throw new Error("この scoreboard が属する N戦目が見つかりません");
+      const input: ScoreboardInput = {};
+      for (const [k, v] of Object.entries(parsed.values as unknown as Record<string, unknown>)) if (typeof v === "string" || typeof v === "number") input[k] = String(v);
+      if (parsed.values.score_ally !== undefined) { input.score_ally = String(parsed.values.score_ally); input.score_enemy = String(parsed.values.score_enemy ?? ""); }
+      for (const [name, n] of Object.entries(parsed.values.custom)) (input.custom ??= {})[name] = String(n);
+      new WizardModal(this.app, this, { kind: "block", path: ctx.sourcePath, matchNumber: owner.matchNumber, input, unknownLines: parsed.unknownLines }).open();
+    });
+    renderCard(el, buildCardModel(parsed), onEdit);
+  }
+}
+
+type WizardTarget =
+  | { kind: "new"; path: string }
+  | { kind: "block"; path: string; matchNumber: number; input: ScoreboardInput; unknownLines: string[] };
+
+class WizardModal extends Modal {
+  private state!: WizardState;
+  private errors: FieldError[] = [];
+  private suggestions: string[] = [];
+
+  constructor(app: App, private plugin: MatchMemoPlugin, private target: WizardTarget) {
+    super(app);
+  }
+
+  async onOpen(): Promise<void> {
+    const matches = (await loadMatches(this.plugin.store, this.plugin.settings.folder)).map((m) => m.match);
+    this.suggestions = suggestionsFromPrevious(matches);
+    if (this.target.kind === "block") {
+      this.state = { step: "result", matchNumber: this.target.matchNumber, fields: {}, scoreboard: this.target.input };
+    } else {
+      const draft = await createDraftManager(this.plugin.kv).load();
+      const here = matches.length; // 1つ前までの試合から、前回値を初期値にする
+      const inPath = (await loadMatches(this.plugin.store, this.plugin.settings.folder)).filter((m) => m.path === (this.target as { path: string }).path);
+      const next = inPath.reduce((max, m) => Math.max(max, m.match.matchNumber), 0) + 1;
+      this.state = draft && draft.target === null ? draft.state : createInitialState(matches.slice(0, here), next);
+    }
+    this.render();
+  }
+
+  private render(): void {
+    renderWizardStep(this.contentEl, this.state, this.plugin.settings.templates, this.errors, {
+      onChange: (s) => {
+        this.state = s;
+        if (this.target.kind === "new") void createDraftManager(this.plugin.kv).save({ state: s, target: null, savedAt: new Date().toISOString() });
+      },
+      onNext: () => void this.next(),
+      onBack: () => { this.errors = []; this.state = goBack(this.state); this.render(); },
+      onSave: () => void this.save(),
+      onPaste: (text) => this.paste(text),
+    });
+    if (this.state.step === "briefing" && this.suggestions.length > 0) {
+      const hint = document.createElement("div");
+      hint.className = "mm-suggest";
+      hint.textContent = `前の試合の「次の試合で試すこと」: ${this.suggestions.join(" / ")}`;
+      this.contentEl.prepend(hint);
+    }
+  }
+
+  private async next(): Promise<void> {
+    const r = goNext(this.state);
+    this.errors = r.errors;
+    if (r.errors.length === 0 && this.state.step === "result") {
+      for (const w of checkConsistency(toScoreboardValues(this.state.scoreboard))) new Notice(w.message);
+      if (this.target.kind === "block") { await this.save(); return; }
+    }
+    this.state = r.state;
+    this.render();
+  }
+
+  private paste(text: string): void {
+    const result = parsePaste(text);
+    this.state = { ...this.state, scoreboard: applyPaste(this.state.scoreboard, result) };
+    this.render();
+    for (const key of result.filled) this.contentEl.querySelector(`[data-field="${key}"]`)?.classList.add("mm-hl");
+    setTimeout(() => this.contentEl.querySelectorAll(".mm-hl").forEach((e) => e.classList.remove("mm-hl")), 2000);
+    new Notice(`${result.filled.length}項目を入力しました`);
+  }
+
+  private async save(): Promise<void> {
+    await this.plugin.guard(async () => {
+      if (this.target.kind === "block") {
+        const body = serializeScoreboard(toScoreboardValues(this.state.scoreboard) as ScoreboardValues, this.target.unknownLines);
+        const n = this.target.matchNumber;
+        await this.plugin.store.process(this.target.path, (t) => replaceScoreboardBlock(t, n, body));
+      } else {
+        await saveMatch(this.plugin.store, this.target.path, this.state, this.plugin.settings, "append");
+        await createDraftManager(this.plugin.kv).clear();
+      }
+      this.close();
+      new Notice("保存しました");
+    });
+  }
+}
+
+class GraphView extends ItemView {
+  private refresh = createDebouncer(() => void this.render(), 500);
+
+  constructor(leaf: WorkspaceLeaf, private plugin: MatchMemoPlugin) {
+    super(leaf);
+  }
+  getViewType(): string { return GRAPH_VIEW_TYPE; }
+  getDisplayText(): string { return "スコアの推移"; }
+  getIcon(): string { return "bar-chart-2"; }
+
+  async onOpen(): Promise<void> {
+    const touch = (path: string) => { if (isTargetPath(path, this.plugin.settings.folder)) this.refresh.call(); };
+    const vault = this.app.vault;
+    this.registerEvent(vault.on("create", (f) => touch(f.path)));
+    this.registerEvent(vault.on("modify", (f) => touch(f.path)));
+    this.registerEvent(vault.on("delete", (f) => touch(f.path)));
+    this.registerEvent(vault.on("rename", (f, old) => { touch(f.path); touch(old); }));
+    new ResizeObserver(() => this.refresh.call()).observe(this.contentEl);
+    await this.render();
+  }
+  async onClose(): Promise<void> { this.refresh.cancel(); }
+
+  private async render(): Promise<void> {
+    const s = this.plugin.settings;
+    const points = await collectPoints(this.plugin.store, s.folder);
+    const state = { ...(await loadGraphState(this.plugin.kv)) };
+    state.movingAverage = state.movingAverage || s.movingAverage;
+    renderGraphView(this.contentEl, points, state, s.customMetrics, {
+      onState: (next) => void saveGraphState(this.plugin.kv, next).then(() => this.render()),
+      onOpenMatch: (path, n) => void this.app.workspace.openLinkText(`${path}#${n}戦目`, "", false),
+      onRecord: () => void this.plugin.openWizard(),
+    });
+  }
+}
+
+class MatchMemoSettingTab extends PluginSettingTab {
+  constructor(app: App, private plugin: MatchMemoPlugin) {
+    super(app, plugin);
+  }
+  display(): void {
+    renderSettings(this.containerEl, this.plugin.settings, (next) => void this.plugin.persistSettings(next));
+  }
+}

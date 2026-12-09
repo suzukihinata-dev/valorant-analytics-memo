@@ -1,0 +1,106 @@
+// @vitest-environment happy-dom
+// 結合テスト: Obsidian の殻(基本設計 docs/design/basic/obsidian-shell.md)
+// すべて pending(失敗を期待する)。理由の欄のタスクIDは、印を外す実装 Issue に置き換える。
+import { describe, expect, it } from "vitest";
+import { createVaultNoteStore, type VaultLike } from "../../src/shell/vault-store";
+import { commandDefinitions, currentDayPath, saveMatch, startNewDay } from "../../src/shell/commands";
+import { renderCard, renderGraphView, renderSettings, renderWizardStep } from "../../src/shell/dom";
+import { defaultSettings } from "../../src/settings/settings";
+import { buildCardModel } from "../../src/view/card";
+import { parseScoreboard } from "../../src/core/scoreboard";
+import type { NoteStore } from "../../src/core/types";
+import type { WizardState } from "../../src/wizard/types";
+
+function memoryVault(files: Record<string, string>): VaultLike {
+  return {
+    getMarkdownFiles: () => Object.keys(files).map((path) => ({ path })),
+    cachedRead: async (f) => files[f.path],
+    getAbstractFileByPath: (p) => (p in files ? { path: p } : null),
+    create: async (p, c) => { files[p] = c; },
+    process: async (f, fn) => (files[f.path] = fn(files[f.path])),
+    createFolder: async () => {},
+  };
+}
+function memoryStore(files: Record<string, string>): NoteStore {
+  return {
+    listNotes: async (folder) => Object.keys(files).filter((p) => p.startsWith(folder)),
+    read: async (p) => files[p], create: async (p, c) => { files[p] = c; },
+    process: async (p, fn) => { files[p] = fn(files[p]); },
+  };
+}
+const NOW = new Date(2026, 11, 10, 9, 30);
+const STATE: WizardState = { step: "confirm", matchNumber: 1, fields: { focus: ["詰める"] }, scoreboard: { result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セージ", acs: "57", k: "1", d: "8", a: "7" } };
+
+describe("Vault の NoteStore(REQ-050, 093)", () => {
+  it("createVaultNoteStore: listNotes は保存先の .md だけ(サブフォルダ込み)を返す", async () => {
+    const store = createVaultNoteStore(memoryVault({ "試合メモ/Day 1.md": "", "試合メモ/sub/Day 2.md": "", "他/x.md": "" }));
+    expect((await store.listNotes("試合メモ/")).sort()).toEqual(["試合メモ/Day 1.md", "試合メモ/sub/Day 2.md"]);
+  });
+  it("createVaultNoteStore: read・create・process が Vault に委譲される", async () => {
+    const files: Record<string, string> = { "a/Day 1.md": "x" };
+    const store = createVaultNoteStore(memoryVault(files));
+    expect(await store.read("a/Day 1.md")).toBe("x");
+    await store.process("a/Day 1.md", (c) => c + "y");
+    await store.create("a/Day 2.md", "z");
+    expect(files).toEqual({ "a/Day 1.md": "xy", "a/Day 2.md": "z" });
+  });
+});
+
+describe("コマンド(REQ-001〜004, 010, 013, 072)", () => {
+  it("commandDefinitions: 5つのコマンドを返す", () => {
+    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "スコアの推移を開く", "現在のDayをAI用にコピー"]);
+  });
+  it("startNewDay: 最大番号 + 1 のノートを作る", async () => {
+    const files: Record<string, string> = { "試合メモ/Day 1.md": "", "試合メモ/Day 3.md": "" };
+    expect(await startNewDay(memoryStore(files), defaultSettings(), NOW)).toBe("試合メモ/Day 4.md");
+    expect(files["試合メモ/Day 4.md"].startsWith("記入日時:")).toBe(true);
+  });
+  it("currentDayPath: 最大の Day のパス、なければ Day 1 を作る", async () => {
+    const files: Record<string, string> = { "試合メモ/Day 2.md": "" };
+    expect(await currentDayPath(memoryStore(files), defaultSettings(), NOW)).toBe("試合メモ/Day 2.md");
+    expect(await currentDayPath(memoryStore({}), defaultSettings(), NOW)).toBe("試合メモ/Day 1.md");
+  });
+  it("saveMatch: append は末尾に追加、replace は N戦目だけ置き換える", async () => {
+    const files: Record<string, string> = { "試合メモ/Day 1.md": "記入日時: x\n" };
+    const store = memoryStore(files);
+    await saveMatch(store, "試合メモ/Day 1.md", STATE, defaultSettings(), "append");
+    expect(files["試合メモ/Day 1.md"]).toContain("## 1戦目");
+    await saveMatch(store, "試合メモ/Day 1.md", { ...STATE, scoreboard: { ...STATE.scoreboard, acs: "99" } }, defaultSettings(), "replace");
+    expect(files["試合メモ/Day 1.md"]).toContain("acs: 99");
+    expect(files["試合メモ/Day 1.md"].match(/## 1戦目/g)).toHaveLength(1);
+  });
+});
+
+describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
+  it("renderCard: 結果のクラスと「編集」ボタンを描く", () => {
+    const el = document.createElement("div");
+    let edited = false;
+    renderCard(el, buildCardModel(parseScoreboard("result: VICTORY\nscore: 13-2")), () => { edited = true; });
+    expect(el.querySelector(".mm-result-win")).not.toBeNull();
+    (el.querySelector("button.mm-edit") as HTMLButtonElement).click();
+    expect(edited).toBe(true);
+  });
+  it("renderWizardStep: 検査エラーの欄を赤枠にして理由を欄の下に出す", () => {
+    const el = document.createElement("div");
+    renderWizardStep(el, { ...STATE, step: "result" }, [], [{ field: "acs", message: "ACSを入力してください" }], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
+    expect(el.querySelector('[data-field="acs"].mm-invalid')).not.toBeNull();
+    expect(el.textContent).toContain("ACSを入力してください");
+  });
+  it("renderGraphView: 試合が0件のときは案内と「試合を記録」ボタンを出す", () => {
+    const el = document.createElement("div");
+    let recorded = false;
+    renderGraphView(el, [], { filter: { range: { kind: "all" }, agents: [], maps: [] }, metrics: ["acs"], movingAverage: false }, [], { onState() {}, onOpenMatch() {}, onRecord: () => { recorded = true; } });
+    expect(el.textContent).toContain("まだスコアボードのある試合がありません");
+    (el.querySelector("button.mm-record") as HTMLButtonElement).click();
+    expect(recorded).toBe(true);
+  });
+  it("renderSettings: 保存先の変更が onChange に渡る", () => {
+    const el = document.createElement("div");
+    let next = defaultSettings();
+    renderSettings(el, defaultSettings(), (s) => { next = s; });
+    const input = el.querySelector('input[name="folder"]') as HTMLInputElement;
+    input.value = "別/";
+    input.dispatchEvent(new Event("change"));
+    expect(next.folder).toBe("別/");
+  });
+});

@@ -1,0 +1,68 @@
+# 基本設計: スコアボード表示とグラフ画面(view-graph)
+
+Issue #8 (T-0008) / 親の要件: #3 `docs/requirements/match-memo-plugin.md` / 依存: データ基盤 #4(`docs/design/basic/data-core.md`)
+対象の要件: REQ-044〜046、050〜060
+
+## 1. 責務
+scoreboard のカード表示と、グラフ画面の**モデルと計算**。Obsidian の描画(`registerMarkdownCodeBlockProcessor`、`ItemView`、DOM、`styles.css`)は薄い殻とし、集計・絞り込み・軸の計算・SVG の組み立て・まとめの数字・更新の間引きは、Obsidian に依存しない純粋な TypeScript に置く。
+- カードのモデル(3段、読めない行の通知、結果の色のクラス)(REQ-042、044、045)
+- 集計(保存先の全ノート → `MatchPoint`)、絞り込み、一覧表の並べ替え、指標(REQ-050〜054、057)
+- 指標ごとの折れ線グラフ(軸、目盛り、線の切れ、点、平均線、移動平均)と SVG への変換(REQ-055、060)
+- まとめの数字(REQ-056)
+- 更新の間引き(0.5秒)、対象パスの判定、画面の状態の保存(REQ-054、058)
+
+「編集」ボタン(REQ-046)はカードの殻からウィザード(#7)の「対戦結果」だけを開き、保存はデータ基盤の `replaceScoreboardBlock` を使う。この基本設計に固有の関数は持たない。
+
+## 2. 構成
+| ファイル | 内容 |
+|---|---|
+| `src/view/card.ts` | `buildCardModel`、`resultClass` |
+| `src/graph/types.ts` | `MatchPoint`、`Filter`、`GraphViewState`、`Summary`、`ChartModel` |
+| `src/graph/aggregate.ts` | 指標、集計、絞り込み、並べ替え |
+| `src/graph/chart.ts` | 軸、目盛り、グラフのモデルと SVG |
+| `src/graph/summary.ts` | まとめの数字 |
+| `src/graph/refresh.ts` | デバウンス、対象パス、画面の状態の保存 |
+
+## 3. 公開インターフェース
+シグネチャはスタブが正。
+
+| 関数 | 責務 | 要件 |
+|---|---|---|
+| `buildCardModel(parsed)` | 3段のモデルと「読めない行があります(N行目)」 | REQ-042, 044 |
+| `resultClass(result)` | 勝ち・負け・引き分けの CSS クラス | REQ-045 |
+| `allMetrics(custom)` / `defaultMetrics()` | 全指標(custom 含む)と初期の4指標 | REQ-054 |
+| `metricValue(point, metric)` | 指標の値。欠けていれば null、K/D は自動計算 | REQ-052 |
+| `collectPoints(store, folder)` | 保存先を読み、Day 番号順・ノート内の上からの順の `MatchPoint` に | REQ-050〜052 |
+| `applyFilter(points, filter)` | 範囲・エージェント・マップで絞り込む | REQ-054 |
+| `sortPoints(points, key, asc)` | 一覧表の並べ替え(既定は新しい試合が上) | REQ-057 |
+| `computeAxis(values)` | 縦軸の範囲と3本の目盛り | REQ-055 |
+| `xTickLabels(points, width)` | `D2-3` の目盛り(間引き、最初と最後は必ず) | REQ-055 |
+| `buildChartModel(points, metric, opts)` | 線分(値のない試合で切る)、点、平均線、移動平均、空の判定 | REQ-055, 060 |
+| `renderChartSvg(model)` | SVG 文字列(ライブラリなし) | REQ-055 |
+| `computeSummary(points)` | 試合数、勝率、平均ACS、平均K/D、直近5試合との差 | REQ-056 |
+| `createDebouncer(fn, ms)` | 最後の呼び出しから 500ms 後に1回だけ実行 | REQ-058 |
+| `isTargetPath(path, folder)` | 保存先(サブフォルダ込み)のノートか | REQ-058 |
+| `loadGraphState` / `saveGraphState` | 絞り込み・指標・移動平均の保存と復元 | REQ-054 |
+
+## 4. 依存関係
+- 内部: `aggregate.ts` が `types.ts` とデータ基盤(`note.ts` の `loadMatches`、`scoreboard.ts` の `parseScoreboard`、`computeDerived`)に依存。`chart.ts`・`summary.ts` は `aggregate.ts` の `metricValue` に依存。`refresh.ts` はウィザードの `KeyValueStore` 型だけに依存。
+- 外部: なし。描画の殻(`MarkdownCodeBlockProcessor`、`ItemView`)は別の実装。
+- 性能(REQ-059): `collectPoints` は500試合で1秒以内を目標にする。ノートを1回ずつ読み、解析は1度だけ行う。
+
+## 5. エラーの扱い
+- 必須が欠けた試合も `MatchPoint` に含め、値は `null` として扱う。0 とは扱わない。
+- 読めない行は例外にせず、カードの通知にする。
+- 試合が0件・指標が全部欠け・1件だけの場合は、`ChartModel.empty` と点の数で表し、文言は殻が決める(REQ-060)。
+- 状態の読み込みで壊れたデータは、初期値(`defaultMetrics`、範囲 all)に戻す。
+
+## 6. テスト
+- 結合テスト: `tests/integration/view-graph.test.ts`(17 関数に1つ以上。pending、理由は T-0008)。
+- 型チェック: `npm run typecheck`。
+
+## 7. 詳細設計への分け方
+| 詳細設計 | 対象 |
+|---|---|
+| カード(#11) | `card.ts` |
+| 集計と指標 | `aggregate.ts` |
+| グラフ | `chart.ts` |
+| まとめと更新 | `summary.ts`、`refresh.ts` |

@@ -1,0 +1,27 @@
+# testfirst-waterfall: PR と Issue と Milestone（目標）の紐付けを検査する。
+# feature ブランチからの PR で、ブランチ名のタスクID・本文の Closes #N・Issue の phase ラベル・
+# Open な Milestone・Milestone の「対象の工程」を確かめる（scripts/check_pr_link.py）。
+# ブランチ保護の必須チェックに `link` を入れると、紐付けのない PR はマージできなくなる。
+# Issue 側（ラベルや Milestone）を直したあとは、PR の本文を編集するか、Re-run で再検査する。
+name: Link check
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check PR ↔ Issue ↔ Milestone
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/check_pr_link.py

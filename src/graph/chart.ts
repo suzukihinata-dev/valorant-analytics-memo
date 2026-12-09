@@ -1,0 +1,146 @@
+/** 指標ごとの SVG 折れ線グラフ(REQ-055, 060)。 */
+import { metricValue } from "./aggregate";
+import type { ChartModel, MatchPoint, MetricId } from "./types";
+
+/** グラフの余白と高さ(px)。 */
+export const CHART_LAYOUT = { height: 200, padL: 40, padR: 12, padT: 12, padB: 24 } as const;
+
+export interface ChartOptions { width: number; movingAverage: boolean }
+
+/** 縦軸の範囲(最小・最大に幅の10%、下端は0未満にしない、全部同じ値なら±1)と3本の目盛り。 */
+export function computeAxis(values: number[]): { min: number; max: number; ticks: number[] } {
+  if (values.length === 0) return { min: 0, max: 1, ticks: [0, 0.5, 1] };
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  let min: number;
+  let max: number;
+  if (lo === hi) {
+    min = lo - 1;
+    max = hi + 1;
+  } else {
+    const pad = (hi - lo) * 0.1;
+    min = lo - pad;
+    max = hi + pad;
+  }
+  min = Math.max(0, min);
+  return { min, max, ticks: [min, (min + max) / 2, max] };
+}
+/** 横軸の目盛りのラベル(`D2-3`)。70px 未満は間引き、最初と最後は必ず表示、360px 未満は出さない。 */
+export function xTickLabels(points: MatchPoint[], width: number): (string | null)[] {
+  const n = points.length;
+  const out: (string | null)[] = points.map(() => null);
+  if (n === 0 || width < 360) return out;
+  if (n === 1) return [points[0].label];
+  const plotW = width - CHART_LAYOUT.padL - CHART_LAYOUT.padR;
+  const step = plotW / (n - 1);
+  const k = Math.max(1, Math.ceil(70 / step));
+  const show: number[] = [];
+  for (let i = 0; i < n; i += k) show.push(i);
+  const last = n - 1;
+  if (show[show.length - 1] !== last) {
+    // 最後は必ず出す。直前の目盛りが 70px 未満に近ければ、最初以外のその目盛りを外す。
+    if ((last - show[show.length - 1]) * step < 70 && show.length > 1) show.pop();
+    show.push(last);
+  }
+  for (const i of show) out[i] = points[i].label;
+  return out;
+}
+/** 10 以上は小数1桁、10 未満は小数2桁。 */
+export function formatTick(v: number): string {
+  return Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2);
+}
+
+function tooltipOf(p: MatchPoint): string {
+  const v = p.values;
+  const parts = [`Day${p.day} ${p.matchNumber}戦目`];
+  if (v.agent !== undefined) parts.push(v.agent);
+  if (v.result !== undefined) parts.push(v.score_ally !== undefined && v.score_enemy !== undefined ? `${v.result} ${v.score_ally}-${v.score_enemy}` : v.result);
+  if (v.acs !== undefined) parts.push(`ACS ${v.acs}`);
+  return parts.join(" / ");
+}
+
+export function buildChartModel(points: MatchPoint[], metric: MetricId, options: ChartOptions): ChartModel {
+  const { width } = options;
+  const { height, padL, padR, padT, padB } = CHART_LAYOUT;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+  const n = points.length;
+  const vals = points.map((p) => metricValue(p, metric));
+  const present = vals.filter((v): v is number => v !== null);
+  const axis = computeAxis(present);
+  const xAt = (i: number) => (n <= 1 ? padL + plotW / 2 : padL + (i * plotW) / (n - 1));
+  const yAt = (v: number) => padT + plotH * (1 - (v - axis.min) / (axis.max - axis.min));
+
+  const dots: ChartModel["dots"] = [];
+  const segments: ChartModel["segments"] = [];
+  let run: { x: number; y: number }[] = [];
+  points.forEach((p, i) => {
+    const v = vals[i];
+    if (v === null) {
+      if (run.length > 0) segments.push(run);
+      run = [];
+      return;
+    }
+    const x = xAt(i);
+    const y = yAt(v);
+    run.push({ x, y });
+    dots.push({ x, y, result: p.values.result, label: p.label, tooltip: tooltipOf(p), path: p.path, matchNumber: p.matchNumber });
+  });
+  if (run.length > 0) segments.push(run);
+
+  const avg = present.length > 0 ? present.reduce((a, b) => a + b, 0) / present.length : null;
+  let movingAverage: ChartModel["movingAverage"] = null;
+  if (options.movingAverage && n >= 5) {
+    movingAverage = [];
+    for (let i = 4; i < n; i++) {
+      const win = vals.slice(i - 4, i + 1).filter((v): v is number => v !== null);
+      if (win.length > 0) movingAverage.push({ x: xAt(i), y: yAt(win.reduce((a, b) => a + b, 0) / win.length) });
+    }
+  }
+  return {
+    width, height, segments, dots,
+    yAxis: { min: axis.min, max: axis.max, ticks: axis.ticks.map((t) => ({ y: yAt(t), label: formatTick(t) })) },
+    xTicks: xTickLabels(points, width).flatMap((label, i) => (label === null ? [] : [{ x: xAt(i), label }])),
+    average: avg === null ? null : { y: yAt(avg), label: `平均 ${formatTick(avg)}` },
+    movingAverage,
+    empty: present.length === 0,
+  };
+}
+/** ChartModel を SVG 文字列にする(ライブラリなし、色は Obsidian の CSS 変数)。 */
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const num = (v: number) => String(Math.round(v * 100) / 100);
+
+export function renderChartSvg(model: ChartModel): string {
+  const { width, height } = model;
+  const { padL, padR } = CHART_LAYOUT;
+  const out: string[] = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" class="mm-chart" role="img">`];
+  for (const t of model.yAxis.ticks) {
+    out.push(`<line class="mm-grid" x1="${padL}" x2="${width - padR}" y1="${num(t.y)}" y2="${num(t.y)}" stroke="var(--background-modifier-border)"/>`);
+    out.push(`<text class="mm-ytick" x="${padL - 4}" y="${num(t.y + 4)}" text-anchor="end" fill="var(--text-muted)" font-size="10">${esc(t.label)}</text>`);
+  }
+  for (const t of model.xTicks) {
+    out.push(`<text class="mm-xtick" x="${num(t.x)}" y="${height - 6}" text-anchor="middle" fill="var(--text-muted)" font-size="10">${esc(t.label)}</text>`);
+  }
+  if (model.empty) {
+    out.push(`<text class="mm-empty" x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="var(--text-muted)">記録なし</text>`);
+  } else {
+    if (model.average) {
+      out.push(`<line class="mm-avg" x1="${padL}" x2="${width - padR}" y1="${num(model.average.y)}" y2="${num(model.average.y)}" stroke="var(--text-faint)" stroke-dasharray="4 4"/>`);
+      out.push(`<text class="mm-avg-label" x="${width - padR}" y="${num(Math.max(12, model.average.y - 4))}" text-anchor="end" fill="var(--text-muted)" font-size="10">${esc(model.average.label)}</text>`);
+    }
+    for (const seg of model.segments) {
+      if (seg.length >= 2) out.push(`<polyline class="mm-line" fill="none" stroke="var(--text-accent)" stroke-width="1.5" points="${seg.map((p) => `${num(p.x)},${num(p.y)}`).join(" ")}"/>`);
+    }
+    if (model.movingAverage && model.movingAverage.length >= 2) {
+      out.push(`<polyline class="mm-ma" fill="none" stroke="var(--text-muted)" stroke-width="1" points="${model.movingAverage.map((p) => `${num(p.x)},${num(p.y)}`).join(" ")}"/>`);
+    }
+    for (const d of model.dots) {
+      const kind = d.result === "VICTORY" ? "win" : d.result === "DEFEAT" ? "loss" : "draw";
+      const color = kind === "win" ? "var(--color-green)" : kind === "loss" ? "var(--color-red)" : "var(--text-muted)";
+      const paint = kind === "draw" ? `fill="none" stroke="${color}" stroke-width="2"` : `fill="${color}" stroke="${color}"`;
+      out.push(`<circle class="mm-dot mm-dot-${kind}" cx="${num(d.x)}" cy="${num(d.y)}" r="5" ${paint} data-path="${esc(d.path)}" data-match="${d.matchNumber}"><title>${esc(d.tooltip)}</title></circle>`);
+    }
+  }
+  out.push("</svg>");
+  return out.join("\n");
+}

@@ -1,0 +1,38 @@
+{
+  "agents": [
+    "claude-code",
+    "codex"
+  ],
+  "task_id_style": "number",
+  "test_command": "npm test",
+  "review": "self",
+  "protected_branches": [
+    "main",
+    "develop"
+  ],
+  "feature_prefix": "feature/",
+  "generated_files": [
+    "docs/TASK.md",
+    "docs/ARCHIVE.md",
+    "docs/DEPENDENCIES.md"
+  ],
+  "commit_types": [
+    "test",
+    "feat",
+    "refactor",
+    "fix",
+    "docs",
+    "chore",
+    "revert"
+  ],
+  "task_id_pattern": "(?:T|R\\d+|BL)-\\d{4}",
+  "effort_days": {
+    "小": 0.5,
+    "中": 1,
+    "大": 2
+  },
+  "stale_days": 3,
+  "forecast_days": 14,
+  "achieve_order": "tree",
+  "confirm_req_assumptions": false
+}
