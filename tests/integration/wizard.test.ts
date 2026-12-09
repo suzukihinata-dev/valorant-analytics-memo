@@ -46,7 +46,7 @@ describe("画面遷移と初期値(REQ-010, 012, 014)", () => {
 });
 
 describe("入力チェック(REQ-030, 034, 035, 036)", () => {
-  it.fails("validateScoreboardInput: 必須の欠け・範囲外・数字でない値を欄ごとに返す [T-0007]", () => {
+  it("validateScoreboardInput: 必須の欠け・範囲外・数字でない値を欄ごとに返す", () => {
     const e = validateScoreboardInput({ ...FULL, acs: "", k: "100", d: "x" });
     expect(e.map((x) => x.field).sort()).toEqual(["acs", "d", "k"]);
   });
