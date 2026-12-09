@@ -11,7 +11,7 @@ Open な Milestone（目標）ごとの依存関係です。閉じた Milestone 
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：7 / 28 件完了
+進捗：8 / 28 件完了
 
 ```mermaid
 flowchart LR
@@ -31,7 +31,7 @@ flowchart LR
   i11["T-0011 · DD<br/>詳細設計: 表示とグラフ - カード"]:::ready
   i12["T-0012 · DD<br/>詳細設計: AI コピー・設定・公開 - AI コピー"]:::ready
   i14["✓ T-0014 · DD<br/>詳細設計: データ基盤 - scoreboard"]:::done
-  i15["T-0015 · DD<br/>詳細設計: データ基盤 - note<br/>@suzukihinata-dev"]:::doing
+  i15["✓ T-0015 · DD<br/>詳細設計: データ基盤 - note"]:::done
   i17["T-0017 · DD<br/>詳細設計: ウィザード - 入力チェック"]:::ready
   i18["T-0018 · DD<br/>詳細設計: ウィザード - 貼り付け"]:::ready
   i19["T-0019 · DD<br/>詳細設計: ウィザード - 下書き"]:::ready
@@ -45,9 +45,9 @@ flowchart LR
   i31["T-0031 · IMP<br/>実装: データ基盤 - scoreboard - pa…"]:::ready
   i32["T-0032 · IMP<br/>実装: データ基盤 - scoreboard - se…"]:::ready
   i33["T-0033 · IMP<br/>実装: データ基盤 - scoreboard - no…"]:::ready
-  i35["T-0035 · IMP<br/>実装: データ基盤 - ノート - splitMatc…"]:::wait
-  i36["T-0036 · IMP<br/>実装: データ基盤 - ノート - renderMat…"]:::wait
-  i37["T-0037 · IMP<br/>実装: データ基盤 - ノート - loadMatch…"]:::wait
+  i35["T-0035 · IMP<br/>実装: データ基盤 - ノート - splitMatc…"]:::ready
+  i36["T-0036 · IMP<br/>実装: データ基盤 - ノート - renderMat…"]:::ready
+  i37["T-0037 · IMP<br/>実装: データ基盤 - ノート - loadMatch…"]:::ready
   i6["T-0006 · REVIEW<br/>まとめレビュー: アプリを完成させる。<br/>@suzukihinata-dev"]:::doing
   i3 --> i4
   i3 --> i7
