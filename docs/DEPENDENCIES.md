@@ -21,7 +21,7 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i3["T-0003 · REQ<br/>要件定義書のレビューと未確定部分の確定"]:::ready
+  i3["T-0003 · REQ<br/>要件定義書のレビューと未確定部分の確定<br/>@suzukihinata-dev"]:::doing
   i4["T-0004 · BD<br/>要件 ＃3 の基本設計"]:::wait
   i5["T-0005 · DD<br/>基本設計 ＃4 の詳細設計"]:::wait
   i6["T-0006 · REVIEW<br/>まとめレビュー: アプリを完成させる。<br/>@suzukihinata-dev"]:::doing
