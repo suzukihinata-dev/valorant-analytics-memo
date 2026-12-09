@@ -72,7 +72,7 @@ describe("グラフ(REQ-055, 060)", () => {
     expect(m.segments).toHaveLength(2);
     expect(m.average?.label).toContain("175");
   });
-  it.fails("renderChartSvg: SVG 文字列を返す [T-0008]", () => {
+  it("renderChartSvg: SVG 文字列を返す", () => {
     expect(renderChartSvg(buildChartModel(POINTS, "acs", { width: 600, movingAverage: false }))).toMatch(/^<svg/);
   });
 });
