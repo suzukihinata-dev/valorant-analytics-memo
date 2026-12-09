@@ -91,7 +91,7 @@ flowchart LR
   i132["✓ T-0132 · IMP<br/>実装: Obsidian の殻 - グラフと設定の描画…"]:::done
   i134["✓ T-0134 · IMP<br/>実装: Obsidian の殻 - 接続とビルド - …"]:::done
   i135["✓ T-0135 · IMP<br/>実装: Obsidian の殻 - 接続とビルド - …"]:::done
-  i118["T-0118 · ST<br/>システム・受入テスト: 受入テスト 49 件を Gre…"]:::ready
+  i118["T-0118 · ST<br/>システム・受入テスト: 受入テスト 49 件を Gre…<br/>@suzukihinata-dev"]:::doing
   i6["T-0006 · REVIEW<br/>まとめレビュー: アプリを完成させる。<br/>@suzukihinata-dev"]:::doing
   i3 --> i4
   i3 --> i7
