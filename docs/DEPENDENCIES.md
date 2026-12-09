@@ -11,7 +11,7 @@ Open な Milestone（目標）ごとの依存関係です。閉じた Milestone 
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：57 / 68 件完了
+進捗：58 / 68 件完了
 
 ```mermaid
 flowchart LR
@@ -42,7 +42,7 @@ flowchart LR
   i25["✓ T-0025 · DD<br/>詳細設計: AI コピー・設定・公開 - 設定"]:::done
   i26["✓ T-0026 · DD<br/>詳細設計: AI コピー・設定・公開 - 公開要件"]:::done
   i119["T-0119 · DD<br/>詳細設計: Obsidian の殻 - Vault と…<br/>@suzukihinata-dev"]:::doing
-  i120["T-0120 · DD<br/>詳細設計: Obsidian の殻 - カードとウィザ…<br/>@suzukihinata-dev"]:::doing
+  i120["✓ T-0120 · DD<br/>詳細設計: Obsidian の殻 - カードとウィザ…"]:::done
   i121["T-0121 · DD<br/>詳細設計: Obsidian の殻 - グラフと設定の…"]:::ready
   i122["T-0122 · DD<br/>詳細設計: Obsidian の殻 - 接続とビルド"]:::ready
   i28["✓ T-0028 · IMP<br/>実装: データ基盤 - Day の採番とノート名 - …"]:::done
@@ -85,8 +85,8 @@ flowchart LR
   i124["T-0124 · IMP<br/>実装: Obsidian の殻 - Vault とコマ…"]:::wait
   i125["T-0125 · IMP<br/>実装: Obsidian の殻 - Vault とコマ…"]:::wait
   i126["T-0126 · IMP<br/>実装: Obsidian の殻 - Vault とコマ…"]:::wait
-  i128["T-0128 · IMP<br/>実装: Obsidian の殻 - カードとウィザード…"]:::wait
-  i129["T-0129 · IMP<br/>実装: Obsidian の殻 - カードとウィザード…"]:::wait
+  i128["T-0128 · IMP<br/>実装: Obsidian の殻 - カードとウィザード…"]:::ready
+  i129["T-0129 · IMP<br/>実装: Obsidian の殻 - カードとウィザード…"]:::ready
   i118["T-0118 · ST<br/>システム・受入テスト: 受入テスト 49 件を Gre…"]:::ready
   i6["T-0006 · REVIEW<br/>まとめレビュー: アプリを完成させる。<br/>@suzukihinata-dev"]:::doing
   i3 --> i4
