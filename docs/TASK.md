@@ -4,12 +4,11 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 393 コミット先行（マージした PR 57 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 397 コミット先行（マージした PR 58 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：55 / 57 件完了
-完了見込み：2026-12-11（直近の実績 29.25 人日/日、残り 1 人日） · ⚠ 期限に間に合わない見込み
+進捗：56 / 57 件完了
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
@@ -62,7 +61,7 @@
 - [x] T-0068 [IMP] 実装: AI コピー・設定・公開 - 設定 - addField・removeField・renameField (#68) @suzukihinata-dev
 - [x] T-0069 [IMP] 実装: AI コピー・設定・公開 - 設定 - moveField・resetTemplates (#69) @suzukihinata-dev
 - [x] T-0071 [IMP] 実装: AI コピー・設定・公開 - 公開要件 - validateManifest (#71) @suzukihinata-dev
-- [ ] T-0072 [IMP] 実装: AI コピー・設定・公開 - 公開要件 - missingRootFiles・findForbiddenImports (#72) @suzukihinata-dev
+- [x] T-0072 [IMP] 実装: AI コピー・設定・公開 - 公開要件 - missingRootFiles・findForbiddenImports (#72) @suzukihinata-dev
 - [x] T-0074 [IMP] 実装: AI コピー・設定・公開 - AI コピー - defaultInstruction・extractTexts (#74) @suzukihinata-dev
 - [x] T-0075 [IMP] 実装: AI コピー・設定・公開 - AI コピー - previousMatch・currentDay (#75) @suzukihinata-dev
 - [x] T-0076 [IMP] 実装: AI コピー・設定・公開 - AI コピー - buildAiText (#76) @suzukihinata-dev
