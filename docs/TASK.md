@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 359 コミット先行（マージした PR 52 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 360 コミット先行（マージした PR 52 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
@@ -66,7 +66,7 @@
 - [x] T-0074 [IMP] 実装: AI コピー・設定・公開 - AI コピー - defaultInstruction・extractTexts (#74) @suzukihinata-dev
 - [x] T-0075 [IMP] 実装: AI コピー・設定・公開 - AI コピー - previousMatch・currentDay (#75) @suzukihinata-dev
 - [x] T-0076 [IMP] 実装: AI コピー・設定・公開 - AI コピー - buildAiText (#76) @suzukihinata-dev
-- [ ] T-0077 [IMP] 実装: AI コピー・設定・公開 - AI コピー - copyDayForAi (#77)
+- [ ] T-0077 [IMP] 実装: AI コピー・設定・公開 - AI コピー - copyDayForAi (#77) @suzukihinata-dev
 - [ ] T-0006 [REVIEW] まとめレビュー: アプリを完成させる。 (#6) @suzukihinata-dev
 
 ## 要件を確定させる
