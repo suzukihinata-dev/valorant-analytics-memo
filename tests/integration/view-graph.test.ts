@@ -96,7 +96,7 @@ describe("まとめの数字と更新(REQ-054, 056, 058)", () => {
     expect(isTargetPath("試合メモ/sub/Day 1.md", "試合メモ/")).toBe(true);
     expect(isTargetPath("その他/Day 1.md", "試合メモ/")).toBe(false);
   });
-  it.fails("loadGraphState / saveGraphState: 絞り込みと指標を保存して復元する [T-0008]", async () => {
+  it("loadGraphState / saveGraphState: 絞り込みと指標を保存して復元する", async () => {
     let data: Record<string, unknown> = {};
     const store: KeyValueStore = { load: async () => data, save: async (d) => { data = d; } };
     const state = { filter: { range: { kind: "recent" as const, count: 5 }, agents: [], maps: [] }, metrics: ["acs"], movingAverage: true };
