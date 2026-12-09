@@ -61,7 +61,7 @@ describe("グラフ(REQ-055, 060)", () => {
     expect(computeAxis([0, 10]).min).toBe(0);
     expect(computeAxis([0, 10]).ticks).toHaveLength(3);
   });
-  it.fails("xTickLabels: 最初と最後は必ず出し、360px 未満は出さない [T-0008]", () => {
+  it("xTickLabels: 最初と最後は必ず出し、360px 未満は出さない", () => {
     const labels = xTickLabels(POINTS, 800);
     expect(labels[0]).toBe("D1-1");
     expect(labels[2]).toBe("D2-1");
