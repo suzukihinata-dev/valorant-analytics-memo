@@ -1,7 +1,8 @@
 /** ウィザードの画面遷移と初期値(REQ-010, 012, 014, 030)。 */
-import { parseScoreboard } from "../core/scoreboard";
+import { renderMatchSection } from "../core/note";
+import { parseScoreboard, serializeScoreboard } from "../core/scoreboard";
 import type { MatchSection } from "../core/types";
-import { validateScoreboardInput } from "./validation";
+import { toScoreboardValues, validateScoreboardInput } from "./validation";
 import { STEP_ORDER } from "./types";
 import type { FieldError, StepTemplate, WizardState } from "./types";
 
@@ -59,10 +60,37 @@ export function goBack(state: WizardState): WizardState {
 
 /** 「この試合で意識すること」の欄に参考として出す、前の試合の「次の試合で試すこと」。 */
 export function suggestionsFromPrevious(previous: MatchSection[]): string[] {
-  throw new Error("未実装: suggestionsFromPrevious");
+  const last = previous[previous.length - 1];
+  if (!last) return [];
+  const lines = last.text.split(/\r?\n/);
+  const start = lines.findIndex((l) => l.trim() === "#### 次の試合で試すこと");
+  if (start < 0) return [];
+  const out: string[] = [];
+  for (let i = start + 1; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^#|^```/.test(l)) break;
+    const m = /^-\s+(.*\S)\s*$/.exec(l);
+    if (m) out.push(m[1]);
+  }
+  return out;
 }
 
 /** 確認画面のプレビューと、保存する試合セクションの Markdown(Artifact 版と同じ見出し構成)。 */
 export function buildMatchMarkdown(state: WizardState, templates: StepTemplate[]): string {
-  throw new Error("未実装: buildMatchMarkdown");
+  const sections: { heading: string; markdown: string }[] = [];
+  for (const t of templates) {
+    const parts: string[] = [];
+    for (const f of t.fields) {
+      const v = state.fields[f.id];
+      if (Array.isArray(v)) {
+        const items = v.map((x) => x.trim()).filter((x) => x !== "");
+        if (items.length > 0) parts.push(`#### ${f.label}\n` + items.map((x) => `- ${x}`).join("\n"));
+      } else if (typeof v === "string" && v.trim() !== "") {
+        parts.push(t.fields.length === 1 && f.kind === "text" ? v.trim() : `#### ${f.label}\n${v.trim()}`);
+      }
+    }
+    if (parts.length > 0) sections.push({ heading: t.heading, markdown: parts.join("\n\n") });
+  }
+  const body = serializeScoreboard(toScoreboardValues(state.scoreboard));
+  return renderMatchSection(state.matchNumber, sections, body);
 }
