@@ -4,12 +4,12 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 75 コミット先行（マージした PR 9 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 76 コミット先行（マージした PR 9 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：8 / 29 件完了
-完了見込み：2026-12-11（直近の実績 13.50 人日/日、残り 20.5 人日） · ⚠ 期限に間に合わない見込み
+進捗：8 / 31 件完了
+完了見込み：2026-12-11（直近の実績 13.50 人日/日、残り 22.5 人日） · ⚠ 期限に間に合わない見込み
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
@@ -39,6 +39,8 @@
 - [ ] T-0036 [IMP] 実装: データ基盤 - ノート - renderMatchSection・replaceScoreboardBlock (#36)
 - [ ] T-0037 [IMP] 実装: データ基盤 - ノート - loadMatches・saveMatchSection (#37)
 - [ ] T-0039 [IMP] 実装: ウィザード - 画面遷移とテンプレート - defaultTemplates・createInitialState (#39)
+- [ ] T-0040 [IMP] 実装: ウィザード - 画面遷移とテンプレート - goNext・goBack (#40)
+- [ ] T-0041 [IMP] 実装: ウィザード - 画面遷移とテンプレート - suggestionsFromPrevious・buildMatchMarkdown (#41)
 - [ ] T-0006 [REVIEW] まとめレビュー: アプリを完成させる。 (#6) @suzukihinata-dev
 
 ## 要件を確定させる
