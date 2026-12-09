@@ -94,7 +94,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     (el.querySelector("button.mm-record") as HTMLButtonElement).click();
     expect(recorded).toBe(true);
   });
-  it.fails("renderSettings: 保存先の変更が onChange に渡る [T-0117]", () => {
+  it("renderSettings: 保存先の変更が onChange に渡る", () => {
     const el = document.createElement("div");
     let next = defaultSettings();
     renderSettings(el, defaultSettings(), (s) => { next = s; });
