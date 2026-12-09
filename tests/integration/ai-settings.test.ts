@@ -13,10 +13,10 @@ const SECTION = "## 2戦目\n### ブリーフィング\n- 詰める\n### 分析\
 const mp = (day: number, n: number): MatchPoint => ({ day, matchNumber: n, path: `Day ${day}.md`, label: `D${day}-${n}`, values: { custom: {} } });
 
 describe("AI 用コピー(REQ-070〜072)", () => {
-  it.fails("defaultInstruction: 空でない依頼文の初期値 [T-0009]", () => {
+  it("defaultInstruction: 空でない依頼文の初期値", () => {
     expect(defaultInstruction().length).toBeGreaterThan(0);
   });
-  it.fails("extractTexts: 分析・ブリーフィング・対戦結果を取り出す [T-0009]", () => {
+  it("extractTexts: 分析・ブリーフィング・対戦結果を取り出す", () => {
     const t = extractTexts(SECTION);
     expect(t.briefing).toContain("詰める");
     expect(t.analysis).toContain("良かった");
