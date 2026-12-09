@@ -11,7 +11,7 @@ Open な Milestone（目標）ごとの依存関係です。閉じた Milestone 
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：1 / 12 件完了
+進捗：2 / 12 件完了
 
 ```mermaid
 flowchart LR
@@ -22,16 +22,16 @@ flowchart LR
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i3["✓ T-0003 · REQ<br/>要件定義書のレビューと未確定部分の確定"]:::done
-  i4["T-0004 · BD<br/>基本設計: データ基盤(Day・ノート入出力・scor…<br/>@suzukihinata-dev"]:::doing
-  i7["T-0007 · BD<br/>基本設計: ウィザード入力"]:::wait
-  i8["T-0008 · BD<br/>基本設計: スコアボード表示とグラフ画面"]:::wait
-  i9["T-0009 · BD<br/>基本設計: AI 用コピー・設定・公開要件"]:::wait
-  i5["T-0005 · DD<br/>詳細設計: データ基盤 - Day の採番とノート名"]:::wait
+  i4["✓ T-0004 · BD<br/>基本設計: データ基盤(Day・ノート入出力・scor…"]:::done
+  i7["T-0007 · BD<br/>基本設計: ウィザード入力"]:::ready
+  i8["T-0008 · BD<br/>基本設計: スコアボード表示とグラフ画面"]:::ready
+  i9["T-0009 · BD<br/>基本設計: AI 用コピー・設定・公開要件"]:::ready
+  i5["T-0005 · DD<br/>詳細設計: データ基盤 - Day の採番とノート名"]:::ready
   i10["T-0010 · DD<br/>基本設計 ＃7 の詳細設計（ウィザード入力）"]:::wait
   i11["T-0011 · DD<br/>基本設計 ＃8 の詳細設計（スコアボード表示とグラフ画…"]:::wait
   i12["T-0012 · DD<br/>基本設計 ＃9 の詳細設計（AI 用コピー・設定・公開…"]:::wait
-  i14["T-0014 · DD<br/>詳細設計: データ基盤 - scoreboard"]:::wait
-  i15["T-0015 · DD<br/>詳細設計: データ基盤 - note"]:::wait
+  i14["T-0014 · DD<br/>詳細設計: データ基盤 - scoreboard"]:::ready
+  i15["T-0015 · DD<br/>詳細設計: データ基盤 - note"]:::ready
   i6["T-0006 · REVIEW<br/>まとめレビュー: アプリを完成させる。<br/>@suzukihinata-dev"]:::doing
   i3 --> i4
   i3 --> i7
