@@ -76,7 +76,8 @@ describe("下書き(REQ-011)", () => {
     let data: Record<string, unknown> = {};
     const store: KeyValueStore = { load: async () => data, save: async (d) => { data = d; } };
     const m = createDraftManager(store);
-    await m.save({ state: createInitialState([], 1), target: null, savedAt: "2026-12-09T21:00:00Z" });
+    const state = { step: "info" as const, matchNumber: 1, fields: {}, scoreboard: {} };
+    await m.save({ state, target: null, savedAt: "2026-12-09T21:00:00Z" });
     expect((await m.load())?.state.matchNumber).toBe(1);
     await m.clear();
     expect(await m.load()).toBeNull();
