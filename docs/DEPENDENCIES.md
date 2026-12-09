@@ -88,7 +88,7 @@ flowchart LR
   i128["✓ T-0128 · IMP<br/>実装: Obsidian の殻 - カードとウィザード…"]:::done
   i129["✓ T-0129 · IMP<br/>実装: Obsidian の殻 - カードとウィザード…"]:::done
   i131["✓ T-0131 · IMP<br/>実装: Obsidian の殻 - グラフと設定の描画…"]:::done
-  i132["T-0132 · IMP<br/>実装: Obsidian の殻 - グラフと設定の描画…"]:::ready
+  i132["T-0132 · IMP<br/>実装: Obsidian の殻 - グラフと設定の描画…<br/>@suzukihinata-dev"]:::doing
   i134["T-0134 · IMP<br/>実装: Obsidian の殻 - 接続とビルド - …"]:::ready
   i135["T-0135 · IMP<br/>実装: Obsidian の殻 - 接続とビルド - …"]:::ready
   i118["T-0118 · ST<br/>システム・受入テスト: 受入テスト 49 件を Gre…"]:::ready
