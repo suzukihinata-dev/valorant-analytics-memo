@@ -42,12 +42,12 @@ describe("scoreboard の解析・保存・計算(REQ-033, 040〜043)", () => {
     expect(parsed.values.score_ally).toBe(13);
     expect(serializeScoreboard(parsed.values, parsed.unknownLines)).toBe(BLOCK);
   });
-  it.fails("parseScoreboard: 知らないキーを保持し、読めない行の番号を返す [T-0004]", () => {
+  it("parseScoreboard: 知らないキーを保持し、読めない行の番号を返す", () => {
     const parsed = parseScoreboard(`${BLOCK}\nmemo: 手書き\nこれは読めない`);
     expect(parsed.unknownLines).toContain("memo: 手書き");
     expect(parsed.unreadable.map((u) => u.line)).toEqual([7]);
   });
-  it.fails("parseScoreboard: Artifact 版の日本語キーを読み込み、legacy を立てる [T-0004]", () => {
+  it("parseScoreboard: Artifact 版の日本語キーを読み込み、legacy を立てる", () => {
     const parsed = parseScoreboard("結果: VICTORY\nスコア: 13-2\nK: 1");
     expect(parsed.legacy).toBe(true);
     expect(parsed.values.k).toBe(1);
