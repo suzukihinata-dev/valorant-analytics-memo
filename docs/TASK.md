@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 252 コミット先行（マージした PR 36 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 253 コミット先行（マージした PR 36 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
@@ -40,7 +40,7 @@
 - [x] T-0037 [IMP] 実装: データ基盤 - ノート - loadMatches・saveMatchSection (#37) @suzukihinata-dev
 - [x] T-0039 [IMP] 実装: ウィザード - 画面遷移とテンプレート - defaultTemplates・createInitialState (#39) @suzukihinata-dev
 - [x] T-0040 [IMP] 実装: ウィザード - 画面遷移とテンプレート - goNext・goBack (#40) @suzukihinata-dev
-- [ ] T-0041 [IMP] 実装: ウィザード - 画面遷移とテンプレート - suggestionsFromPrevious・buildMatchMarkdown (#41)
+- [ ] T-0041 [IMP] 実装: ウィザード - 画面遷移とテンプレート - suggestionsFromPrevious・buildMatchMarkdown (#41) @suzukihinata-dev
 - [x] T-0043 [IMP] 実装: ウィザード - 入力チェック - validateScoreboardInput (#43) @suzukihinata-dev
 - [x] T-0044 [IMP] 実装: ウィザード - 入力チェック - toScoreboardValues・checkConsistency (#44) @suzukihinata-dev
 - [x] T-0046 [IMP] 実装: ウィザード - 貼り付け - parsePaste (#46) @suzukihinata-dev

@@ -50,7 +50,7 @@ flowchart LR
   i37["✓ T-0037 · IMP<br/>実装: データ基盤 - ノート - loadMatch…"]:::done
   i39["✓ T-0039 · IMP<br/>実装: ウィザード - 画面遷移とテンプレート - d…"]:::done
   i40["✓ T-0040 · IMP<br/>実装: ウィザード - 画面遷移とテンプレート - g…"]:::done
-  i41["T-0041 · IMP<br/>実装: ウィザード - 画面遷移とテンプレート - s…"]:::ready
+  i41["T-0041 · IMP<br/>実装: ウィザード - 画面遷移とテンプレート - s…<br/>@suzukihinata-dev"]:::doing
   i43["✓ T-0043 · IMP<br/>実装: ウィザード - 入力チェック - valida…"]:::done
   i44["✓ T-0044 · IMP<br/>実装: ウィザード - 入力チェック - toScor…"]:::done
   i46["✓ T-0046 · IMP<br/>実装: ウィザード - 貼り付け - parsePas…"]:::done
