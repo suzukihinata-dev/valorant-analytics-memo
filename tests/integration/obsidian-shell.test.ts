@@ -72,7 +72,7 @@ describe("コマンド(REQ-001〜004, 010, 013, 072)", () => {
 });
 
 describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
-  it.fails("renderCard: 結果のクラスと「編集」ボタンを描く [T-0117]", () => {
+  it("renderCard: 結果のクラスと「編集」ボタンを描く", () => {
     const el = document.createElement("div");
     let edited = false;
     renderCard(el, buildCardModel(parseScoreboard("result: VICTORY\nscore: 13-2")), () => { edited = true; });
