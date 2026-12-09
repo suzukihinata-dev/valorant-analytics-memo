@@ -28,7 +28,7 @@ describe("AI 用コピー(REQ-070〜072)", () => {
     expect(previousMatch(pts, pts[2])?.label).toBe("D1-2");
     expect(previousMatch(pts, pts[0])).toBeNull();
   });
-  it.fails("buildAiText: 前の試合の分析 → ブリーフィング → 対戦結果の順に、依頼文を付ける [T-0009]", () => {
+  it("buildAiText: 前の試合の分析 → ブリーフィング → 対戦結果の順に、依頼文を付ける", () => {
     const text = buildAiText({ analysis: "A", briefing: "B", scoreboard: "S" }, { analysis: "", briefing: "b", scoreboard: "s" }, "依頼");
     expect(text.indexOf("A")).toBeLessThan(text.indexOf("B"));
     expect(text.indexOf("B")).toBeLessThan(text.indexOf("S"));

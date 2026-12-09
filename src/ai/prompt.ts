@@ -47,5 +47,14 @@ export function previousMatch(points: MatchPoint[], target: MatchPoint): MatchPo
 }
 /** 「前の試合の分析 → ブリーフィング → 対戦結果」の順に並べ、依頼文を付けた文章を作る。 */
 export function buildAiText(previous: MatchTexts | null, current: MatchTexts, instruction: string): string {
-  throw new Error("未実装: buildAiText");
+  const block = (title: string, t: MatchTexts): string | null => {
+    const parts = [
+      ["分析", t.analysis],
+      ["ブリーフィング", t.briefing],
+      ["対戦結果", t.scoreboard],
+    ].filter(([, body]) => body.trim() !== "").map(([h, body]) => `### ${h}\n${body.trim()}`);
+    return parts.length === 0 ? null : `## ${title}\n${parts.join("\n\n")}`;
+  };
+  const blocks = [instruction.trim() === "" ? null : instruction.trim(), previous ? block("前の試合", previous) : null, block("今回の試合", current)];
+  return blocks.filter((b): b is string => b !== null).join("\n\n") + "\n";
 }
