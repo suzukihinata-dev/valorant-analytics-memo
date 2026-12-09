@@ -4,12 +4,12 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 500 コミット先行（マージした PR 72 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 504 コミット先行（マージした PR 73 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：69 / 72 件完了
-完了見込み：2026-12-11（直近の実績 38.25 人日/日、残り 3 人日） · ⚠ 期限に間に合わない見込み
+進捗：70 / 72 件完了
+完了見込み：2026-12-11（直近の実績 38.75 人日/日、残り 2 人日） · ⚠ 期限に間に合わない見込み
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
@@ -80,7 +80,7 @@
 - [x] T-0131 [IMP] 実装: Obsidian の殻 - グラフと設定の描画 - renderGraphView (#131) @suzukihinata-dev
 - [x] T-0132 [IMP] 実装: Obsidian の殻 - グラフと設定の描画 - renderSettings (#132) @suzukihinata-dev
 - [x] T-0134 [IMP] 実装: Obsidian の殻 - 接続とビルド - manifest.json・ファイル構成・esbuild ビルド (#134) @suzukihinata-dev
-- [ ] T-0135 [IMP] 実装: Obsidian の殻 - 接続とビルド - styles.css・main.ts (#135) @suzukihinata-dev
+- [x] T-0135 [IMP] 実装: Obsidian の殻 - 接続とビルド - styles.css・main.ts (#135) @suzukihinata-dev
 - [ ] T-0118 [ST] システム・受入テスト: 受入テスト 49 件を Green にする (#118)
 - [ ] T-0006 [REVIEW] まとめレビュー: アプリを完成させる。 (#6) @suzukihinata-dev
 
