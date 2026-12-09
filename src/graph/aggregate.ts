@@ -1,19 +1,34 @@
 /** 集計・絞り込み・並べ替え・指標(REQ-050〜054, 057)。 */
+import { computeDerived } from "../core/scoreboard";
 import type { NoteStore } from "../core/types";
 import type { Filter, MatchPoint, MetricId } from "./types";
 
 export interface MetricDef { id: MetricId; label: string }
 /** 全指標(F4-1 の数値項目 + K/D + custom)。 */
+const BASE_METRICS: MetricDef[] = [
+  { id: "acs", label: "ACS" }, { id: "kd", label: "K/D" }, { id: "k", label: "キル" }, { id: "d", label: "デス" }, { id: "a", label: "アシスト" },
+  { id: "econ", label: "エコレーティング" }, { id: "fb", label: "ファーストブラッド" }, { id: "plants", label: "スパイク設置" },
+  { id: "defuses", label: "スパイク解除" }, { id: "ps", label: "パフォーマンススコア" }, { id: "dmg_r", label: "ダメージ/R" },
+  { id: "kill_r", label: "調整済みキル/R" }, { id: "death_r", label: "調整済みデス/R" }, { id: "trade_r", label: "トレード/R" },
+  { id: "assist_r", label: "アシスト/R" }, { id: "ability_r", label: "補助系使用量/R" }, { id: "plant_r", label: "スパイク設置/R" },
+  { id: "defuse_r", label: "スパイク解除/R" },
+];
+
 export function allMetrics(custom: string[]): MetricDef[] {
-  throw new Error("未実装: allMetrics");
+  return [...BASE_METRICS, ...custom.map((name) => ({ id: `custom.${name}`, label: name }))];
 }
 /** 初期の表示指標(ACS、K/D、ダメージ/R、アビリティ/R)。 */
 export function defaultMetrics(): MetricId[] {
-  throw new Error("未実装: defaultMetrics");
+  return ["acs", "kd", "dmg_r", "ability_r"];
 }
 /** 試合の指標の値。欠けていれば null。K/D は自動計算。 */
 export function metricValue(point: MatchPoint, metric: MetricId): number | null {
-  throw new Error("未実装: metricValue");
+  const v = point.values;
+  if (metric === "kd") return computeDerived(v).kd;
+  if (metric.startsWith("custom.")) return v.custom[metric.slice("custom.".length)] ?? null;
+  if (!BASE_METRICS.some((m) => m.id === metric)) return null;
+  const x = (v as unknown as Record<string, unknown>)[metric];
+  return typeof x === "number" ? x : null;
 }
 /** 保存先フォルダのノートを読み、試合の通し番号順の MatchPoint にする(サブフォルダ込み)。 */
 export async function collectPoints(store: NoteStore, folder: string): Promise<MatchPoint[]> {
