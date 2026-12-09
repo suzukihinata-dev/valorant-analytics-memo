@@ -1,7 +1,9 @@
 /** ウィザードの画面遷移と初期値(REQ-010, 012, 014, 030)。 */
 import { parseScoreboard } from "../core/scoreboard";
 import type { MatchSection } from "../core/types";
-import type { StepTemplate, WizardState } from "./types";
+import { validateScoreboardInput } from "./validation";
+import { STEP_ORDER } from "./types";
+import type { FieldError, StepTemplate, WizardState } from "./types";
 
 /** 仮のテンプレート(F2 の各ステップの欄)。 */
 export function defaultTemplates(): StepTemplate[] {
@@ -39,13 +41,20 @@ export function createInitialState(previous: MatchSection[], nextMatchNumber: nu
 }
 
 /** 次の画面へ。「対戦結果」では入力チェックを通らなければ進まず、エラーを返す。 */
-export function goNext(state: WizardState): { state: WizardState; errors: import("./types").FieldError[] } {
-  throw new Error("未実装: goNext");
+export function goNext(state: WizardState): { state: WizardState; errors: FieldError[] } {
+  if (state.step === "result") {
+    const errors = validateScoreboardInput(state.scoreboard);
+    if (errors.length > 0) return { state, errors };
+  }
+  const i = STEP_ORDER.indexOf(state.step);
+  if (i < 0 || i === STEP_ORDER.length - 1) return { state, errors: [] };
+  return { state: { ...state, step: STEP_ORDER[i + 1] }, errors: [] };
 }
 
 /** 前の画面へ(入力内容は保つ)。 */
 export function goBack(state: WizardState): WizardState {
-  throw new Error("未実装: goBack");
+  const i = STEP_ORDER.indexOf(state.step);
+  return i <= 0 ? state : { ...state, step: STEP_ORDER[i - 1] };
 }
 
 /** 「この試合で意識すること」の欄に参考として出す、前の試合の「次の試合で試すこと」。 */
