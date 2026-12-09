@@ -43,12 +43,33 @@ export function splitMatches(noteText: string): MatchSection[] {
 
 /** 試合1つ分を Artifact 版と同じ見出し構成(`## N戦目`、`### ブリーフィング` など)の Markdown にする。 */
 export function renderMatchSection(matchNumber: number, sections: { heading: string; markdown: string }[], scoreboardBody: string): string {
-  throw new Error("未実装: renderMatchSection");
+  const lines = [`## ${matchNumber}戦目`];
+  for (const sec of sections) {
+    lines.push(`### ${sec.heading}`, sec.markdown.replace(/\s+$/, ""), "");
+  }
+  lines.push("```scoreboard", scoreboardBody, "```");
+  return lines.join("\n") + "\n";
 }
 
 /** N戦目の scoreboard ブロックだけを書き換えた本文を返す(ほかの部分は 1 文字も変えない)。 */
 export function replaceScoreboardBlock(noteText: string, matchNumber: number, newBody: string): string {
-  throw new Error("未実装: replaceScoreboardBlock");
+  const lines = noteText.split("\n");
+  const heads = level2Headings(lines);
+  const idx = heads.findIndex((h) => new RegExp(`^## ${matchNumber}戦目\\s*$`).test(lines[h]));
+  if (idx < 0) throw new Error(`${matchNumber}戦目が見つかりません`);
+  const from = heads[idx];
+  const to = idx + 1 < heads.length ? heads[idx + 1] : lines.length;
+  const cr = noteText.includes("\r\n") ? "\r" : "";
+  const bodyLines = newBody.split(/\r?\n/).map((l) => l + cr);
+  const blk = findScoreboardBlock(lines.slice(from, to));
+  if (blk) {
+    lines.splice(from + blk.start + 1, blk.end - blk.start - 1, ...bodyLines);
+  } else {
+    let p = to;
+    while (p > from + 1 && lines[p - 1].trim() === "") p--;
+    lines.splice(p, 0, cr, "```scoreboard" + cr, ...bodyLines, "```" + cr);
+  }
+  return lines.join("\n");
 }
 
 /** 保存先フォルダの Day ノートを読み、試合の一覧(Day 番号、試合番号、scoreboard)にする。サブフォルダも含む。 */

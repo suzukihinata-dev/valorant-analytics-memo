@@ -73,13 +73,13 @@ describe("ノートの切り出しと安全な書き換え(REQ-022, 050, 091, 09
     expect(m[0].scoreboardBody).toBe(BLOCK);
     expect(m[1].scoreboardBody).toBeUndefined();
   });
-  it.fails("renderMatchSection: Artifact 版と同じ見出し構成で出力する [T-0004]", () => {
+  it("renderMatchSection: Artifact 版と同じ見出し構成で出力する", () => {
     const text = renderMatchSection(1, [{ heading: "ブリーフィング", markdown: "- a" }], BLOCK);
     expect(text).toContain("## 1戦目");
     expect(text).toContain("### ブリーフィング");
     expect(text).toContain("```scoreboard");
   });
-  it.fails("replaceScoreboardBlock: 対象のブロック以外を 1 文字も変えない [T-0004]", () => {
+  it("replaceScoreboardBlock: 対象のブロック以外を 1 文字も変えない", () => {
     const next = replaceScoreboardBlock(NOTE, 1, "result: DEFEAT");
     expect(next).toBe(NOTE.replace(BLOCK, "result: DEFEAT"));
   });
