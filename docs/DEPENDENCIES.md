@@ -22,7 +22,7 @@ flowchart LR
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i3["✓ T-0003 · REQ<br/>要件定義書のレビューと未確定部分の確定"]:::done
-  i4["T-0004 · BD<br/>基本設計: データ基盤(Day・ノート入出力・scor…"]:::ready
+  i4["T-0004 · BD<br/>基本設計: データ基盤(Day・ノート入出力・scor…<br/>@suzukihinata-dev"]:::doing
   i7["T-0007 · BD<br/>基本設計: ウィザード入力"]:::wait
   i8["T-0008 · BD<br/>基本設計: スコアボード表示とグラフ画面"]:::wait
   i9["T-0009 · BD<br/>基本設計: AI 用コピー・設定・公開要件"]:::wait
