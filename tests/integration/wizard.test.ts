@@ -72,7 +72,7 @@ describe("貼り付けによる自動入力(REQ-037, 038)", () => {
 });
 
 describe("下書き(REQ-011)", () => {
-  it.fails("createDraftManager: 保存した下書きを読み込め、clear で消える [T-0007]", async () => {
+  it("createDraftManager: 保存した下書きを読み込め、clear で消える", async () => {
     let data: Record<string, unknown> = {};
     const store: KeyValueStore = { load: async () => data, save: async (d) => { data = d; } };
     const m = createDraftManager(store);
