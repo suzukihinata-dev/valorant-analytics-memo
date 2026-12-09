@@ -42,7 +42,8 @@ export function extractTexts(sectionText: string): MatchTexts {
 }
 /** 選んだ試合の1つ前(同じ Day の中、最初の試合なら前の Day の最後)。なければ null。 */
 export function previousMatch(points: MatchPoint[], target: MatchPoint): MatchPoint | null {
-  throw new Error("未実装: previousMatch");
+  const i = points.findIndex((p) => p.path === target.path && p.matchNumber === target.matchNumber);
+  return i > 0 ? points[i - 1] : null;
 }
 /** 「前の試合の分析 → ブリーフィング → 対戦結果」の順に並べ、依頼文を付けた文章を作る。 */
 export function buildAiText(previous: MatchTexts | null, current: MatchTexts, instruction: string): string {

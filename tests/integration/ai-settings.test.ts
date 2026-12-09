@@ -22,7 +22,7 @@ describe("AI 用コピー(REQ-070〜072)", () => {
     expect(t.analysis).toContain("良かった");
     expect(t.scoreboard).toBe("result: VICTORY");
   });
-  it.fails("previousMatch: 同じ Day の1つ前、最初なら前の Day の最後、なければ null [T-0009]", () => {
+  it("previousMatch: 同じ Day の1つ前、最初なら前の Day の最後、なければ null", () => {
     const pts = [mp(1, 1), mp(1, 2), mp(2, 1)];
     expect(previousMatch(pts, pts[1])?.label).toBe("D1-1");
     expect(previousMatch(pts, pts[2])?.label).toBe("D1-2");
@@ -34,7 +34,7 @@ describe("AI 用コピー(REQ-070〜072)", () => {
     expect(text.indexOf("B")).toBeLessThan(text.indexOf("S"));
     expect(text).toContain("依頼");
   });
-  it.fails("currentDay: 最大の Day 番号、なければ null [T-0009]", () => {
+  it("currentDay: 最大の Day 番号、なければ null", () => {
     expect(currentDay(["Day 1.md", "Day 3.md"])).toBe(3);
     expect(currentDay([])).toBeNull();
   });
