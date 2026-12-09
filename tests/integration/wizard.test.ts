@@ -35,10 +35,10 @@ describe("画面遷移と初期値(REQ-010, 012, 014)", () => {
     const s = { ...createInitialState([], 1), step: "analysis" as const };
     expect(goBack(s).step).toBe("result");
   });
-  it.fails("suggestionsFromPrevious: 前の試合の「次の試合で試すこと」を返す [T-0007]", () => {
+  it("suggestionsFromPrevious: 前の試合の「次の試合で試すこと」を返す", () => {
     expect(suggestionsFromPrevious(PREV)).toEqual(["早めに詰める"]);
   });
-  it.fails("buildMatchMarkdown: 見出し構成つきの Markdown を作る [T-0007]", () => {
+  it("buildMatchMarkdown: 見出し構成つきの Markdown を作る", () => {
     const md = buildMatchMarkdown(createInitialState([], 1), defaultTemplates());
     expect(md).toContain("## 1戦目");
     expect(md).toContain("```scoreboard");
