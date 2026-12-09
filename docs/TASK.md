@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 339 コミット先行（マージした PR 49 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 340 コミット先行（マージした PR 49 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
@@ -63,7 +63,7 @@
 - [ ] T-0069 [IMP] 実装: AI コピー・設定・公開 - 設定 - moveField・resetTemplates (#69)
 - [ ] T-0071 [IMP] 実装: AI コピー・設定・公開 - 公開要件 - validateManifest (#71)
 - [ ] T-0072 [IMP] 実装: AI コピー・設定・公開 - 公開要件 - missingRootFiles・findForbiddenImports (#72)
-- [ ] T-0074 [IMP] 実装: AI コピー・設定・公開 - AI コピー - defaultInstruction・extractTexts (#74)
+- [ ] T-0074 [IMP] 実装: AI コピー・設定・公開 - AI コピー - defaultInstruction・extractTexts (#74) @suzukihinata-dev
 - [ ] T-0075 [IMP] 実装: AI コピー・設定・公開 - AI コピー - previousMatch・currentDay (#75)
 - [ ] T-0076 [IMP] 実装: AI コピー・設定・公開 - AI コピー - buildAiText (#76)
 - [ ] T-0077 [IMP] 実装: AI コピー・設定・公開 - AI コピー - copyDayForAi (#77)
