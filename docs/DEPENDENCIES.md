@@ -49,7 +49,7 @@ flowchart LR
   i36["✓ T-0036 · IMP<br/>実装: データ基盤 - ノート - renderMat…"]:::done
   i37["✓ T-0037 · IMP<br/>実装: データ基盤 - ノート - loadMatch…"]:::done
   i39["✓ T-0039 · IMP<br/>実装: ウィザード - 画面遷移とテンプレート - d…"]:::done
-  i40["T-0040 · IMP<br/>実装: ウィザード - 画面遷移とテンプレート - g…"]:::ready
+  i40["T-0040 · IMP<br/>実装: ウィザード - 画面遷移とテンプレート - g…<br/>@suzukihinata-dev"]:::doing
   i41["T-0041 · IMP<br/>実装: ウィザード - 画面遷移とテンプレート - s…"]:::ready
   i43["✓ T-0043 · IMP<br/>実装: ウィザード - 入力チェック - valida…"]:::done
   i44["✓ T-0044 · IMP<br/>実装: ウィザード - 入力チェック - toScor…"]:::done
