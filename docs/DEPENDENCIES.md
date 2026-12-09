@@ -55,7 +55,7 @@ flowchart LR
   i44["✓ T-0044 · IMP<br/>実装: ウィザード - 入力チェック - toScor…"]:::done
   i46["✓ T-0046 · IMP<br/>実装: ウィザード - 貼り付け - parsePas…"]:::done
   i47["✓ T-0047 · IMP<br/>実装: ウィザード - 貼り付け - applyPas…"]:::done
-  i49["T-0049 · IMP<br/>実装: ウィザード - 下書き - createDra…"]:::ready
+  i49["T-0049 · IMP<br/>実装: ウィザード - 下書き - createDra…<br/>@suzukihinata-dev"]:::doing
   i51["T-0051 · IMP<br/>実装: 表示とグラフ - カード - buildCar…"]:::ready
   i53["T-0053 · IMP<br/>実装: 表示とグラフ - 集計と指標 - allMet…"]:::ready
   i54["T-0054 · IMP<br/>実装: 表示とグラフ - 集計と指標 - collec…"]:::ready

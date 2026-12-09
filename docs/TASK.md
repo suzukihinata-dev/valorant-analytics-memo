@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 230 コミット先行（マージした PR 32 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 231 コミット先行（マージした PR 32 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
@@ -45,7 +45,7 @@
 - [x] T-0044 [IMP] 実装: ウィザード - 入力チェック - toScoreboardValues・checkConsistency (#44) @suzukihinata-dev
 - [x] T-0046 [IMP] 実装: ウィザード - 貼り付け - parsePaste (#46) @suzukihinata-dev
 - [x] T-0047 [IMP] 実装: ウィザード - 貼り付け - applyPaste (#47) @suzukihinata-dev
-- [ ] T-0049 [IMP] 実装: ウィザード - 下書き - createDraftManager (#49)
+- [ ] T-0049 [IMP] 実装: ウィザード - 下書き - createDraftManager (#49) @suzukihinata-dev
 - [ ] T-0051 [IMP] 実装: 表示とグラフ - カード - buildCardModel・resultClass (#51)
 - [ ] T-0053 [IMP] 実装: 表示とグラフ - 集計と指標 - allMetrics・defaultMetrics・metricValue (#53)
 - [ ] T-0054 [IMP] 実装: 表示とグラフ - 集計と指標 - collectPoints (#54)
