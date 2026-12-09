@@ -52,7 +52,7 @@ flowchart LR
   i40["T-0040 · IMP<br/>実装: ウィザード - 画面遷移とテンプレート - g…"]:::ready
   i41["T-0041 · IMP<br/>実装: ウィザード - 画面遷移とテンプレート - s…"]:::ready
   i43["✓ T-0043 · IMP<br/>実装: ウィザード - 入力チェック - valida…"]:::done
-  i44["T-0044 · IMP<br/>実装: ウィザード - 入力チェック - toScor…"]:::ready
+  i44["T-0044 · IMP<br/>実装: ウィザード - 入力チェック - toScor…<br/>@suzukihinata-dev"]:::doing
   i46["T-0046 · IMP<br/>実装: ウィザード - 貼り付け - parsePas…"]:::ready
   i47["T-0047 · IMP<br/>実装: ウィザード - 貼り付け - applyPas…"]:::ready
   i49["T-0049 · IMP<br/>実装: ウィザード - 下書き - createDra…"]:::ready
