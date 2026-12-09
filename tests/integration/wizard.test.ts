@@ -50,10 +50,10 @@ describe("入力チェック(REQ-030, 034, 035, 036)", () => {
     const e = validateScoreboardInput({ ...FULL, acs: "", k: "100", d: "x" });
     expect(e.map((x) => x.field).sort()).toEqual(["acs", "d", "k"]);
   });
-  it.fails("toScoreboardValues: 数値に直し、全角・「,」区切りの小数を正規化する [T-0007]", () => {
+  it("toScoreboardValues: 数値に直し、全角・「,」区切りの小数を正規化する", () => {
     expect(toScoreboardValues({ ...FULL, dmg_r: "３８，９" }).dmg_r).toBe(38.9);
   });
-  it.fails("checkConsistency: VICTORY なのに味方スコアが少なければ警告する [T-0007]", () => {
+  it("checkConsistency: VICTORY なのに味方スコアが少なければ警告する", () => {
     expect(checkConsistency({ result: "VICTORY", score_ally: 5, score_enemy: 13, custom: {} })).toHaveLength(1);
   });
 });
