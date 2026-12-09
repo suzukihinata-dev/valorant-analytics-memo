@@ -1,0 +1,84 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from "vitest";
+import { renderWizardStep } from "../../src/shell/dom";
+import { defaultTemplates } from "../../src/wizard/flow";
+import type { FieldError, StepId, WizardState } from "../../src/wizard/types";
+
+const T = defaultTemplates();
+const base = (step: StepId, over: Partial<WizardState> = {}): WizardState => ({ step, matchNumber: 3, fields: {}, scoreboard: {}, ...over });
+function mount(state: WizardState, errors: FieldError[] = []) {
+  const calls: string[] = [];
+  const changes: WizardState[] = [];
+  const pastes: string[] = [];
+  const el = document.createElement("div");
+  renderWizardStep(el, state, T, errors, {
+    onChange: (s) => changes.push(s), onNext: () => calls.push("next"), onBack: () => calls.push("back"), onSave: () => calls.push("save"), onPaste: (t) => pastes.push(t),
+  });
+  return { el, calls, changes, pastes };
+}
+const q = <E extends Element>(el: Element, sel: string) => el.querySelector(sel) as E;
+
+describe("renderWizardStep", () => {
+  it("info の画面は何戦目、エージェント、マップの欄を出す", () => {
+    const { el } = mount(base("info", { scoreboard: { agent: "セージ" } }));
+    expect(el.textContent).toContain("3戦目");
+    expect(q<HTMLInputElement>(el, '[data-field="agent"]').value).toBe("セージ");
+    expect(q(el, '[data-field="map"]')).not.toBeNull();
+  });
+  it("briefing・analysis・freeform はテンプレートの欄を出す(list は「＋項目を追加」ボタンつき)", () => {
+    const b = mount(base("briefing", { fields: { focus: ["詰める"] } })).el;
+    expect(b.textContent).toContain("この試合で意識すること");
+    expect(q<HTMLInputElement>(b, '[data-field="focus"] input').value).toBe("詰める");
+    expect(b.querySelectorAll("button.mm-add").length).toBe(2);
+    expect(q(mount(base("freeform")).el, 'textarea[data-field="free"]')).not.toBeNull();
+  });
+  it("result の画面は数値欄を格子で出し、各欄に data-field を付ける", () => {
+    const { el } = mount(base("result"));
+    expect(q(el, ".mm-grid")).not.toBeNull();
+    for (const k of ["score_ally", "score_enemy", "acs", "k", "d", "a", "dmg_r"]) expect(q(el, `[data-field="${k}"]`)).not.toBeNull();
+    expect(el.querySelectorAll("button.mm-result-btn")).toHaveLength(3);
+  });
+  it("エラーの欄に mm-invalid を付け、理由を欄の下に出す", () => {
+    const { el } = mount(base("result"), [{ field: "acs", message: "ACSを入力してください" }]);
+    expect(q(el, '[data-field="acs"].mm-invalid')).not.toBeNull();
+    expect(q(el, '[data-field="acs"]').nextElementSibling?.textContent).toBe("ACSを入力してください");
+    expect(el.querySelectorAll(".mm-invalid")).toHaveLength(1);
+  });
+  it("欄の入力で onChange を新しい state で呼ぶ", () => {
+    const m = mount(base("result"));
+    const input = q<HTMLInputElement>(m.el, '[data-field="acs"]');
+    input.value = "57";
+    input.dispatchEvent(new Event("input"));
+    expect(m.changes.at(-1)?.scoreboard.acs).toBe("57");
+    q<HTMLButtonElement>(m.el, "button.mm-result-btn[data-value=DEFEAT]").click();
+    expect(m.changes.at(-1)?.scoreboard.result).toBe("DEFEAT");
+  });
+  it("「次へ」「戻る」ボタンで onNext・onBack を呼ぶ(info では「戻る」を出さない)", () => {
+    const m = mount(base("analysis"));
+    q<HTMLButtonElement>(m.el, "button.mm-next").click();
+    q<HTMLButtonElement>(m.el, "button.mm-back").click();
+    expect(m.calls).toEqual(["next", "back"]);
+    expect(mount(base("info")).el.querySelector("button.mm-back")).toBeNull();
+  });
+  it("confirm の画面はプレビューと「保存」ボタンを出す", () => {
+    const m = mount(base("confirm", { scoreboard: { acs: "57" } }));
+    expect(q(m.el, ".mm-preview").textContent).toContain("## 3戦目");
+    expect(q(m.el, ".mm-preview").textContent).toContain("acs: 57");
+    q<HTMLButtonElement>(m.el, "button.mm-save").click();
+    expect(m.calls).toEqual(["save"]);
+  });
+  it("貼り付け欄の入力で onPaste を呼ぶ", () => {
+    const m = mount(base("result"));
+    const ta = q<HTMLTextAreaElement>(m.el, "textarea.mm-paste");
+    ta.value = "VICTORY 13 : 2";
+    ta.dispatchEvent(new Event("input"));
+    expect(m.pastes).toEqual(["VICTORY 13 : 2"]);
+  });
+  it("list の「＋項目を追加」で入力行が1行増える", () => {
+    const m = mount(base("briefing", { fields: { focus: ["a"] } }));
+    const before = m.el.querySelectorAll('[data-field="focus"] input').length;
+    q<HTMLButtonElement>(m.el, '[data-field="focus"] button.mm-add').click();
+    expect(m.el.querySelectorAll('[data-field="focus"] input').length).toBe(before + 1);
+    expect(m.changes.at(-1)?.fields.focus).toEqual(["a", ""]);
+  });
+});
