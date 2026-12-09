@@ -4,12 +4,12 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 177 コミット先行（マージした PR 24 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 181 コミット先行（マージした PR 25 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：23 / 57 件完了
-完了見込み：2026-12-11（直近の実績 29.00 人日/日、残り 30.5 人日） · ⚠ 期限に間に合わない見込み
+進捗：24 / 57 件完了
+完了見込み：2026-12-10（直近の実績 30.00 人日/日、残り 29.5 人日）
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
@@ -34,7 +34,7 @@
 - [x] T-0029 [IMP] 実装: データ基盤 - Day の採番とノート名 - nextDayNumber・newDayNoteContent (#29) @suzukihinata-dev
 - [x] T-0031 [IMP] 実装: データ基盤 - scoreboard - parseScoreboard (#31) @suzukihinata-dev
 - [x] T-0032 [IMP] 実装: データ基盤 - scoreboard - serializeScoreboard (#32) @suzukihinata-dev
-- [ ] T-0033 [IMP] 実装: データ基盤 - scoreboard - normalizeDecimal・computeDerived (#33) @suzukihinata-dev
+- [x] T-0033 [IMP] 実装: データ基盤 - scoreboard - normalizeDecimal・computeDerived (#33) @suzukihinata-dev
 - [ ] T-0035 [IMP] 実装: データ基盤 - ノート - splitMatches (#35)
 - [ ] T-0036 [IMP] 実装: データ基盤 - ノート - renderMatchSection・replaceScoreboardBlock (#36)
 - [ ] T-0037 [IMP] 実装: データ基盤 - ノート - loadMatches・saveMatchSection (#37)
