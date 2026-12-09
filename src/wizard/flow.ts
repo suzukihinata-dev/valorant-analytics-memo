@@ -1,15 +1,41 @@
 /** ウィザードの画面遷移と初期値(REQ-010, 012, 014, 030)。 */
+import { parseScoreboard } from "../core/scoreboard";
 import type { MatchSection } from "../core/types";
 import type { StepTemplate, WizardState } from "./types";
 
 /** 仮のテンプレート(F2 の各ステップの欄)。 */
 export function defaultTemplates(): StepTemplate[] {
-  throw new Error("未実装: defaultTemplates");
+  return [
+    { step: "info", heading: "試合の情報", fields: [] },
+    {
+      step: "briefing", heading: "ブリーフィング",
+      fields: [
+        { id: "reflection", label: "前回までの反省", kind: "list" },
+        { id: "focus", label: "この試合で意識すること", kind: "list" },
+      ],
+    },
+    {
+      step: "analysis", heading: "分析",
+      fields: [
+        { id: "good", label: "良かった点", kind: "list" },
+        { id: "issues", label: "課題", kind: "list" },
+        { id: "next", label: "次の試合で試すこと", kind: "list" },
+      ],
+    },
+    { step: "freeform", heading: "自由記述", fields: [{ id: "free", label: "自由記述", kind: "text" }] },
+  ];
 }
 
 /** 前の試合から初期値(エージェント・マップの前回値)と何戦目かを決めて、最初の状態を作る。 */
 export function createInitialState(previous: MatchSection[], nextMatchNumber: number): WizardState {
-  throw new Error("未実装: createInitialState");
+  const scoreboard: WizardState["scoreboard"] = {};
+  const last = previous[previous.length - 1];
+  if (last?.scoreboardBody !== undefined) {
+    const { values } = parseScoreboard(last.scoreboardBody);
+    if (values.agent !== undefined) scoreboard.agent = values.agent;
+    if (values.map !== undefined) scoreboard.map = values.map;
+  }
+  return { step: "info", matchNumber: nextMatchNumber, fields: {}, scoreboard };
 }
 
 /** 次の画面へ。「対戦結果」では入力チェックを通らなければ進まず、エラーを返す。 */
