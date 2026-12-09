@@ -58,7 +58,7 @@ flowchart LR
   i49["✓ T-0049 · IMP<br/>実装: ウィザード - 下書き - createDra…"]:::done
   i51["✓ T-0051 · IMP<br/>実装: 表示とグラフ - カード - buildCar…"]:::done
   i53["✓ T-0053 · IMP<br/>実装: 表示とグラフ - 集計と指標 - allMet…"]:::done
-  i54["T-0054 · IMP<br/>実装: 表示とグラフ - 集計と指標 - collec…"]:::ready
+  i54["T-0054 · IMP<br/>実装: 表示とグラフ - 集計と指標 - collec…<br/>@suzukihinata-dev"]:::doing
   i55["T-0055 · IMP<br/>実装: 表示とグラフ - 集計と指標 - applyF…"]:::ready
   i56["T-0056 · IMP<br/>実装: 表示とグラフ - 集計と指標 - sortPo…"]:::ready
   i58["T-0058 · IMP<br/>実装: 表示とグラフ - グラフ - computeA…"]:::ready
