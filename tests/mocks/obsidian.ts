@@ -1,0 +1,20 @@
+// Obsidian の実行時 API の最小のモック(vitest で `obsidian` をこれに差し替える)。
+export class Plugin {
+  app: any = { vault: {}, workspace: { getLeavesOfType: () => [], getRightLeaf: () => null, revealLeaf: () => {}, openLinkText: async () => {} } };
+  calls = { commands: [] as any[], ribbons: [] as any[], views: [] as any[], processors: [] as any[], tabs: [] as any[] };
+  stored: unknown = null;
+  addCommand(c: any) { this.calls.commands.push(c); return c; }
+  addRibbonIcon(icon: string, title: string, cb: () => void) { this.calls.ribbons.push({ icon, title, cb }); return document.createElement("div"); }
+  registerView(type: string, creator: any) { this.calls.views.push({ type, creator }); }
+  registerMarkdownCodeBlockProcessor(lang: string, fn: any) { this.calls.processors.push({ lang, fn }); }
+  addSettingTab(tab: any) { this.calls.tabs.push(tab); }
+  async loadData() { return this.stored; }
+  async saveData(d: unknown) { this.stored = d; }
+  registerEvent() {}
+}
+export class ItemView { containerEl = document.createElement("div"); contentEl = document.createElement("div"); constructor(public leaf: unknown) {} }
+export class Modal { contentEl = document.createElement("div"); constructor(public app: unknown) {} open() { (this as any).onOpen?.(); } close() { (this as any).onClose?.(); } }
+export class PluginSettingTab { containerEl = document.createElement("div"); constructor(public app: unknown, public plugin: unknown) {} }
+export class Notice { static messages: string[] = []; constructor(m: string) { Notice.messages.push(m); } }
+export class WorkspaceLeaf {}
+export class TFile {}
