@@ -32,11 +32,11 @@ describe("カード表示(REQ-042, 044, 045)", () => {
 });
 
 describe("集計・絞り込み・指標(REQ-050〜054, 057)", () => {
-  it.fails("allMetrics / defaultMetrics: 全指標と初期の4指標 [T-0008]", () => {
+  it("allMetrics / defaultMetrics: 全指標と初期の4指標", () => {
     expect(defaultMetrics()).toEqual(["acs", "kd", "dmg_r", "ability_r"]);
     expect(allMetrics(["ヘッドショット"]).map((m) => m.id)).toContain("custom.ヘッドショット");
   });
-  it.fails("metricValue: 欠けた値は null、K/D は自動計算 [T-0008]", () => {
+  it("metricValue: 欠けた値は null、K/D は自動計算", () => {
     expect(metricValue(POINTS[1], "acs")).toBeNull();
     expect(metricValue(POINTS[0], "kd")).toBe(2);
   });
