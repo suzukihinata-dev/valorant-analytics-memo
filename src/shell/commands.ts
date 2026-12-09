@@ -1,5 +1,7 @@
 /** コマンドの中身(REQ-001〜004, 010, 013, 072)。Plugin.addCommand は main.ts が呼ぶだけ。 */
 import { currentDay } from "../ai/copy";
+import { saveMatchSection } from "../core/note";
+import { buildMatchMarkdown } from "../wizard/flow";
 import { dayNoteName, newDayNoteContent, nextDayNumber } from "../core/day";
 import type { NoteStore } from "../core/types";
 import type { PluginSettings } from "../settings/settings";
@@ -38,5 +40,10 @@ export async function currentDayPath(store: NoteStore, settings: PluginSettings,
 }
 /** ウィザードの「保存」: 新規なら N戦目 のセクションを末尾に追加、再編集なら同じ N戦目を置き換える。 */
 export async function saveMatch(store: NoteStore, path: string, state: WizardState, settings: PluginSettings, mode: "append" | "replace"): Promise<void> {
-  throw new Error("未実装: saveMatch");
+  const markdown = buildMatchMarkdown(state, settings.templates);
+  if (mode === "replace") {
+    await saveMatchSection(store, path, state.matchNumber, markdown);
+    return;
+  }
+  await store.process(path, (current) => `${current.replace(/\s*$/, "\n")}\n${markdown}`);
 }

@@ -60,7 +60,7 @@ describe("コマンド(REQ-001〜004, 010, 013, 072)", () => {
     expect(await currentDayPath(memoryStore(files), defaultSettings(), NOW)).toBe("試合メモ/Day 2.md");
     expect(await currentDayPath(memoryStore({}), defaultSettings(), NOW)).toBe("試合メモ/Day 1.md");
   });
-  it.fails("saveMatch: append は末尾に追加、replace は N戦目だけ置き換える [T-0117]", async () => {
+  it("saveMatch: append は末尾に追加、replace は N戦目だけ置き換える", async () => {
     const files: Record<string, string> = { "試合メモ/Day 1.md": "記入日時: x\n" };
     const store = memoryStore(files);
     await saveMatch(store, "試合メモ/Day 1.md", STATE, defaultSettings(), "append");
