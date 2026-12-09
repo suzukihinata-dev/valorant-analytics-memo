@@ -80,7 +80,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     (el.querySelector("button.mm-edit") as HTMLButtonElement).click();
     expect(edited).toBe(true);
   });
-  it.fails("renderWizardStep: 検査エラーの欄を赤枠にして理由を欄の下に出す [T-0117]", () => {
+  it("renderWizardStep: 検査エラーの欄を赤枠にして理由を欄の下に出す", () => {
     const el = document.createElement("div");
     renderWizardStep(el, { ...STATE, step: "result" }, [], [{ field: "acs", message: "ACSを入力してください" }], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
     expect(el.querySelector('[data-field="acs"].mm-invalid')).not.toBeNull();
