@@ -46,7 +46,7 @@ describe("集計・絞り込み・指標(REQ-050〜054, 057)", () => {
     const store: NoteStore = { listNotes: async () => Object.keys(files), read: async (p) => files[p], create: async () => {}, process: async () => {} };
     expect((await collectPoints(store, "試合メモ/")).map((p) => p.label)).toEqual(["D1-1", "D2-1"]);
   });
-  it.fails("applyFilter: 直近N試合・Day・エージェントで絞り込む [T-0008]", () => {
+  it("applyFilter: 直近N試合・Day・エージェントで絞り込む", () => {
     expect(applyFilter(POINTS, { range: { kind: "recent", count: 2 }, agents: [], maps: [] })).toHaveLength(2);
     expect(applyFilter(POINTS, { range: { kind: "all" }, agents: ["セージ"], maps: [] })).toHaveLength(2);
   });

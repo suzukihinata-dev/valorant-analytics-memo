@@ -41,7 +41,14 @@ export async function collectPoints(store: NoteStore, folder: string): Promise<M
   return points;
 }
 export function applyFilter(points: MatchPoint[], filter: Filter): MatchPoint[] {
-  throw new Error("未実装: applyFilter");
+  let r = points.filter((p) => {
+    if (filter.range.kind === "day" && p.day !== filter.range.day) return false;
+    if (filter.agents.length > 0 && !filter.agents.includes(p.values.agent ?? "")) return false;
+    if (filter.maps.length > 0 && !filter.maps.includes(p.values.map ?? "")) return false;
+    return true;
+  });
+  if (filter.range.kind === "recent") r = r.slice(Math.max(0, r.length - filter.range.count));
+  return r;
 }
 export type SortKey = "match" | "result" | "score" | "agent" | "acs" | "kda" | "dmg_r" | "ability_r";
 /** 一覧表の並べ替え。既定は新しい試合が上。 */
