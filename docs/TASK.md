@@ -4,12 +4,12 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 273 コミット先行（マージした PR 39 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 277 コミット先行（マージした PR 40 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：37 / 57 件完了
-完了見込み：2026-12-10（直近の実績 42.50 人日/日、残り 17 人日）
+進捗：38 / 57 件完了
+完了見込み：2026-12-10（直近の実績 43.50 人日/日、残り 16 人日）
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
@@ -48,7 +48,7 @@
 - [x] T-0049 [IMP] 実装: ウィザード - 下書き - createDraftManager (#49) @suzukihinata-dev
 - [x] T-0051 [IMP] 実装: 表示とグラフ - カード - buildCardModel・resultClass (#51) @suzukihinata-dev
 - [x] T-0053 [IMP] 実装: 表示とグラフ - 集計と指標 - allMetrics・defaultMetrics・metricValue (#53) @suzukihinata-dev
-- [ ] T-0054 [IMP] 実装: 表示とグラフ - 集計と指標 - collectPoints (#54) @suzukihinata-dev
+- [x] T-0054 [IMP] 実装: 表示とグラフ - 集計と指標 - collectPoints (#54) @suzukihinata-dev
 - [ ] T-0055 [IMP] 実装: 表示とグラフ - 集計と指標 - applyFilter (#55)
 - [ ] T-0056 [IMP] 実装: 表示とグラフ - 集計と指標 - sortPoints (#56)
 - [ ] T-0058 [IMP] 実装: 表示とグラフ - グラフ - computeAxis (#58)
