@@ -56,9 +56,15 @@ export function renameField(s: PluginSettings, step: StepId, fieldId: string, la
   return withFields(s, step, (fields) => fields.map((f) => (f.id === fieldId ? { ...f, label } : f)));
 }
 export function moveField(s: PluginSettings, step: StepId, fieldId: string, toIndex: number): PluginSettings {
-  throw new Error("未実装: moveField");
+  return withFields(s, step, (fields) => {
+    const from = fields.findIndex((f) => f.id === fieldId);
+    if (from < 0) return fields;
+    const [item] = fields.splice(from, 1);
+    fields.splice(Math.max(0, Math.min(toIndex, fields.length)), 0, item);
+    return fields;
+  });
 }
 /** 各ステップの入力欄を初期値(仮のテンプレート)に戻す。 */
 export function resetTemplates(s: PluginSettings): PluginSettings {
-  throw new Error("未実装: resetTemplates");
+  return { ...s, templates: defaultTemplates() };
 }

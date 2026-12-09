@@ -59,7 +59,7 @@ describe("設定(REQ-002, 055, 071, 080, 094)", () => {
     await saveSettings(store, { ...defaultSettings(), folder: "別/" });
     expect((await loadSettings(store)).folder).toBe("別/");
   });
-  it.fails("addField / removeField / renameField / moveField: 元を変えず、欄を編集する [T-0009]", () => {
+  it("addField / removeField / renameField / moveField: 元を変えず、欄を編集する", () => {
     const base = defaultSettings();
     const added = addField(base, "analysis", "メモ", "text");
     const analysis = (s: typeof base) => s.templates.find((t) => t.step === "analysis")!.fields;
@@ -69,7 +69,7 @@ describe("設定(REQ-002, 055, 071, 080, 094)", () => {
     expect(analysis(renameField(base, "analysis", id, "新名"))[0].label).toBe("新名");
     expect(analysis(moveField(base, "analysis", id, 1))[1].id).toBe(id);
   });
-  it.fails("resetTemplates: 各ステップの欄を初期値に戻す [T-0009]", () => {
+  it("resetTemplates: 各ステップの欄を初期値に戻す", () => {
     const changed = addField(defaultSettings(), "analysis", "メモ", "text");
     expect(resetTemplates(changed).templates).toEqual(defaultSettings().templates);
   });
