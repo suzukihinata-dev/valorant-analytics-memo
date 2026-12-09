@@ -11,7 +11,7 @@ Open な Milestone（目標）ごとの依存関係です。閉じた Milestone 
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：13 / 41 件完了
+進捗：14 / 41 件完了
 
 ```mermaid
 flowchart LR
@@ -35,7 +35,7 @@ flowchart LR
   i17["✓ T-0017 · DD<br/>詳細設計: ウィザード - 入力チェック"]:::done
   i18["✓ T-0018 · DD<br/>詳細設計: ウィザード - 貼り付け"]:::done
   i19["✓ T-0019 · DD<br/>詳細設計: ウィザード - 下書き"]:::done
-  i21["T-0021 · DD<br/>詳細設計: 表示とグラフ - 集計と指標<br/>@suzukihinata-dev"]:::doing
+  i21["✓ T-0021 · DD<br/>詳細設計: 表示とグラフ - 集計と指標"]:::done
   i22["T-0022 · DD<br/>詳細設計: 表示とグラフ - グラフ"]:::ready
   i23["T-0023 · DD<br/>詳細設計: 表示とグラフ - まとめと更新"]:::ready
   i25["T-0025 · DD<br/>詳細設計: AI コピー・設定・公開 - 設定"]:::ready
@@ -57,10 +57,10 @@ flowchart LR
   i47["T-0047 · IMP<br/>実装: ウィザード - 貼り付け - applyPas…"]:::ready
   i49["T-0049 · IMP<br/>実装: ウィザード - 下書き - createDra…"]:::ready
   i51["T-0051 · IMP<br/>実装: 表示とグラフ - カード - buildCar…"]:::ready
-  i53["T-0053 · IMP<br/>実装: 表示とグラフ - 集計と指標 - allMet…"]:::wait
-  i54["T-0054 · IMP<br/>実装: 表示とグラフ - 集計と指標 - collec…"]:::wait
-  i55["T-0055 · IMP<br/>実装: 表示とグラフ - 集計と指標 - applyF…"]:::wait
-  i56["T-0056 · IMP<br/>実装: 表示とグラフ - 集計と指標 - sortPo…"]:::wait
+  i53["T-0053 · IMP<br/>実装: 表示とグラフ - 集計と指標 - allMet…"]:::ready
+  i54["T-0054 · IMP<br/>実装: 表示とグラフ - 集計と指標 - collec…"]:::ready
+  i55["T-0055 · IMP<br/>実装: 表示とグラフ - 集計と指標 - applyF…"]:::ready
+  i56["T-0056 · IMP<br/>実装: 表示とグラフ - 集計と指標 - sortPo…"]:::ready
   i6["T-0006 · REVIEW<br/>まとめレビュー: アプリを完成させる。<br/>@suzukihinata-dev"]:::doing
   i3 --> i4
   i3 --> i7
