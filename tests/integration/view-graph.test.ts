@@ -67,7 +67,7 @@ describe("グラフ(REQ-055, 060)", () => {
     expect(labels[2]).toBe("D2-1");
     expect(xTickLabels(POINTS, 300).every((l) => l === null)).toBe(true);
   });
-  it.fails("buildChartModel: 値のない試合で線が切れ、平均線を持つ [T-0008]", () => {
+  it("buildChartModel: 値のない試合で線が切れ、平均線を持つ", () => {
     const m = buildChartModel(POINTS, "acs", { width: 600, movingAverage: false });
     expect(m.segments).toHaveLength(2);
     expect(m.average?.label).toContain("175");

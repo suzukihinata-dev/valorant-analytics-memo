@@ -1,4 +1,5 @@
 /** 指標ごとの SVG 折れ線グラフ(REQ-055, 060)。 */
+import { metricValue } from "./aggregate";
 import type { ChartModel, MatchPoint, MetricId } from "./types";
 
 /** グラフの余白と高さ(px)。 */
@@ -44,8 +45,66 @@ export function xTickLabels(points: MatchPoint[], width: number): (string | null
   for (const i of show) out[i] = points[i].label;
   return out;
 }
+/** 10 以上は小数1桁、10 未満は小数2桁。 */
+export function formatTick(v: number): string {
+  return Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2);
+}
+
+function tooltipOf(p: MatchPoint): string {
+  const v = p.values;
+  const parts = [`Day${p.day} ${p.matchNumber}戦目`];
+  if (v.agent !== undefined) parts.push(v.agent);
+  if (v.result !== undefined) parts.push(v.score_ally !== undefined && v.score_enemy !== undefined ? `${v.result} ${v.score_ally}-${v.score_enemy}` : v.result);
+  if (v.acs !== undefined) parts.push(`ACS ${v.acs}`);
+  return parts.join(" / ");
+}
+
 export function buildChartModel(points: MatchPoint[], metric: MetricId, options: ChartOptions): ChartModel {
-  throw new Error("未実装: buildChartModel");
+  const { width } = options;
+  const { height, padL, padR, padT, padB } = CHART_LAYOUT;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+  const n = points.length;
+  const vals = points.map((p) => metricValue(p, metric));
+  const present = vals.filter((v): v is number => v !== null);
+  const axis = computeAxis(present);
+  const xAt = (i: number) => (n <= 1 ? padL + plotW / 2 : padL + (i * plotW) / (n - 1));
+  const yAt = (v: number) => padT + plotH * (1 - (v - axis.min) / (axis.max - axis.min));
+
+  const dots: ChartModel["dots"] = [];
+  const segments: ChartModel["segments"] = [];
+  let run: { x: number; y: number }[] = [];
+  points.forEach((p, i) => {
+    const v = vals[i];
+    if (v === null) {
+      if (run.length > 0) segments.push(run);
+      run = [];
+      return;
+    }
+    const x = xAt(i);
+    const y = yAt(v);
+    run.push({ x, y });
+    dots.push({ x, y, result: p.values.result, label: p.label, tooltip: tooltipOf(p), path: p.path, matchNumber: p.matchNumber });
+  });
+  if (run.length > 0) segments.push(run);
+
+  const avg = present.length > 0 ? present.reduce((a, b) => a + b, 0) / present.length : null;
+  let movingAverage: ChartModel["movingAverage"] = null;
+  if (options.movingAverage && n >= 5) {
+    movingAverage = [];
+    for (let i = 4; i < n; i++) {
+      const win = vals.slice(i - 4, i + 1).filter((v): v is number => v !== null);
+      if (win.length > 0) movingAverage.push({ x: xAt(i), y: yAt(win.reduce((a, b) => a + b, 0) / win.length) });
+    }
+  }
+  return {
+    width, height, segments, dots,
+    yAxis: { min: axis.min, max: axis.max, ticks: axis.ticks.map((t) => ({ y: yAt(t), label: formatTick(t) })) },
+    xTicks: xTickLabels(points, width).flatMap((label, i) => (label === null ? [] : [{ x: xAt(i), label }])),
+    average: avg === null ? null : { y: yAt(avg), label: `平均 ${formatTick(avg)}` },
+    movingAverage,
+    empty: present.length === 0,
+  };
 }
 /** ChartModel を SVG 文字列にする(ライブラリなし、色は Obsidian の CSS 変数)。 */
 export function renderChartSvg(model: ChartModel): string {
