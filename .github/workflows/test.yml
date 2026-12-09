@@ -19,17 +19,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # --- setup: begin ---
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.14"
-      - name: Install dependencies
-        run: |
-          python3 -m pip install --upgrade pip pytest
-          if [ -f requirements.txt ]; then python3 -m pip install -r requirements.txt; fi
-          if [ -f pyproject.toml ]; then python3 -m pip install -e . || true; fi
+          node-version: "22"
+          cache: npm
+      - run: npm ci
       # --- setup: end ---
       - name: Run tests
-        run: python3 -m pytest -q
+        run: npm test
 
   tooling:
     # TASK.md 生成スクリプト自体のテスト（プロジェクトの言語に関係なく実行する）
