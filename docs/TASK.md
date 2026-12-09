@@ -4,19 +4,19 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 405 コミット先行（マージした PR 58 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 408 コミット先行（マージした PR 59 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：56 / 63 件完了
-完了見込み：2026-12-11（直近の実績 29.75 人日/日、残り 11 人日） · ⚠ 期限に間に合わない見込み
+進捗：57 / 63 件完了
+完了見込み：2026-12-11（直近の実績 30.75 人日/日、残り 9 人日） · ⚠ 期限に間に合わない見込み
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
 - [x] T-0007 [BD] 基本設計: ウィザード入力 (#7) @suzukihinata-dev
 - [x] T-0008 [BD] 基本設計: スコアボード表示とグラフ画面 (#8) @suzukihinata-dev
 - [x] T-0009 [BD] 基本設計: AI 用コピー・設定・公開要件 (#9) @suzukihinata-dev
-- [ ] T-0117 [BD] 基本設計: Obsidian の殻(main・Modal・ItemView・設定タブ・ビルド) (#117) @suzukihinata-dev
+- [x] T-0117 [BD] 基本設計: Obsidian の殻(main・Modal・ItemView・設定タブ・ビルド) (#117) @suzukihinata-dev
 - [x] T-0005 [DD] 詳細設計: データ基盤 - Day の採番とノート名 (#5) @suzukihinata-dev
 - [x] T-0010 [DD] 詳細設計: ウィザード - 画面遷移とテンプレート (#10) @suzukihinata-dev
 - [x] T-0011 [DD] 詳細設計: 表示とグラフ - カード (#11) @suzukihinata-dev

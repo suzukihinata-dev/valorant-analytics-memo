@@ -11,7 +11,7 @@ Open な Milestone（目標）ごとの依存関係です。閉じた Milestone 
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：56 / 63 件完了
+進捗：57 / 63 件完了
 
 ```mermaid
 flowchart LR
@@ -26,7 +26,7 @@ flowchart LR
   i7["✓ T-0007 · BD<br/>基本設計: ウィザード入力"]:::done
   i8["✓ T-0008 · BD<br/>基本設計: スコアボード表示とグラフ画面"]:::done
   i9["✓ T-0009 · BD<br/>基本設計: AI 用コピー・設定・公開要件"]:::done
-  i117["T-0117 · BD<br/>基本設計: Obsidian の殻(main・Moda…<br/>@suzukihinata-dev"]:::doing
+  i117["✓ T-0117 · BD<br/>基本設計: Obsidian の殻(main・Moda…"]:::done
   i5["✓ T-0005 · DD<br/>詳細設計: データ基盤 - Day の採番とノート名"]:::done
   i10["✓ T-0010 · DD<br/>詳細設計: ウィザード - 画面遷移とテンプレート"]:::done
   i11["✓ T-0011 · DD<br/>詳細設計: 表示とグラフ - カード"]:::done
@@ -41,10 +41,10 @@ flowchart LR
   i23["✓ T-0023 · DD<br/>詳細設計: 表示とグラフ - まとめと更新"]:::done
   i25["✓ T-0025 · DD<br/>詳細設計: AI コピー・設定・公開 - 設定"]:::done
   i26["✓ T-0026 · DD<br/>詳細設計: AI コピー・設定・公開 - 公開要件"]:::done
-  i119["T-0119 · DD<br/>詳細設計: Obsidian の殻 - Vault と…"]:::wait
-  i120["T-0120 · DD<br/>詳細設計: Obsidian の殻 - カードとウィザ…"]:::wait
-  i121["T-0121 · DD<br/>詳細設計: Obsidian の殻 - グラフと設定の…"]:::wait
-  i122["T-0122 · DD<br/>詳細設計: Obsidian の殻 - 接続とビルド"]:::wait
+  i119["T-0119 · DD<br/>詳細設計: Obsidian の殻 - Vault と…"]:::ready
+  i120["T-0120 · DD<br/>詳細設計: Obsidian の殻 - カードとウィザ…"]:::ready
+  i121["T-0121 · DD<br/>詳細設計: Obsidian の殻 - グラフと設定の…"]:::ready
+  i122["T-0122 · DD<br/>詳細設計: Obsidian の殻 - 接続とビルド"]:::ready
   i28["✓ T-0028 · IMP<br/>実装: データ基盤 - Day の採番とノート名 - …"]:::done
   i29["✓ T-0029 · IMP<br/>実装: データ基盤 - Day の採番とノート名 - …"]:::done
   i31["✓ T-0031 · IMP<br/>実装: データ基盤 - scoreboard - pa…"]:::done
@@ -82,7 +82,7 @@ flowchart LR
   i75["✓ T-0075 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::done
   i76["✓ T-0076 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::done
   i77["✓ T-0077 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::done
-  i118["T-0118 · ST<br/>システム・受入テスト: 受入テスト 49 件を Gre…"]:::wait
+  i118["T-0118 · ST<br/>システム・受入テスト: 受入テスト 49 件を Gre…"]:::ready
   i6["T-0006 · REVIEW<br/>まとめレビュー: アプリを完成させる。<br/>@suzukihinata-dev"]:::doing
   i3 --> i4
   i3 --> i7
