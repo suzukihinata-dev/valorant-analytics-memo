@@ -4,11 +4,11 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 526 コミット先行（マージした PR 74 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 527 コミット先行（マージした PR 74 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：71 / 72 件完了
+進捗：72 / 72 件完了
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
@@ -81,7 +81,7 @@
 - [x] T-0134 [IMP] 実装: Obsidian の殻 - 接続とビルド - manifest.json・ファイル構成・esbuild ビルド (#134) @suzukihinata-dev
 - [x] T-0135 [IMP] 実装: Obsidian の殻 - 接続とビルド - styles.css・main.ts (#135) @suzukihinata-dev
 - [x] T-0118 [ST] システム・受入テスト: 受入テスト 49 件を Green にする (#118) @suzukihinata-dev
-- [ ] T-0006 [REVIEW] まとめレビュー: アプリを完成させる。 (#6) @suzukihinata-dev
+- [x] T-0006 [REVIEW] まとめレビュー: アプリを完成させる。 (#6) @suzukihinata-dev
 
 ## 要件を確定させる
 
