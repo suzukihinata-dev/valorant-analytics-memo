@@ -107,6 +107,40 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
   };
 }
 /** ChartModel を SVG 文字列にする(ライブラリなし、色は Obsidian の CSS 変数)。 */
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const num = (v: number) => String(Math.round(v * 100) / 100);
+
 export function renderChartSvg(model: ChartModel): string {
-  throw new Error("未実装: renderChartSvg");
+  const { width, height } = model;
+  const { padL, padR } = CHART_LAYOUT;
+  const out: string[] = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" class="mm-chart" role="img">`];
+  for (const t of model.yAxis.ticks) {
+    out.push(`<line class="mm-grid" x1="${padL}" x2="${width - padR}" y1="${num(t.y)}" y2="${num(t.y)}" stroke="var(--background-modifier-border)"/>`);
+    out.push(`<text class="mm-ytick" x="${padL - 4}" y="${num(t.y + 4)}" text-anchor="end" fill="var(--text-muted)" font-size="10">${esc(t.label)}</text>`);
+  }
+  for (const t of model.xTicks) {
+    out.push(`<text class="mm-xtick" x="${num(t.x)}" y="${height - 6}" text-anchor="middle" fill="var(--text-muted)" font-size="10">${esc(t.label)}</text>`);
+  }
+  if (model.empty) {
+    out.push(`<text class="mm-empty" x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="var(--text-muted)">記録なし</text>`);
+  } else {
+    if (model.average) {
+      out.push(`<line class="mm-avg" x1="${padL}" x2="${width - padR}" y1="${num(model.average.y)}" y2="${num(model.average.y)}" stroke="var(--text-faint)" stroke-dasharray="4 4"/>`);
+      out.push(`<text class="mm-avg-label" x="${width - padR}" y="${num(Math.max(12, model.average.y - 4))}" text-anchor="end" fill="var(--text-muted)" font-size="10">${esc(model.average.label)}</text>`);
+    }
+    for (const seg of model.segments) {
+      if (seg.length >= 2) out.push(`<polyline class="mm-line" fill="none" stroke="var(--text-accent)" stroke-width="1.5" points="${seg.map((p) => `${num(p.x)},${num(p.y)}`).join(" ")}"/>`);
+    }
+    if (model.movingAverage && model.movingAverage.length >= 2) {
+      out.push(`<polyline class="mm-ma" fill="none" stroke="var(--text-muted)" stroke-width="1" points="${model.movingAverage.map((p) => `${num(p.x)},${num(p.y)}`).join(" ")}"/>`);
+    }
+    for (const d of model.dots) {
+      const kind = d.result === "VICTORY" ? "win" : d.result === "DEFEAT" ? "loss" : "draw";
+      const color = kind === "win" ? "var(--color-green)" : kind === "loss" ? "var(--color-red)" : "var(--text-muted)";
+      const paint = kind === "draw" ? `fill="none" stroke="${color}" stroke-width="2"` : `fill="${color}" stroke="${color}"`;
+      out.push(`<circle class="mm-dot mm-dot-${kind}" cx="${num(d.x)}" cy="${num(d.y)}" r="5" ${paint} data-path="${esc(d.path)}" data-match="${d.matchNumber}"><title>${esc(d.tooltip)}</title></circle>`);
+    }
+  }
+  out.push("</svg>");
+  return out.join("\n");
 }
