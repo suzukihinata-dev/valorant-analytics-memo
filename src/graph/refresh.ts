@@ -4,12 +4,27 @@ import type { GraphViewState } from "./types";
 
 export interface Debounced { call(): void; cancel(): void }
 /** 最後の呼び出しから ms 待って1回だけ fn を呼ぶ(既定 500ms)。 */
-export function createDebouncer(fn: () => void, ms?: number): Debounced {
-  throw new Error("未実装: createDebouncer");
+export function createDebouncer(fn: () => void, ms = 500): Debounced {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const cancel = () => {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+  };
+  return {
+    call() {
+      cancel();
+      timer = setTimeout(() => {
+        timer = null;
+        fn();
+      }, ms);
+    },
+    cancel,
+  };
 }
 /** 保存先フォルダの中(サブフォルダ込み)のノートか。 */
 export function isTargetPath(path: string, folder: string): boolean {
-  throw new Error("未実装: isTargetPath");
+  const prefix = folder === "" || folder.endsWith("/") ? folder : `${folder}/`;
+  return path.startsWith(prefix);
 }
 export async function loadGraphState(store: KeyValueStore): Promise<GraphViewState> {
   throw new Error("未実装: loadGraphState");

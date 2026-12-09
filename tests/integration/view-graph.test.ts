@@ -83,7 +83,7 @@ describe("まとめの数字と更新(REQ-054, 056, 058)", () => {
     expect([s.count, s.wins, s.losses, s.draws, s.winRate]).toEqual([3, 1, 1, 1, 50]);
     expect(s.avgAcs).toBe(175);
   });
-  it.fails("createDebouncer: 最後の呼び出しから500ms後に1回だけ実行する [T-0008]", () => {
+  it("createDebouncer: 最後の呼び出しから500ms後に1回だけ実行する", () => {
     vi.useFakeTimers();
     const fn = vi.fn();
     const d = createDebouncer(fn);
@@ -92,7 +92,7 @@ describe("まとめの数字と更新(REQ-054, 056, 058)", () => {
     expect(fn).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
   });
-  it.fails("isTargetPath: 保存先フォルダの中(サブフォルダ込み)だけが対象 [T-0008]", () => {
+  it("isTargetPath: 保存先フォルダの中(サブフォルダ込み)だけが対象", () => {
     expect(isTargetPath("試合メモ/sub/Day 1.md", "試合メモ/")).toBe(true);
     expect(isTargetPath("その他/Day 1.md", "試合メモ/")).toBe(false);
   });
