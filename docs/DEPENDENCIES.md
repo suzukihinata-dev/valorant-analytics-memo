@@ -85,7 +85,7 @@ flowchart LR
   i124["✓ T-0124 · IMP<br/>実装: Obsidian の殻 - Vault とコマ…"]:::done
   i125["✓ T-0125 · IMP<br/>実装: Obsidian の殻 - Vault とコマ…"]:::done
   i126["✓ T-0126 · IMP<br/>実装: Obsidian の殻 - Vault とコマ…"]:::done
-  i128["T-0128 · IMP<br/>実装: Obsidian の殻 - カードとウィザード…"]:::ready
+  i128["T-0128 · IMP<br/>実装: Obsidian の殻 - カードとウィザード…<br/>@suzukihinata-dev"]:::doing
   i129["T-0129 · IMP<br/>実装: Obsidian の殻 - カードとウィザード…"]:::ready
   i131["T-0131 · IMP<br/>実装: Obsidian の殻 - グラフと設定の描画…"]:::ready
   i132["T-0132 · IMP<br/>実装: Obsidian の殻 - グラフと設定の描画…"]:::ready

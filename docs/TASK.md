@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 454 コミット先行（マージした PR 66 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 455 コミット先行（マージした PR 66 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
@@ -75,7 +75,7 @@
 - [x] T-0124 [IMP] 実装: Obsidian の殻 - Vault とコマンド - createVaultNoteStore (#124) @suzukihinata-dev
 - [x] T-0125 [IMP] 実装: Obsidian の殻 - Vault とコマンド - commandDefinitions・startNewDay・currentDayPath (#125) @suzukihinata-dev
 - [x] T-0126 [IMP] 実装: Obsidian の殻 - Vault とコマンド - saveMatch (#126) @suzukihinata-dev
-- [ ] T-0128 [IMP] 実装: Obsidian の殻 - カードとウィザードの描画 - renderCard (#128)
+- [ ] T-0128 [IMP] 実装: Obsidian の殻 - カードとウィザードの描画 - renderCard (#128) @suzukihinata-dev
 - [ ] T-0129 [IMP] 実装: Obsidian の殻 - カードとウィザードの描画 - renderWizardStep (#129)
 - [ ] T-0131 [IMP] 実装: Obsidian の殻 - グラフと設定の描画 - renderGraphView (#131)
 - [ ] T-0132 [IMP] 実装: Obsidian の殻 - グラフと設定の描画 - renderSettings (#132)
