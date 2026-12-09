@@ -4,12 +4,12 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 328 コミット先行（マージした PR 47 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 332 コミット先行（マージした PR 48 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：45 / 57 件完了
-完了見込み：2026-12-10（直近の実績 49.50 人日/日、残り 10 人日）
+進捗：46 / 57 件完了
+完了見込み：2026-12-10（直近の実績 50.50 人日/日、残り 9 人日）
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
@@ -56,7 +56,7 @@
 - [x] T-0060 [IMP] 実装: 表示とグラフ - グラフ - buildChartModel (#60) @suzukihinata-dev
 - [x] T-0061 [IMP] 実装: 表示とグラフ - グラフ - renderChartSvg (#61) @suzukihinata-dev
 - [x] T-0063 [IMP] 実装: 表示とグラフ - まとめと更新 - computeSummary (#63) @suzukihinata-dev
-- [ ] T-0064 [IMP] 実装: 表示とグラフ - まとめと更新 - createDebouncer・isTargetPath (#64) @suzukihinata-dev
+- [x] T-0064 [IMP] 実装: 表示とグラフ - まとめと更新 - createDebouncer・isTargetPath (#64) @suzukihinata-dev
 - [ ] T-0065 [IMP] 実装: 表示とグラフ - まとめと更新 - loadGraphState / saveGraphState (#65)
 - [ ] T-0067 [IMP] 実装: AI コピー・設定・公開 - 設定 - defaultSettings・loadSettings / saveSettings (#67)
 - [ ] T-0068 [IMP] 実装: AI コピー・設定・公開 - 設定 - addField・removeField・renameField (#68)
