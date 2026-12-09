@@ -11,7 +11,7 @@ Open な Milestone（目標）ごとの依存関係です。閉じた Milestone 
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：56 / 61 件完了
+進捗：56 / 63 件完了
 
 ```mermaid
 flowchart LR
@@ -43,6 +43,8 @@ flowchart LR
   i26["✓ T-0026 · DD<br/>詳細設計: AI コピー・設定・公開 - 公開要件"]:::done
   i119["T-0119 · DD<br/>詳細設計: Obsidian の殻 - Vault と…"]:::wait
   i120["T-0120 · DD<br/>詳細設計: Obsidian の殻 - カードとウィザ…"]:::wait
+  i121["T-0121 · DD<br/>詳細設計: Obsidian の殻 - グラフと設定の…"]:::wait
+  i122["T-0122 · DD<br/>詳細設計: Obsidian の殻 - 接続とビルド"]:::wait
   i28["✓ T-0028 · IMP<br/>実装: データ基盤 - Day の採番とノート名 - …"]:::done
   i29["✓ T-0029 · IMP<br/>実装: データ基盤 - Day の採番とノート名 - …"]:::done
   i31["✓ T-0031 · IMP<br/>実装: データ基盤 - scoreboard - pa…"]:::done
@@ -145,6 +147,8 @@ flowchart LR
   i117 -.-> i118
   i117 --> i119
   i117 --> i120
+  i117 --> i121
+  i117 --> i122
 ```
 
 ## 要件を確定させる
