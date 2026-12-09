@@ -26,7 +26,7 @@ flowchart LR
   i7["✓ T-0007 · BD<br/>基本設計: ウィザード入力"]:::done
   i8["✓ T-0008 · BD<br/>基本設計: スコアボード表示とグラフ画面"]:::done
   i9["✓ T-0009 · BD<br/>基本設計: AI 用コピー・設定・公開要件"]:::done
-  i117["T-0117 · BD<br/>基本設計: Obsidian の殻(main・Moda…"]:::ready
+  i117["T-0117 · BD<br/>基本設計: Obsidian の殻(main・Moda…<br/>@suzukihinata-dev"]:::doing
   i5["✓ T-0005 · DD<br/>詳細設計: データ基盤 - Day の採番とノート名"]:::done
   i10["✓ T-0010 · DD<br/>詳細設計: ウィザード - 画面遷移とテンプレート"]:::done
   i11["✓ T-0011 · DD<br/>詳細設計: 表示とグラフ - カード"]:::done
