@@ -11,7 +11,7 @@ Open な Milestone（目標）ごとの依存関係です。閉じた Milestone 
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：11 / 35 件完了
+進捗：11 / 36 件完了
 
 ```mermaid
 flowchart LR
@@ -55,6 +55,7 @@ flowchart LR
   i44["T-0044 · IMP<br/>実装: ウィザード - 入力チェック - toScor…"]:::ready
   i46["T-0046 · IMP<br/>実装: ウィザード - 貼り付け - parsePas…"]:::ready
   i47["T-0047 · IMP<br/>実装: ウィザード - 貼り付け - applyPas…"]:::ready
+  i49["T-0049 · IMP<br/>実装: ウィザード - 下書き - createDra…"]:::wait
   i6["T-0006 · REVIEW<br/>まとめレビュー: アプリを完成させる。<br/>@suzukihinata-dev"]:::doing
   i3 --> i4
   i3 --> i7
@@ -92,6 +93,7 @@ flowchart LR
   i17 --> i44
   i18 --> i46
   i18 --> i47
+  i19 --> i49
 ```
 
 ## 要件を確定させる

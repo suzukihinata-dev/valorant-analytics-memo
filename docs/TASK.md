@@ -4,12 +4,12 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 94 コミット先行（マージした PR 12 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 95 コミット先行（マージした PR 12 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：11 / 35 件完了
-完了見込み：2026-12-11（直近の実績 16.50 人日/日、残り 23 人日） · ⚠ 期限に間に合わない見込み
+進捗：11 / 36 件完了
+完了見込み：2026-12-11（直近の実績 16.50 人日/日、残り 24 人日） · ⚠ 期限に間に合わない見込み
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
@@ -45,6 +45,7 @@
 - [ ] T-0044 [IMP] 実装: ウィザード - 入力チェック - toScoreboardValues・checkConsistency (#44)
 - [ ] T-0046 [IMP] 実装: ウィザード - 貼り付け - parsePaste (#46)
 - [ ] T-0047 [IMP] 実装: ウィザード - 貼り付け - applyPaste (#47)
+- [ ] T-0049 [IMP] 実装: ウィザード - 下書き - createDraftManager (#49)
 - [ ] T-0006 [REVIEW] まとめレビュー: アプリを完成させる。 (#6) @suzukihinata-dev
 
 ## 要件を確定させる
