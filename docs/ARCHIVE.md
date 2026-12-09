@@ -5,3 +5,4 @@
 ## その他（Milestone なし）
 
 - [x] T-0001 [IMP] testfirst-waterfall の導入 (#1)
+- [x] T-0143 [IMP] 保守: 型チェックを CI に加える (#143)

@@ -4,12 +4,12 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 472 コミット先行（マージした PR 68 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 475 コミット先行（マージした PR 69 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
 進捗：66 / 72 件完了
-完了見込み：2026-12-11（直近の実績 36.50 人日/日、残り 6 人日） · ⚠ 期限に間に合わない見込み
+完了見込み：2026-12-11（直近の実績 36.75 人日/日、残り 6 人日） · ⚠ 期限に間に合わない見込み
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
@@ -87,9 +87,3 @@
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
-
-## Backlog（Milestone 未設定）
-
-どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
-
-- [ ] T-0143 [IMP] 保守: 型チェックを CI に加える (#143)
