@@ -56,7 +56,7 @@ describe("集計・絞り込み・指標(REQ-050〜054, 057)", () => {
 });
 
 describe("グラフ(REQ-055, 060)", () => {
-  it.fails("computeAxis: 幅の10%を足し、下端は0未満にならず、全部同じ値は±1 [T-0008]", () => {
+  it("computeAxis: 幅の10%を足し、下端は0未満にならず、全部同じ値は±1", () => {
     expect(computeAxis([5, 5]).min).toBe(4);
     expect(computeAxis([0, 10]).min).toBe(0);
     expect(computeAxis([0, 10]).ticks).toHaveLength(3);

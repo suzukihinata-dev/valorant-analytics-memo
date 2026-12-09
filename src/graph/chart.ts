@@ -5,7 +5,21 @@ export interface ChartOptions { width: number; movingAverage: boolean }
 
 /** 縦軸の範囲(最小・最大に幅の10%、下端は0未満にしない、全部同じ値なら±1)と3本の目盛り。 */
 export function computeAxis(values: number[]): { min: number; max: number; ticks: number[] } {
-  throw new Error("未実装: computeAxis");
+  if (values.length === 0) return { min: 0, max: 1, ticks: [0, 0.5, 1] };
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  let min: number;
+  let max: number;
+  if (lo === hi) {
+    min = lo - 1;
+    max = hi + 1;
+  } else {
+    const pad = (hi - lo) * 0.1;
+    min = lo - pad;
+    max = hi + pad;
+  }
+  min = Math.max(0, min);
+  return { min, max, ticks: [min, (min + max) / 2, max] };
 }
 /** 横軸の目盛りのラベル(`D2-3`)。70px 未満は間引き、最初と最後は必ず表示、360px 未満は出さない。 */
 export function xTickLabels(points: MatchPoint[], width: number): (string | null)[] {
