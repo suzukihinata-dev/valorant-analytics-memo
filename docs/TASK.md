@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 366 コミット先行（マージした PR 53 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 367 コミット先行（マージした PR 53 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
@@ -58,7 +58,7 @@
 - [x] T-0063 [IMP] 実装: 表示とグラフ - まとめと更新 - computeSummary (#63) @suzukihinata-dev
 - [x] T-0064 [IMP] 実装: 表示とグラフ - まとめと更新 - createDebouncer・isTargetPath (#64) @suzukihinata-dev
 - [x] T-0065 [IMP] 実装: 表示とグラフ - まとめと更新 - loadGraphState / saveGraphState (#65) @suzukihinata-dev
-- [ ] T-0067 [IMP] 実装: AI コピー・設定・公開 - 設定 - defaultSettings・loadSettings / saveSettings (#67)
+- [ ] T-0067 [IMP] 実装: AI コピー・設定・公開 - 設定 - defaultSettings・loadSettings / saveSettings (#67) @suzukihinata-dev
 - [ ] T-0068 [IMP] 実装: AI コピー・設定・公開 - 設定 - addField・removeField・renameField (#68)
 - [ ] T-0069 [IMP] 実装: AI コピー・設定・公開 - 設定 - moveField・resetTemplates (#69)
 - [ ] T-0071 [IMP] 実装: AI コピー・設定・公開 - 公開要件 - validateManifest (#71)

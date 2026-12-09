@@ -68,7 +68,7 @@ flowchart LR
   i63["✓ T-0063 · IMP<br/>実装: 表示とグラフ - まとめと更新 - compu…"]:::done
   i64["✓ T-0064 · IMP<br/>実装: 表示とグラフ - まとめと更新 - creat…"]:::done
   i65["✓ T-0065 · IMP<br/>実装: 表示とグラフ - まとめと更新 - loadG…"]:::done
-  i67["T-0067 · IMP<br/>実装: AI コピー・設定・公開 - 設定 - def…"]:::ready
+  i67["T-0067 · IMP<br/>実装: AI コピー・設定・公開 - 設定 - def…<br/>@suzukihinata-dev"]:::doing
   i68["T-0068 · IMP<br/>実装: AI コピー・設定・公開 - 設定 - add…"]:::ready
   i69["T-0069 · IMP<br/>実装: AI コピー・設定・公開 - 設定 - mov…"]:::ready
   i71["T-0071 · IMP<br/>実装: AI コピー・設定・公開 - 公開要件 - v…"]:::ready
