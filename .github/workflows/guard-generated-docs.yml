@@ -1,0 +1,19 @@
+# feature ブランチの PR で、自動生成ファイルを手で編集していたら失敗させる。
+# release / hotfix の PR には bot のコミットが含まれるため対象外。
+name: Guard generated docs
+
+on:
+  pull_request:
+    paths:
+      - docs/TASK.md
+      - docs/ARCHIVE.md
+      - docs/DEPENDENCIES.md
+
+jobs:
+  guard:
+    if: startsWith(github.head_ref, 'feature/')
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "::error::docs/TASK.md / docs/ARCHIVE.md / docs/DEPENDENCIES.md は Issue から自動生成されます。手で編集せず、Issue（担当者・ラベル・Milestone・Sub-Issue・依存・クローズ）を操作してください。"
+          exit 1

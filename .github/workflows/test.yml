@@ -1,0 +1,61 @@
+# testfirst-waterfall: テストを実行する CI。
+# PR のゲート「CI Green」と、release のゲート（全テスト + pending ゼロ）は、このワークフローの結果で判断する。
+# 「setup: begin」〜「setup: end」と「Run tests」の run は、/testfirst-waterfall:setup が
+# .testfirst-waterfall.json の test_command とプロジェクトの言語に合わせて書き換える。
+name: Test
+
+on:
+  pull_request:
+    branches: [develop, main, "release/**"]
+  push:
+    # release / hotfix ブランチへの push でも実行する。main 向けの PR でイベントが来なかった場合でも、
+    # release の検査（no-pending を含む）が必ず残るようにするため。
+    branches: [develop, main, "release/**", "hotfix/**"]
+  workflow_dispatch:   # release の手順で、実行が見つからないときの再実行用
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # --- setup: begin ---
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Install dependencies
+        run: |
+          python3 -m pip install --upgrade pip pytest
+          if [ -f requirements.txt ]; then python3 -m pip install -r requirements.txt; fi
+          if [ -f pyproject.toml ]; then python3 -m pip install -e . || true; fi
+      # --- setup: end ---
+      - name: Run tests
+        run: python3 -m pytest -q
+
+  tooling:
+    # TASK.md 生成スクリプト自体のテスト（プロジェクトの言語に関係なく実行する）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: python3 -m pip install pytest
+      - run: python3 -m pytest -q -p no:cacheprovider scripts/tests
+
+  no-pending:
+    # main に入る直前の状態（main 向けの PR、release / hotfix ブランチ）で、pending テストが残っていないことを確認する
+    if: >-
+      (github.event_name == 'pull_request' && github.base_ref == 'main') ||
+      startsWith(github.ref, 'refs/heads/release/') ||
+      startsWith(github.ref, 'refs/heads/hotfix/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check pending tests
+        run: |
+          pattern='xfail\(strict=True, reason="(T|R[0-9]+|BL)-|test\.failing\(|it\.fails\(|@Disabled\("(T|R[0-9]+|BL)-|ignore = "(T|R[0-9]+|BL)-|DISABLED_'
+          if [ -d tests ] && grep -rnE "$pattern" tests/; then
+            echo "::error::pending テストが残っています。対応する IMP Issue を確認してください。"
+            exit 1
+          fi
+          echo "pending テストはありません。"

@@ -1,0 +1,78 @@
+# GitHub Issue から docs/TASK.md / docs/ARCHIVE.md / docs/DEPENDENCIES.md（依存関係の Mermaid 図）を生成し、develop に push する。
+# 人が手動で実行する必要はない。Issue / Milestone の変更、生成スクリプトの更新、毎日1回の定期実行で自動的に動く。
+# Sub-Issue や「blocked by」の付け外しには Actions のトリガーがないため、次の Issue の変更か毎日の定期実行で反映される。
+# 注意: issues / milestone / schedule イベントは「デフォルトブランチ」にあるワークフローだけが動く。
+#       このファイルはデフォルトブランチ（main か develop）に必ず置くこと。
+name: Sync TASK.md
+
+on:
+  issues:
+    types: [opened, edited, closed, reopened, deleted, transferred,
+            assigned, unassigned, labeled, unlabeled, milestoned, demilestoned]
+  milestone:
+    types: [created, edited, opened, closed, deleted]
+  push:
+    # 導入・更新の PR がマージされたとき（このファイルや生成スクリプトが変わったとき）に初回生成・再生成する。
+    # bot 自身の push は docs/ だけを変え、GITHUB_TOKEN による push は他のワークフローを起動しないので、繰り返し実行にはならない。
+    branches: [develop]
+    paths:
+      - scripts/gen_tasks.py
+      - .github/workflows/sync-tasks.yml
+      - .testfirst-waterfall.json
+  workflow_dispatch:   # 失敗時の再実行用（通常は使わない）
+  schedule:
+    - cron: "17 18 * * *"   # 毎日 03:17 JST（取りこぼしの保険。完了見込みと「止まっている作業」もこれで日々更新される）
+
+permissions:
+  contents: write
+  issues: read          # REST と GraphQL（親子・blocked by）の読み取り
+  pull-requests: read   # 止まっている作業の判定（Open な PR の最終更新）
+
+concurrency:
+  group: sync-task-md
+  cancel-in-progress: false
+
+env:
+  TARGET_BRANCH: develop
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TARGET_BRANCH }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # 起票の直後は、Sub-Issue と「blocked by」の接続がまだ終わっていないことがある（AI は起票→接続の順に行う）。
+      # 少し待ってから読むことで、図に接続を反映させる。連続した起票では、待っている実行は最後の1つにまとめられる。
+      - name: Wait for sub-issue / dependency links
+        if: github.event_name == 'issues' && github.event.action == 'opened'
+        run: sleep 30
+
+      - name: Generate TASK.md / ARCHIVE.md / DEPENDENCIES.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TASK_TZ: Asia/Tokyo
+        run: python scripts/gen_tasks.py --out docs
+
+      - name: Commit and push if changed
+        run: |
+          files="docs/TASK.md docs/ARCHIVE.md docs/DEPENDENCIES.md"
+          if git diff --quiet -- $files && \
+             [ -z "$(git ls-files --others --exclude-standard $files)" ]; then
+            echo "変更なし"; exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $files
+          git commit -m "chore(task): sync TASK.md / ARCHIVE.md / DEPENDENCIES.md from Issues [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase origin "$TARGET_BRANCH" && git push origin "HEAD:$TARGET_BRANCH" && exit 0
+            sleep 5
+          done
+          echo "::error::develop への push に失敗しました（ブランチ保護の設定を確認）"
+          exit 1
