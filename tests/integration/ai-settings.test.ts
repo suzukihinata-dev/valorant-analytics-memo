@@ -38,7 +38,7 @@ describe("AI 用コピー(REQ-070〜072)", () => {
     expect(currentDay(["Day 1.md", "Day 3.md"])).toBe(3);
     expect(currentDay([])).toBeNull();
   });
-  it.fails("copyDayForAi: 1回の呼び出しでクリップボードにコピーする [T-0009]", async () => {
+  it("copyDayForAi: 1回の呼び出しでクリップボードにコピーする", async () => {
     const files: Record<string, string> = { "試合メモ/Day 1.md": SECTION };
     const store: NoteStore = { listNotes: async () => Object.keys(files), read: async (p) => files[p], create: async () => {}, process: async () => {} };
     let copied = "";
