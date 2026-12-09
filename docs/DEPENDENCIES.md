@@ -75,7 +75,7 @@ flowchart LR
   i72["T-0072 · IMP<br/>実装: AI コピー・設定・公開 - 公開要件 - m…"]:::ready
   i74["✓ T-0074 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::done
   i75["✓ T-0075 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::done
-  i76["T-0076 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::ready
+  i76["T-0076 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…<br/>@suzukihinata-dev"]:::doing
   i77["T-0077 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::ready
   i6["T-0006 · REVIEW<br/>まとめレビュー: アプリを完成させる。<br/>@suzukihinata-dev"]:::doing
   i3 --> i4
