@@ -58,5 +58,30 @@ export function applyFilter(points: MatchPoint[], filter: Filter): MatchPoint[] 
 export type SortKey = "match" | "result" | "score" | "agent" | "acs" | "kda" | "dmg_r" | "ability_r";
 /** 一覧表の並べ替え。既定は新しい試合が上。 */
 export function sortPoints(points: MatchPoint[], key: SortKey, ascending: boolean): MatchPoint[] {
-  throw new Error("未実装: sortPoints");
+  const order = new Map(points.map((p, i) => [p, i]));
+  const dir = ascending ? 1 : -1;
+  const num = (p: MatchPoint): number | null => {
+    if (key === "acs" || key === "dmg_r" || key === "ability_r") return metricValue(p, key);
+    if (key === "kda") return metricValue(p, "kd");
+    return null;
+  };
+  const str = (p: MatchPoint): string | null => (key === "result" ? p.values.result ?? null : key === "agent" ? p.values.agent ?? null : null);
+  const cmp = (a: MatchPoint, b: MatchPoint): number => {
+    if (key === "match") return dir * ((order.get(a) as number) - (order.get(b) as number));
+    let x: number | string | null;
+    let y: number | string | null;
+    if (key === "score") {
+      x = a.values.score_ally === undefined ? null : a.values.score_ally * 1000 + (a.values.score_enemy ?? 0);
+      y = b.values.score_ally === undefined ? null : b.values.score_ally * 1000 + (b.values.score_enemy ?? 0);
+    } else if (key === "result" || key === "agent") {
+      x = str(a); y = str(b);
+    } else {
+      x = num(a); y = num(b);
+    }
+    if (x === null && y === null) return 0;
+    if (x === null) return 1; // 値のない試合は昇順・降順どちらでも最後
+    if (y === null) return -1;
+    return dir * (typeof x === "string" ? x.localeCompare(y as string, "ja") : x - (y as number));
+  };
+  return [...points].sort(cmp);
 }
