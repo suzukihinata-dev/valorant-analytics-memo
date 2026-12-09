@@ -65,7 +65,7 @@ describe("貼り付けによる自動入力(REQ-037, 038)", () => {
     expect(r.input.acs).toBe("57");
     expect(r.filled).toContain("defuses");
   });
-  it.fails("applyPaste: 拾えた欄だけを上書きし、ほかは変更しない [T-0007]", () => {
+  it("applyPaste: 拾えた欄だけを上書きし、ほかは変更しない", () => {
     const next = applyPaste({ map: "アセント", agent: "ジェット" }, { input: { agent: "セージ" }, filled: ["agent"] });
     expect(next).toEqual({ map: "アセント", agent: "セージ" });
   });
