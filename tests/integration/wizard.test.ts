@@ -59,7 +59,7 @@ describe("入力チェック(REQ-030, 034, 035, 036)", () => {
 });
 
 describe("貼り付けによる自動入力(REQ-037, 038)", () => {
-  it.fails("parsePaste: 結果・スコア行と成績の行から値を拾い、拾えた欄を返す [T-0007]", () => {
+  it("parsePaste: 結果・スコア行と成績の行から値を拾い、拾えた欄を返す", () => {
     const r = parsePaste("VICTORY 13 : 2\n57 | 1 / 8 / 7 | 2 | 0 | 1 | 1");
     expect(r.input.result).toBe("VICTORY");
     expect(r.input.acs).toBe("57");
