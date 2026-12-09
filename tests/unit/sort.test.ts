@@ -31,7 +31,8 @@ describe("sortPoints", () => {
     expect(labels(sortPoints(P, "ability_r", true))).toEqual(["D1-1", "D1-2", "D1-3", "D1-4"]);
   });
   it("agent で並べ替える", () => {
-    expect(labels(sortPoints(P, "agent", true))).toEqual(["D1-2", "D1-3", "D1-1", "D1-4"]);
+    // 五十音順: オーメン < ジェット < セージ
+    expect(labels(sortPoints(P, "agent", true))).toEqual(["D1-3", "D1-2", "D1-1", "D1-4"]);
   });
   it("元の配列を変更しない", () => {
     const copy = [...P];

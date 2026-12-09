@@ -50,7 +50,7 @@ describe("集計・絞り込み・指標(REQ-050〜054, 057)", () => {
     expect(applyFilter(POINTS, { range: { kind: "recent", count: 2 }, agents: [], maps: [] })).toHaveLength(2);
     expect(applyFilter(POINTS, { range: { kind: "all" }, agents: ["セージ"], maps: [] })).toHaveLength(2);
   });
-  it.fails("sortPoints: 既定は新しい試合が上、列で並べ替えられる [T-0008]", () => {
+  it("sortPoints: 既定は新しい試合が上、列で並べ替えられる", () => {
     expect(sortPoints(POINTS, "match", false)[0].label).toBe("D2-1");
   });
 });
