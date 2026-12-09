@@ -60,5 +60,10 @@ export function parsePaste(text: string): PasteResult {
 
 /** 現在の入力に、拾えた欄だけを上書きして返す(拾えなかった欄は変更しない)。 */
 export function applyPaste(current: ScoreboardInput, result: PasteResult): ScoreboardInput {
-  throw new Error("未実装: applyPaste");
+  const next: ScoreboardInput = { ...current };
+  for (const key of result.filled) {
+    const v = result.input[key];
+    if (v !== undefined) next[key] = v;
+  }
+  return next;
 }
