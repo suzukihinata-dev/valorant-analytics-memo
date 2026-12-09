@@ -67,7 +67,7 @@ describe("scoreboard の解析・保存・計算(REQ-033, 040〜043)", () => {
 });
 
 describe("ノートの切り出しと安全な書き換え(REQ-022, 050, 091, 093)", () => {
-  it.fails("splitMatches: `## N戦目` ごとに分け、最初の scoreboard ブロックだけを取る [T-0004]", () => {
+  it("splitMatches: `## N戦目` ごとに分け、最初の scoreboard ブロックだけを取る", () => {
     const m = splitMatches(NOTE);
     expect(m.map((s) => s.matchNumber)).toEqual([1, 2]);
     expect(m[0].scoreboardBody).toBe(BLOCK);
