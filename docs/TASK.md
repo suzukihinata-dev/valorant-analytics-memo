@@ -4,12 +4,12 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 437 コミット先行（マージした PR 63 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 441 コミット先行（マージした PR 64 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：61 / 72 件完了
-完了見込み：2026-12-11（直近の実績 34.25 人日/日、残り 10.5 人日） · ⚠ 期限に間に合わない見込み
+進捗：62 / 72 件完了
+完了見込み：2026-12-11（直近の実績 34.75 人日/日、残り 9.5 人日） · ⚠ 期限に間に合わない見込み
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
@@ -72,7 +72,7 @@
 - [x] T-0075 [IMP] 実装: AI コピー・設定・公開 - AI コピー - previousMatch・currentDay (#75) @suzukihinata-dev
 - [x] T-0076 [IMP] 実装: AI コピー・設定・公開 - AI コピー - buildAiText (#76) @suzukihinata-dev
 - [x] T-0077 [IMP] 実装: AI コピー・設定・公開 - AI コピー - copyDayForAi (#77) @suzukihinata-dev
-- [ ] T-0124 [IMP] 実装: Obsidian の殻 - Vault とコマンド - createVaultNoteStore (#124) @suzukihinata-dev
+- [x] T-0124 [IMP] 実装: Obsidian の殻 - Vault とコマンド - createVaultNoteStore (#124) @suzukihinata-dev
 - [ ] T-0125 [IMP] 実装: Obsidian の殻 - Vault とコマンド - commandDefinitions・startNewDay・currentDayPath (#125)
 - [ ] T-0126 [IMP] 実装: Obsidian の殻 - Vault とコマンド - saveMatch (#126)
 - [ ] T-0128 [IMP] 実装: Obsidian の殻 - カードとウィザードの描画 - renderCard (#128)
