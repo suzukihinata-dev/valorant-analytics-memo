@@ -25,13 +25,13 @@ describe("画面遷移と初期値(REQ-010, 012, 014)", () => {
     expect(s.scoreboard.agent).toBe("セージ");
     expect(s.step).toBe("info");
   });
-  it.fails("goNext: 対戦結果で必須が欠けていれば進まずエラーを返す [T-0007]", () => {
+  it("goNext: 対戦結果で必須が欠けていれば進まずエラーを返す", () => {
     const s = { ...createInitialState([], 1), step: "result" as const };
     const r = goNext(s);
     expect(r.state.step).toBe("result");
     expect(r.errors.length).toBeGreaterThan(0);
   });
-  it.fails("goBack: 前の画面へ戻り、入力内容を保つ [T-0007]", () => {
+  it("goBack: 前の画面へ戻り、入力内容を保つ", () => {
     const s = { ...createInitialState([], 1), step: "analysis" as const };
     expect(goBack(s).step).toBe("result");
   });
