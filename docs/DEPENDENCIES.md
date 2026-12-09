@@ -1,0 +1,29 @@
+<!-- このファイルは .github/workflows/sync-tasks.yml が自動生成します。手で編集せず、GitHub Issue を操作してください。 -->
+
+# 依存関係
+
+Open な Milestone（目標）ごとの依存関係です。閉じた Milestone は描きません。
+
+- 実線 `A --> B`：B は A の Sub-Issue（REQ → BD → DD → IMP の親子）
+- 点線 `A -.-> B`：B は A の完了待ち（GitHub の「blocked by」、または本文の `依存: #A`）
+- 色：緑＝完了（✓）／黄＝作業中（担当者あり）／灰の破線＝待ち（上流待ち、または親か依存先が未完了）／青＝着手できる／白の点線＝別の Milestone の Issue／橙の破線＝分け直し待ち（親は完了したが中身が仮のまま。start で確定して分け直す）、または規則に反する実装の仮 Issue
+- Sub-Issue と「blocked by」の付け外しだけでは再生成されません。次に Issue が変わったとき（ラベル・担当・本文など）か、毎日の定期実行で反映されます。
+
+## アプリを完成させる。（期限 2026-12-10）
+
+Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
+
+## 要件を確定させる
+
+進捗：0 / 1 件完了
+
+```mermaid
+flowchart LR
+  classDef done fill:#dafbe1,stroke:#1a7f37,color:#0f3d1c
+  classDef doing fill:#fff8c5,stroke:#9a6700,color:#3d2e00
+  classDef wait fill:#f6f8fa,stroke:#8c959f,stroke-dasharray:4 3,color:#57606a
+  classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
+  classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
+  classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
+  i3["T-0003 · REQ<br/>要件定義書のレビューと未確定部分の確定"]:::ready
+```
