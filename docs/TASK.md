@@ -4,12 +4,12 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 121 コミット先行（マージした PR 16 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 122 コミット先行（マージした PR 16 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：15 / 45 件完了
-完了見込み：2026-12-11（直近の実績 21.50 人日/日、残り 27 人日） · ⚠ 期限に間に合わない見込み
+進捗：15 / 48 件完了
+完了見込み：2026-12-11（直近の実績 21.50 人日/日、残り 29.5 人日） · ⚠ 期限に間に合わない見込み
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
@@ -55,6 +55,9 @@
 - [ ] T-0059 [IMP] 実装: 表示とグラフ - グラフ - xTickLabels (#59)
 - [ ] T-0060 [IMP] 実装: 表示とグラフ - グラフ - buildChartModel (#60)
 - [ ] T-0061 [IMP] 実装: 表示とグラフ - グラフ - renderChartSvg (#61)
+- [ ] T-0063 [IMP] 実装: 表示とグラフ - まとめと更新 - computeSummary (#63)
+- [ ] T-0064 [IMP] 実装: 表示とグラフ - まとめと更新 - createDebouncer・isTargetPath (#64)
+- [ ] T-0065 [IMP] 実装: 表示とグラフ - まとめと更新 - loadGraphState / saveGraphState (#65)
 - [ ] T-0006 [REVIEW] まとめレビュー: アプリを完成させる。 (#6) @suzukihinata-dev
 
 ## 要件を確定させる
