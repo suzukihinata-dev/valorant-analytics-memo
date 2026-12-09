@@ -11,7 +11,12 @@ export function parseDayNumber(fileName: string): number | null {
 
 /** 既存のノート名から、次の Day 番号(最大番号 + 1、なければ 1)を決める。日付は使わない。 */
 export function nextDayNumber(existingFileNames: string[]): number {
-  throw new Error("未実装: nextDayNumber");
+  let max = 0;
+  for (const name of existingFileNames) {
+    const n = parseDayNumber(name);
+    if (n !== null && n > max) max = n;
+  }
+  return max + 1;
 }
 
 /** `Day N.md` を返す。 */
@@ -24,5 +29,7 @@ export function dayNoteName(dayNumber: number): string {
 
 /** 新しい Day のノートの初期本文(先頭に記入日時を置く。番号の決定には使わない)。 */
 export function newDayNoteContent(startedAt: Date): string {
-  throw new Error("未実装: newDayNoteContent");
+  const p2 = (n: number) => String(n).padStart(2, "0");
+  const date = `${startedAt.getFullYear()}-${p2(startedAt.getMonth() + 1)}-${p2(startedAt.getDate())}`;
+  return `記入日時: ${date} ${p2(startedAt.getHours())}:${p2(startedAt.getMinutes())}\n`;
 }
