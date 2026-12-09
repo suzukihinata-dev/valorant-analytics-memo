@@ -5,7 +5,7 @@ import { buildMatchMarkdown } from "../wizard/flow";
 import { allMetrics, applyFilter, sortPoints, type SortKey } from "../graph/aggregate";
 import { buildChartModel, formatTick, renderChartSvg } from "../graph/chart";
 import { computeSummary } from "../graph/summary";
-import type { PluginSettings } from "../settings/settings";
+import { addField, moveField, removeField, renameField, resetTemplates, type PluginSettings } from "../settings/settings";
 import type { GraphViewState, MatchPoint } from "../graph/types";
 
 export interface WizardHandlers {
@@ -328,5 +328,84 @@ export function renderGraphView(el: HTMLElement, points: MatchPoint[], state: Gr
 
 /** 設定画面を描く。変更のたびに onChange を呼ぶ。 */
 export function renderSettings(el: HTMLElement, settings: PluginSettings, onChange: (next: PluginSettings) => void): void {
-  throw new Error("未実装: renderSettings");
+  let cur = settings;
+  const apply = (next: PluginSettings, rerender = false) => {
+    cur = next;
+    onChange(cur);
+    if (rerender) renderSettings(el, cur, onChange);
+  };
+  el.replaceChildren();
+  const root = node("div", "mm-settings");
+  const row = (label: string, control: HTMLElement) => {
+    const r = node("label", "mm-setting");
+    r.append(node("span", "mm-setting-label", label), control);
+    return r;
+  };
+  const folder = document.createElement("input");
+  folder.name = "folder";
+  folder.value = cur.folder;
+  folder.addEventListener("change", () => apply({ ...cur, folder: folder.value }));
+  root.append(row("保存先フォルダ", folder));
+
+  const metrics = node("div", "mm-setting-metrics");
+  cur.customMetrics.forEach((name, i) => {
+    const line = node("div", "mm-metric-row");
+    const del = node("button", "mm-remove-metric", "削除");
+    del.addEventListener("click", () => apply({ ...cur, customMetrics: cur.customMetrics.filter((_, j) => j !== i) }, true));
+    line.append(node("span", "mm-metric-name", name), del);
+    metrics.append(line);
+  });
+  const newMetric = document.createElement("input");
+  newMetric.className = "mm-new-metric";
+  newMetric.placeholder = "追加の指標の名前";
+  const addMetric = node("button", "mm-add-metric", "追加");
+  addMetric.addEventListener("click", () => {
+    const name = newMetric.value.trim();
+    if (name !== "" && !cur.customMetrics.includes(name)) apply({ ...cur, customMetrics: [...cur.customMetrics, name] }, true);
+  });
+  metrics.append(newMetric, addMetric);
+  root.append(row("追加の指標", metrics));
+
+  const ma = document.createElement("input");
+  ma.type = "checkbox";
+  ma.name = "movingAverage";
+  ma.checked = cur.movingAverage;
+  ma.addEventListener("change", () => apply({ ...cur, movingAverage: ma.checked }));
+  root.append(row("グラフに移動平均(直近5試合)を重ねる", ma));
+
+  const instruction = document.createElement("textarea");
+  instruction.name = "instruction";
+  instruction.value = cur.instruction;
+  instruction.addEventListener("change", () => apply({ ...cur, instruction: instruction.value }));
+  root.append(row("AI への依頼文", instruction));
+
+  for (const t of cur.templates) {
+    const sec = node("div", "mm-setting-step");
+    sec.dataset.step = t.step;
+    sec.append(node("div", "mm-setting-step-title", t.heading));
+    for (const f of t.fields) {
+      const line = node("div", "mm-field-row");
+      const name = document.createElement("input");
+      name.className = "mm-field-name";
+      name.value = f.label;
+      name.addEventListener("change", () => apply(renameField(cur, t.step, f.id, name.value)));
+      const idx = t.fields.findIndex((x) => x.id === f.id);
+      const up = node("button", "mm-up", "↑");
+      up.addEventListener("click", () => apply(moveField(cur, t.step, f.id, idx - 1), true));
+      const down = node("button", "mm-down", "↓");
+      down.addEventListener("click", () => apply(moveField(cur, t.step, f.id, idx + 1), true));
+      const del = node("button", "mm-del", "削除");
+      del.addEventListener("click", () => apply(removeField(cur, t.step, f.id), true));
+      line.append(name, up, down, del);
+      sec.append(line);
+    }
+    const add = node("button", "mm-add-field", "＋欄を追加");
+    add.addEventListener("click", () => apply(addField(cur, t.step, "新しい欄", "list"), true));
+    sec.append(add);
+    root.append(sec);
+  }
+  const reset = node("button", "mm-reset", "入力欄を初期値に戻す");
+  reset.addEventListener("click", () => apply(resetTemplates(cur), true));
+  root.append(reset);
+  el.append(root);
 }
