@@ -4,7 +4,7 @@
     "codex"
   ],
   "task_id_style": "number",
-  "test_command": "python3 -m pytest -q",
+  "test_command": "npm test",
   "review": "self",
   "protected_branches": [
     "main",
