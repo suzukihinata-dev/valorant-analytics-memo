@@ -81,10 +81,10 @@ describe("公開と非機能(REQ-090, 095)", () => {
     expect(validateManifest(OK)).toEqual([]);
     expect(validateManifest({ ...OK, isDesktopOnly: true, id: "obsidian-memo", version: "1.0" }).length).toBe(3);
   });
-  it.fails("missingRootFiles: README.md・LICENSE・manifest.json の不足を返す [T-0009]", () => {
+  it("missingRootFiles: README.md・LICENSE・manifest.json の不足を返す", () => {
     expect(missingRootFiles(["README.md", "manifest.json"])).toEqual(["LICENSE"]);
   });
-  it.fails("findForbiddenImports: Node.js・Electron の import を見つける [T-0009]", () => {
+  it("findForbiddenImports: Node.js・Electron の import を見つける", () => {
     expect(findForbiddenImports({ "a.ts": "import fs from 'fs';" })).toHaveLength(1);
     expect(findForbiddenImports({ "b.ts": "import { Modal } from 'obsidian';" })).toEqual([]);
   });

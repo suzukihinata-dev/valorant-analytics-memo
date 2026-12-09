@@ -29,9 +29,27 @@ export function validateManifest(manifest: Manifest): string[] {
 }
 /** 直下に README.md、LICENSE、manifest.json があるか。足りないファイル名の一覧。 */
 export function missingRootFiles(rootFileNames: string[]): string[] {
-  throw new Error("未実装: missingRootFiles");
+  const present = new Set(rootFileNames.filter((n) => !n.includes("/")));
+  return ["README.md", "LICENSE", "manifest.json"].filter((n) => !present.has(n));
 }
 /** ソースが Node.js・Electron の API を import していないか。違反したファイルと理由の一覧。 */
+const NODE_BUILTINS = new Set(["fs", "path", "os", "child_process", "crypto", "http", "https", "http2", "net", "tls", "dgram", "dns", "stream", "util", "url", "zlib", "buffer", "events", "readline", "worker_threads", "cluster", "vm", "assert", "process", "module", "perf_hooks", "querystring", "string_decoder", "timers", "tty"]);
+
+function forbiddenReason(spec: string): string | null {
+  if (spec === "electron" || spec.startsWith("electron/")) return "Electron の API";
+  if (spec.startsWith("node:")) return "Node.js の API";
+  const root = spec.split("/")[0];
+  return NODE_BUILTINS.has(root) ? "Node.js の API" : null;
+}
+
 export function findForbiddenImports(sources: Record<string, string>): string[] {
-  throw new Error("未実装: findForbiddenImports");
+  const out: string[] = [];
+  const re = /(?:\bimport\s+(?:[^'"]*?\s+from\s+)?|\brequire\s*\(\s*)['"]([^'"]+)['"]/g;
+  for (const [file, code] of Object.entries(sources)) {
+    for (const m of code.matchAll(re)) {
+      const reason = forbiddenReason(m[1]);
+      if (reason) out.push(`${file}: '${m[1]}' は ${reason}です(スマホで動きません)`);
+    }
+  }
+  return out;
 }
