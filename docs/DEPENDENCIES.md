@@ -11,7 +11,7 @@ Open な Milestone（目標）ごとの依存関係です。閉じた Milestone 
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：10 / 33 件完了
+進捗：10 / 34 件完了
 
 ```mermaid
 flowchart LR
@@ -33,7 +33,7 @@ flowchart LR
   i14["✓ T-0014 · DD<br/>詳細設計: データ基盤 - scoreboard"]:::done
   i15["✓ T-0015 · DD<br/>詳細設計: データ基盤 - note"]:::done
   i17["✓ T-0017 · DD<br/>詳細設計: ウィザード - 入力チェック"]:::done
-  i18["T-0018 · DD<br/>詳細設計: ウィザード - 貼り付け"]:::ready
+  i18["T-0018 · DD<br/>詳細設計: ウィザード - 貼り付け<br/>@suzukihinata-dev"]:::doing
   i19["T-0019 · DD<br/>詳細設計: ウィザード - 下書き"]:::ready
   i21["T-0021 · DD<br/>詳細設計: 表示とグラフ - 集計と指標"]:::ready
   i22["T-0022 · DD<br/>詳細設計: 表示とグラフ - グラフ"]:::ready
@@ -53,6 +53,7 @@ flowchart LR
   i41["T-0041 · IMP<br/>実装: ウィザード - 画面遷移とテンプレート - s…"]:::ready
   i43["T-0043 · IMP<br/>実装: ウィザード - 入力チェック - valida…"]:::ready
   i44["T-0044 · IMP<br/>実装: ウィザード - 入力チェック - toScor…"]:::ready
+  i46["T-0046 · IMP<br/>実装: ウィザード - 貼り付け - parsePas…"]:::wait
   i6["T-0006 · REVIEW<br/>まとめレビュー: アプリを完成させる。<br/>@suzukihinata-dev"]:::doing
   i3 --> i4
   i3 --> i7
@@ -88,6 +89,7 @@ flowchart LR
   i15 --> i37
   i17 --> i43
   i17 --> i44
+  i18 --> i46
 ```
 
 ## 要件を確定させる
