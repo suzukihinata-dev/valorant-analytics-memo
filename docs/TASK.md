@@ -4,12 +4,12 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 375 コミット先行（マージした PR 54 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 379 コミット先行（マージした PR 55 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：52 / 57 件完了
-完了見込み：2026-12-11（直近の実績 27.75 人日/日、残り 4 人日） · ⚠ 期限に間に合わない見込み
+進捗：53 / 57 件完了
+完了見込み：2026-12-11（直近の実績 28.25 人日/日、残り 3 人日） · ⚠ 期限に間に合わない見込み
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
@@ -59,8 +59,8 @@
 - [x] T-0064 [IMP] 実装: 表示とグラフ - まとめと更新 - createDebouncer・isTargetPath (#64) @suzukihinata-dev
 - [x] T-0065 [IMP] 実装: 表示とグラフ - まとめと更新 - loadGraphState / saveGraphState (#65) @suzukihinata-dev
 - [x] T-0067 [IMP] 実装: AI コピー・設定・公開 - 設定 - defaultSettings・loadSettings / saveSettings (#67) @suzukihinata-dev
-- [ ] T-0068 [IMP] 実装: AI コピー・設定・公開 - 設定 - addField・removeField・renameField (#68) @suzukihinata-dev
-- [ ] T-0069 [IMP] 実装: AI コピー・設定・公開 - 設定 - moveField・resetTemplates (#69)
+- [x] T-0068 [IMP] 実装: AI コピー・設定・公開 - 設定 - addField・removeField・renameField (#68) @suzukihinata-dev
+- [ ] T-0069 [IMP] 実装: AI コピー・設定・公開 - 設定 - moveField・resetTemplates (#69) @suzukihinata-dev
 - [ ] T-0071 [IMP] 実装: AI コピー・設定・公開 - 公開要件 - validateManifest (#71)
 - [ ] T-0072 [IMP] 実装: AI コピー・設定・公開 - 公開要件 - missingRootFiles・findForbiddenImports (#72)
 - [x] T-0074 [IMP] 実装: AI コピー・設定・公開 - AI コピー - defaultInstruction・extractTexts (#74) @suzukihinata-dev
