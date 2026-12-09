@@ -43,7 +43,7 @@ flowchart LR
   i28["✓ T-0028 · IMP<br/>実装: データ基盤 - Day の採番とノート名 - …"]:::done
   i29["✓ T-0029 · IMP<br/>実装: データ基盤 - Day の採番とノート名 - …"]:::done
   i31["✓ T-0031 · IMP<br/>実装: データ基盤 - scoreboard - pa…"]:::done
-  i32["T-0032 · IMP<br/>実装: データ基盤 - scoreboard - se…"]:::ready
+  i32["T-0032 · IMP<br/>実装: データ基盤 - scoreboard - se…<br/>@suzukihinata-dev"]:::doing
   i33["T-0033 · IMP<br/>実装: データ基盤 - scoreboard - no…"]:::ready
   i35["T-0035 · IMP<br/>実装: データ基盤 - ノート - splitMatc…"]:::ready
   i36["T-0036 · IMP<br/>実装: データ基盤 - ノート - renderMat…"]:::ready
