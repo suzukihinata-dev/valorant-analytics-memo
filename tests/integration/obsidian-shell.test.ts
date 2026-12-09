@@ -32,11 +32,11 @@ const NOW = new Date(2026, 11, 10, 9, 30);
 const STATE: WizardState = { step: "confirm", matchNumber: 1, fields: { focus: ["詰める"] }, scoreboard: { result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セージ", acs: "57", k: "1", d: "8", a: "7" } };
 
 describe("Vault の NoteStore(REQ-050, 093)", () => {
-  it.fails("createVaultNoteStore: listNotes は保存先の .md だけ(サブフォルダ込み)を返す [T-0117]", async () => {
+  it("createVaultNoteStore: listNotes は保存先の .md だけ(サブフォルダ込み)を返す", async () => {
     const store = createVaultNoteStore(memoryVault({ "試合メモ/Day 1.md": "", "試合メモ/sub/Day 2.md": "", "他/x.md": "" }));
     expect((await store.listNotes("試合メモ/")).sort()).toEqual(["試合メモ/Day 1.md", "試合メモ/sub/Day 2.md"]);
   });
-  it.fails("createVaultNoteStore: read・create・process が Vault に委譲される [T-0117]", async () => {
+  it("createVaultNoteStore: read・create・process が Vault に委譲される", async () => {
     const files: Record<string, string> = { "a/Day 1.md": "x" };
     const store = createVaultNoteStore(memoryVault(files));
     expect(await store.read("a/Day 1.md")).toBe("x");
