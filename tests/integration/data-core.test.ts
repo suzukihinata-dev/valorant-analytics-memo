@@ -19,7 +19,7 @@ function memoryStore(files: Record<string, string>): NoteStore {
 }
 
 describe("Day の採番とノート名(REQ-001〜004)", () => {
-  it.fails("parseDayNumber: `Day 12.md` から 12 を取り出し、それ以外は null [T-0004]", () => {
+  it("parseDayNumber: `Day 12.md` から 12 を取り出し、それ以外は null", () => {
     expect(parseDayNumber("Day 12.md")).toBe(12);
     expect(parseDayNumber("メモ.md")).toBeNull();
   });
@@ -27,7 +27,7 @@ describe("Day の採番とノート名(REQ-001〜004)", () => {
     expect(nextDayNumber(["Day 1.md", "Day 3.md"])).toBe(4);
     expect(nextDayNumber([])).toBe(1);
   });
-  it.fails("dayNoteName: `Day N.md` を返す [T-0004]", () => {
+  it("dayNoteName: `Day N.md` を返す", () => {
     expect(dayNoteName(4)).toBe("Day 4.md");
   });
   it.fails("newDayNoteContent: 先頭に記入日時を置く [T-0004]", () => {
