@@ -65,8 +65,21 @@ export function parseScoreboard(body: string): ParsedScoreboard {
 }
 
 /** 値を F4-1 の順で `キー: 値` の本文にする。空欄は書かない。score は `味方-敵`、kda は `K/D/A`。unknownLines は末尾に残す。 */
-export function serializeScoreboard(values: ScoreboardValues, unknownLines?: string[]): string {
-  throw new Error("未実装: serializeScoreboard");
+export function serializeScoreboard(values: ScoreboardValues, unknownLines: string[] = []): string {
+  const out: string[] = [];
+  const v = values as unknown as Record<string, unknown>;
+  for (const key of SCOREBOARD_KEY_ORDER) {
+    if (key === "score") {
+      if (values.score_ally !== undefined && values.score_enemy !== undefined) out.push(`score: ${values.score_ally}-${values.score_enemy}`);
+    } else if (key === "kda") {
+      if (values.k !== undefined && values.d !== undefined && values.a !== undefined) out.push(`kda: ${values.k}/${values.d}/${values.a}`);
+    } else if (v[key] !== undefined) {
+      out.push(`${key}: ${v[key]}`);
+    }
+  }
+  for (const [name, n] of Object.entries(values.custom)) out.push(`custom.${name}: ${n}`);
+  out.push(...unknownLines);
+  return out.join("\n");
 }
 
 /** 小数の入力を正規化する(全角数字、「,」区切り → 半角の「.」)。数値にできなければ null。 */

@@ -37,7 +37,7 @@ describe("Day の採番とノート名(REQ-001〜004)", () => {
 });
 
 describe("scoreboard の解析・保存・計算(REQ-033, 040〜043)", () => {
-  it.fails("parseScoreboard → serializeScoreboard で、読み込んだ値が同じ形式に戻る [T-0004]", () => {
+  it("parseScoreboard → serializeScoreboard で、読み込んだ値が同じ形式に戻る", () => {
     const parsed = parseScoreboard(BLOCK);
     expect(parsed.values.score_ally).toBe(13);
     expect(serializeScoreboard(parsed.values, parsed.unknownLines)).toBe(BLOCK);
@@ -52,7 +52,7 @@ describe("scoreboard の解析・保存・計算(REQ-033, 040〜043)", () => {
     expect(parsed.legacy).toBe(true);
     expect(parsed.values.k).toBe(1);
   });
-  it.fails("serializeScoreboard: 空欄を書かず、F4-1 の順で書く [T-0004]", () => {
+  it("serializeScoreboard: 空欄を書かず、F4-1 の順で書く", () => {
     const body = serializeScoreboard({ result: "DEFEAT", score_ally: 2, score_enemy: 13, custom: {} });
     expect(body).toBe("result: DEFEAT\nscore: 2-13");
   });
