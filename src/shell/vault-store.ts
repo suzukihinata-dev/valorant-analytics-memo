@@ -13,5 +13,29 @@ export interface VaultLike {
 }
 
 export function createVaultNoteStore(vault: VaultLike): NoteStore {
-  throw new Error("未実装: createVaultNoteStore");
+  const fileOf = (path: string) => {
+    const f = vault.getAbstractFileByPath(path);
+    if (f === null) throw new Error(`ノートが見つかりません: ${path}`);
+    return f;
+  };
+  return {
+    async listNotes(folder) {
+      const prefix = folder === "" || folder.endsWith("/") ? folder : `${folder}/`;
+      return vault.getMarkdownFiles().map((f) => f.path).filter((p) => p.startsWith(prefix) && p.endsWith(".md"));
+    },
+    async read(path) {
+      return vault.cachedRead(fileOf(path));
+    },
+    async create(path, content) {
+      const parts = path.split("/").slice(0, -1);
+      for (let i = 1; i <= parts.length; i++) {
+        const dir = parts.slice(0, i).join("/");
+        if (vault.getAbstractFileByPath(dir) === null) await vault.createFolder(dir);
+      }
+      await vault.create(path, content);
+    },
+    async process(path, update) {
+      await vault.process(fileOf(path), update);
+    },
+  };
 }
