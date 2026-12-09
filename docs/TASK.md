@@ -4,12 +4,12 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 248 コミット先行（マージした PR 35 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 252 コミット先行（マージした PR 36 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：33 / 57 件完了
-完了見込み：2026-12-10（直近の実績 38.50 人日/日、残り 21 人日）
+進捗：34 / 57 件完了
+完了見込み：2026-12-10（直近の実績 39.50 人日/日、残り 20 人日）
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
@@ -39,7 +39,7 @@
 - [x] T-0036 [IMP] 実装: データ基盤 - ノート - renderMatchSection・replaceScoreboardBlock (#36) @suzukihinata-dev
 - [x] T-0037 [IMP] 実装: データ基盤 - ノート - loadMatches・saveMatchSection (#37) @suzukihinata-dev
 - [x] T-0039 [IMP] 実装: ウィザード - 画面遷移とテンプレート - defaultTemplates・createInitialState (#39) @suzukihinata-dev
-- [ ] T-0040 [IMP] 実装: ウィザード - 画面遷移とテンプレート - goNext・goBack (#40) @suzukihinata-dev
+- [x] T-0040 [IMP] 実装: ウィザード - 画面遷移とテンプレート - goNext・goBack (#40) @suzukihinata-dev
 - [ ] T-0041 [IMP] 実装: ウィザード - 画面遷移とテンプレート - suggestionsFromPrevious・buildMatchMarkdown (#41)
 - [x] T-0043 [IMP] 実装: ウィザード - 入力チェック - validateScoreboardInput (#43) @suzukihinata-dev
 - [x] T-0044 [IMP] 実装: ウィザード - 入力チェック - toScoreboardValues・checkConsistency (#44) @suzukihinata-dev
