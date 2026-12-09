@@ -1,63 +1,86 @@
+// @vitest-environment happy-dom
 // 受入テスト: F2/F3 ウィザード入力
-// 要件: docs/requirements/match-memo-plugin.md
-// すべて pending(失敗を期待する)。理由の欄のタスクIDは、印を外す実装 Issue に置き換える。
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import { defaultSettings, resetTemplates, addField } from "../../src/settings/settings";
+import { saveMatch } from "../../src/shell/commands";
+import { renderWizardStep } from "../../src/shell/dom";
+import { buildMatchMarkdown, createInitialState, defaultTemplates, goBack, goNext, suggestionsFromPrevious } from "../../src/wizard/flow";
+import { createDraftManager } from "../../src/wizard/draft";
+import { splitMatches } from "../../src/core/note";
+import { STEP_ORDER, type StepId, type WizardState } from "../../src/wizard/types";
+import { INPUT, memoryStore, section } from "./helpers";
 
-describe("F2/F3 ウィザード入力", () => {
-  // Given: 「試合を記録」を開いた
-  // When: 「次へ」を5回押す
-  // Then: 順に6画面が表示され、確認画面で保存できる。「戻る」で前の画面へ戻れる
-  it.fails("REQ-010 ウィザードの6画面 [T-0003]", () => {
-    throw new Error("未実装: REQ-010");
+const T = defaultTemplates();
+const handlers = { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} };
+
+describe("F2 ウィザード", () => {
+  it("REQ-010 ウィザードの6画面", () => {
+    let s: WizardState = { ...createInitialState([], 1), scoreboard: INPUT };
+    const seen: StepId[] = [];
+    for (let i = 0; i < 6; i++) { seen.push(s.step); s = goNext(s).state; }
+    expect(seen).toEqual([...STEP_ORDER]);
+    expect(goBack(s).step).toBe("freeform");
+    const el = document.createElement("div");
+    renderWizardStep(el, { ...s, step: "confirm" }, T, [], handlers);
+    expect(el.querySelector("button.mm-save")).not.toBeNull();
+    expect(el.querySelector(".mm-preview")).not.toBeNull();
   });
-
-  // Given: ウィザードの途中まで入力して閉じた
-  // When: 「試合を記録」を開き直す
-  // Then: 入力済みの内容と閉じたときの画面から再開できる
-  it.fails("REQ-011 下書きの保持と再開 [T-0003]", () => {
-    throw new Error("未実装: REQ-011");
+  it("REQ-011 下書きの保持と再開", async () => {
+    let data: Record<string, unknown> = {};
+    const store = { load: async () => data, save: async (d: Record<string, unknown>) => { data = d; } };
+    const state: WizardState = { ...createInitialState([], 4), step: "analysis", fields: { good: ["a"] } };
+    await createDraftManager(store).save({ state, target: null, savedAt: "2026-12-10T00:00:00Z" });
+    const resumed = await createDraftManager(store).load();
+    expect(resumed?.state.step).toBe("analysis");
+    expect(resumed?.state.fields).toEqual({ good: ["a"] });
   });
-
-  // Given: 前の試合に「次の試合で試すこと」が書いてある
-  // When: ブリーフィング画面を開く
-  // Then: 前の試合の「次の試合で試すこと」が参考として表示される
-  it.fails("REQ-012 前回の「次に試すこと」を参考表示 [T-0003]", () => {
-    throw new Error("未実装: REQ-012");
+  it("REQ-012 前回の「次に試すこと」を参考表示", () => {
+    const prev = splitMatches("## 1戦目\n### 分析\n#### 次の試合で試すこと\n- 早めに詰める\n");
+    expect(suggestionsFromPrevious(prev)).toEqual(["早めに詰める"]);
   });
-
-  // Given: 保存済みの試合がある
-  // When: その試合をウィザードで開いて内容を変えて保存する
-  // Then: ノート内のその試合の部分だけが更新される
-  it.fails("REQ-013 既存の試合の再編集 [T-0003]", () => {
-    throw new Error("未実装: REQ-013");
+  it("REQ-013 既存の試合の再編集", async () => {
+    const path = "試合メモ/Day 1.md";
+    const files = { [path]: "記入日時: x\n" };
+    const store = memoryStore(files);
+    const S = defaultSettings();
+    await saveMatch(store, path, { ...createInitialState([], 1), scoreboard: INPUT }, S, "append");
+    await saveMatch(store, path, { ...createInitialState([], 2), scoreboard: INPUT }, S, "append");
+    const before = splitMatches(files[path]);
+    await saveMatch(store, path, { ...createInitialState([], 2), scoreboard: { ...INPUT, acs: "99" } }, S, "replace");
+    const after = splitMatches(files[path]);
+    expect(after[0].text).toBe(before[0].text);
+    expect(after[1].scoreboardBody).toContain("acs: 99");
   });
-
-  // Given: 設定を変更していない
-  // When: ウィザードを開く
-  // Then: 各ステップに仮のテンプレートの欄が並んでいる
-  it.fails("REQ-014 入力欄のテンプレートの初期値 [T-0003]", () => {
-    throw new Error("未実装: REQ-014");
+  it("REQ-014 入力欄のテンプレートの初期値", () => {
+    const labels = defaultSettings().templates.flatMap((t) => t.fields.map((f) => f.label));
+    for (const l of ["前回までの反省", "この試合で意識すること", "良かった点", "課題", "次の試合で試すこと"]) expect(labels).toContain(l);
+    expect(resetTemplates(addField(defaultSettings(), "analysis", "x", "text")).templates).toEqual(defaultTemplates());
   });
+});
 
-  // Given: ウィザードを開いた
-  // When: 全ステップを見る
-  // Then: Markdown 記法を書かなければ入力できない欄がない
-  it.fails("REQ-020 Markdown を直接書かない入力 [T-0003]", () => {
-    throw new Error("未実装: REQ-020");
+describe("F3 Markdown を直接書かない入力", () => {
+  it("REQ-020 Markdown を直接書かない入力", () => {
+    // 確認画面のプレビューは表示だけで、入力欄ではない。入力する画面(confirm 以外)で検査する。
+    for (const step of STEP_ORDER.filter((x) => x !== "confirm")) {
+      const el = document.createElement("div");
+      renderWizardStep(el, { ...createInitialState([], 1), step }, T, [], handlers);
+      expect(el.querySelectorAll("input, textarea, button, pre").length).toBeGreaterThan(0);
+      // 「#」や「```」をユーザーに書かせる説明がない
+      expect(el.textContent).not.toMatch(/Markdown|```/);
+    }
   });
-
-  // Given: 箇条書きの欄がある
-  // When: 「＋項目を追加」を押す
-  // Then: 入力行が1行増える
-  it.fails("REQ-021 箇条書き欄の追加ボタン [T-0003]", () => {
-    throw new Error("未実装: REQ-021");
+  it("REQ-021 箇条書き欄の追加ボタン", () => {
+    const el = document.createElement("div");
+    renderWizardStep(el, { ...createInitialState([], 1), step: "briefing" }, T, [], handlers);
+    const rows = () => el.querySelectorAll('[data-field="focus"] input').length;
+    const before = rows();
+    (el.querySelector('[data-field="focus"] button.mm-add') as HTMLButtonElement).click();
+    expect(rows()).toBe(before + 1);
   });
-
-  // Given: 1試合分を入力した
-  // When: 保存する
-  // Then: `## 1戦目` の下に `### ブリーフィング` などの見出しが同じ順で出力される
-  it.fails("REQ-022 Artifact 版と同じ見出し構成での出力 [T-0003]", () => {
-    throw new Error("未実装: REQ-022");
+  it("REQ-022 Artifact 版と同じ見出し構成での出力", () => {
+    const md = buildMatchMarkdown({ ...createInitialState([], 1), fields: { focus: ["a"], good: ["b"] }, scoreboard: INPUT }, T);
+    const heads = md.split("\n").filter((l) => /^#{2,3} /.test(l));
+    expect(heads).toEqual(["## 1戦目", "### ブリーフィング", "### 分析"]);
+    expect(md).toContain("```scoreboard");
   });
-
 });
