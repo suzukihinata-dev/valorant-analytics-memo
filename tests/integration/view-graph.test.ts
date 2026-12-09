@@ -40,7 +40,7 @@ describe("集計・絞り込み・指標(REQ-050〜054, 057)", () => {
     expect(metricValue(POINTS[1], "acs")).toBeNull();
     expect(metricValue(POINTS[0], "kd")).toBe(2);
   });
-  it.fails("collectPoints: サブフォルダも含め、Day 番号順に MatchPoint にする [T-0008]", async () => {
+  it("collectPoints: サブフォルダも含め、Day 番号順に MatchPoint にする", async () => {
     const note = "## 1戦目\n```scoreboard\nresult: VICTORY\nacs: 100\n```\n";
     const files: Record<string, string> = { "試合メモ/Day 2.md": note, "試合メモ/sub/Day 1.md": note };
     const store: NoteStore = { listNotes: async () => Object.keys(files), read: async (p) => files[p], create: async () => {}, process: async () => {} };

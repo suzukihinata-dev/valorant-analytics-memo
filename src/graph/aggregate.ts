@@ -1,5 +1,6 @@
 /** 集計・絞り込み・並べ替え・指標(REQ-050〜054, 057)。 */
-import { computeDerived } from "../core/scoreboard";
+import { loadMatches } from "../core/note";
+import { computeDerived, parseScoreboard } from "../core/scoreboard";
 import type { NoteStore } from "../core/types";
 import type { Filter, MatchPoint, MetricId } from "./types";
 
@@ -32,7 +33,12 @@ export function metricValue(point: MatchPoint, metric: MetricId): number | null 
 }
 /** 保存先フォルダのノートを読み、試合の通し番号順の MatchPoint にする(サブフォルダ込み)。 */
 export async function collectPoints(store: NoteStore, folder: string): Promise<MatchPoint[]> {
-  throw new Error("未実装: collectPoints");
+  const points: MatchPoint[] = [];
+  for (const { day, match, path } of await loadMatches(store, folder)) {
+    if (match.scoreboardBody === undefined) continue;
+    points.push({ day, matchNumber: match.matchNumber, path, values: parseScoreboard(match.scoreboardBody).values, label: `D${day}-${match.matchNumber}` });
+  }
+  return points;
 }
 export function applyFilter(points: MatchPoint[], filter: Filter): MatchPoint[] {
   throw new Error("未実装: applyFilter");
