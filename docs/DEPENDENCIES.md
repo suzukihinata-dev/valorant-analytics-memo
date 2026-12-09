@@ -40,7 +40,7 @@ flowchart LR
   i23["✓ T-0023 · DD<br/>詳細設計: 表示とグラフ - まとめと更新"]:::done
   i25["✓ T-0025 · DD<br/>詳細設計: AI コピー・設定・公開 - 設定"]:::done
   i26["✓ T-0026 · DD<br/>詳細設計: AI コピー・設定・公開 - 公開要件"]:::done
-  i28["T-0028 · IMP<br/>実装: データ基盤 - Day の採番とノート名 - …"]:::ready
+  i28["T-0028 · IMP<br/>実装: データ基盤 - Day の採番とノート名 - …<br/>@suzukihinata-dev"]:::doing
   i29["T-0029 · IMP<br/>実装: データ基盤 - Day の採番とノート名 - …"]:::ready
   i31["T-0031 · IMP<br/>実装: データ基盤 - scoreboard - pa…"]:::ready
   i32["T-0032 · IMP<br/>実装: データ基盤 - scoreboard - se…"]:::ready
