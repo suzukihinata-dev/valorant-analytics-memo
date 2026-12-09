@@ -84,10 +84,19 @@ export function serializeScoreboard(values: ScoreboardValues, unknownLines: stri
 
 /** 小数の入力を正規化する(全角数字、「,」区切り → 半角の「.」)。数値にできなければ null。 */
 export function normalizeDecimal(input: string): number | null {
-  throw new Error("未実装: normalizeDecimal");
+  const half = input
+    .trim()
+    .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/[．。]/g, ".")
+    .replace(/[,，、]/g, ".");
+  if (!/^[0-9]+(\.[0-9]+)?$|^\.[0-9]+$/.test(half)) return null;
+  return Number(half);
 }
 
 /** 表示とグラフのたびに計算する値(保存しない)。 */
 export function computeDerived(values: ScoreboardValues): DerivedValues {
-  throw new Error("未実装: computeDerived");
+  const { score_ally: a, score_enemy: e, k, d } = values;
+  const total = a !== undefined && e !== undefined ? a + e : 0;
+  const kd = k === undefined || d === undefined ? null : d === 0 ? k : Math.round((k / d) * 100) / 100;
+  return { rounds: total > 0 ? total : null, kd };
 }

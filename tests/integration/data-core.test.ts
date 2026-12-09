@@ -56,11 +56,11 @@ describe("scoreboard の解析・保存・計算(REQ-033, 040〜043)", () => {
     const body = serializeScoreboard({ result: "DEFEAT", score_ally: 2, score_enemy: 13, custom: {} });
     expect(body).toBe("result: DEFEAT\nscore: 2-13");
   });
-  it.fails("normalizeDecimal: 全角数字と「,」区切りを半角の小数にする [T-0004]", () => {
+  it("normalizeDecimal: 全角数字と「,」区切りを半角の小数にする", () => {
     expect(normalizeDecimal("３８，９")).toBe(38.9);
     expect(normalizeDecimal("abc")).toBeNull();
   });
-  it.fails("computeDerived: ラウンド数と K/D(d=0 は k、スコア 0-0 は null) [T-0004]", () => {
+  it("computeDerived: ラウンド数と K/D(d=0 は k、スコア 0-0 は null)", () => {
     expect(computeDerived({ k: 16, d: 0, score_ally: 0, score_enemy: 0, custom: {} })).toEqual({ rounds: null, kd: 16 });
     expect(computeDerived({ k: 1, d: 8, score_ally: 13, score_enemy: 2, custom: {} })).toEqual({ rounds: 15, kd: 0.13 });
   });
