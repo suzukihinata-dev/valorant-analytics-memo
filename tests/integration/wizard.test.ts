@@ -16,10 +16,10 @@ const PREV: MatchSection[] = [{
 const FULL = { result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セージ", acs: "57", k: "1", d: "8", a: "7" };
 
 describe("画面遷移と初期値(REQ-010, 012, 014)", () => {
-  it.fails("defaultTemplates: 仮のテンプレート(ブリーフィング・分析など)を返す [T-0007]", () => {
+  it("defaultTemplates: 仮のテンプレート(ブリーフィング・分析など)を返す", () => {
     expect(defaultTemplates().map((t) => t.heading)).toContain("ブリーフィング");
   });
-  it.fails("createInitialState: 前回のエージェント・マップを初期値にし、何戦目かを入れる [T-0007]", () => {
+  it("createInitialState: 前回のエージェント・マップを初期値にし、何戦目かを入れる", () => {
     const s = createInitialState(PREV, 2);
     expect(s.matchNumber).toBe(2);
     expect(s.scoreboard.agent).toBe("セージ");
