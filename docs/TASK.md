@@ -4,12 +4,12 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 401 コミット先行（マージした PR 58 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 402 コミット先行（マージした PR 58 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：56 / 59 件完了
-完了見込み：2026-12-11（直近の実績 29.75 人日/日、残り 4 人日） · ⚠ 期限に間に合わない見込み
+進捗：56 / 61 件完了
+完了見込み：2026-12-11（直近の実績 29.75 人日/日、残り 7 人日） · ⚠ 期限に間に合わない見込み
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
@@ -31,6 +31,8 @@
 - [x] T-0023 [DD] 詳細設計: 表示とグラフ - まとめと更新 (#23) @suzukihinata-dev
 - [x] T-0025 [DD] 詳細設計: AI コピー・設定・公開 - 設定 (#25) @suzukihinata-dev
 - [x] T-0026 [DD] 詳細設計: AI コピー・設定・公開 - 公開要件 (#26) @suzukihinata-dev
+- [ ] T-0119 [DD] 詳細設計: Obsidian の殻 - Vault とコマンド (#119)
+- [ ] T-0120 [DD] 詳細設計: Obsidian の殻 - カードとウィザードの描画 (#120)
 - [x] T-0028 [IMP] 実装: データ基盤 - Day の採番とノート名 - parseDayNumber・dayNoteName (#28) @suzukihinata-dev
 - [x] T-0029 [IMP] 実装: データ基盤 - Day の採番とノート名 - nextDayNumber・newDayNoteContent (#29) @suzukihinata-dev
 - [x] T-0031 [IMP] 実装: データ基盤 - scoreboard - parseScoreboard (#31) @suzukihinata-dev
