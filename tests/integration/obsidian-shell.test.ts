@@ -47,15 +47,15 @@ describe("Vault の NoteStore(REQ-050, 093)", () => {
 });
 
 describe("コマンド(REQ-001〜004, 010, 013, 072)", () => {
-  it.fails("commandDefinitions: 5つのコマンドを返す [T-0117]", () => {
+  it("commandDefinitions: 5つのコマンドを返す", () => {
     expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "スコアの推移を開く", "現在のDayをAI用にコピー"]);
   });
-  it.fails("startNewDay: 最大番号 + 1 のノートを作る [T-0117]", async () => {
+  it("startNewDay: 最大番号 + 1 のノートを作る", async () => {
     const files: Record<string, string> = { "試合メモ/Day 1.md": "", "試合メモ/Day 3.md": "" };
     expect(await startNewDay(memoryStore(files), defaultSettings(), NOW)).toBe("試合メモ/Day 4.md");
     expect(files["試合メモ/Day 4.md"].startsWith("記入日時:")).toBe(true);
   });
-  it.fails("currentDayPath: 最大の Day のパス、なければ Day 1 を作る [T-0117]", async () => {
+  it("currentDayPath: 最大の Day のパス、なければ Day 1 を作る", async () => {
     const files: Record<string, string> = { "試合メモ/Day 2.md": "" };
     expect(await currentDayPath(memoryStore(files), defaultSettings(), NOW)).toBe("試合メモ/Day 2.md");
     expect(await currentDayPath(memoryStore({}), defaultSettings(), NOW)).toBe("試合メモ/Day 1.md");
