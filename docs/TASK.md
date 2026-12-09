@@ -4,12 +4,12 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 478 コミット先行（マージした PR 69 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 482 コミット先行（マージした PR 70 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：66 / 72 件完了
-完了見込み：2026-12-11（直近の実績 36.75 人日/日、残り 6 人日） · ⚠ 期限に間に合わない見込み
+進捗：67 / 72 件完了
+完了見込み：2026-12-11（直近の実績 37.25 人日/日、残り 5 人日） · ⚠ 期限に間に合わない見込み
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
@@ -77,7 +77,7 @@
 - [x] T-0126 [IMP] 実装: Obsidian の殻 - Vault とコマンド - saveMatch (#126) @suzukihinata-dev
 - [x] T-0128 [IMP] 実装: Obsidian の殻 - カードとウィザードの描画 - renderCard (#128) @suzukihinata-dev
 - [x] T-0129 [IMP] 実装: Obsidian の殻 - カードとウィザードの描画 - renderWizardStep (#129) @suzukihinata-dev
-- [ ] T-0131 [IMP] 実装: Obsidian の殻 - グラフと設定の描画 - renderGraphView (#131) @suzukihinata-dev
+- [x] T-0131 [IMP] 実装: Obsidian の殻 - グラフと設定の描画 - renderGraphView (#131) @suzukihinata-dev
 - [ ] T-0132 [IMP] 実装: Obsidian の殻 - グラフと設定の描画 - renderSettings (#132)
 - [ ] T-0134 [IMP] 実装: Obsidian の殻 - 接続とビルド - manifest.json・ファイル構成・esbuild ビルド (#134)
 - [ ] T-0135 [IMP] 実装: Obsidian の殻 - 接続とビルド - styles.css・main.ts (#135)
