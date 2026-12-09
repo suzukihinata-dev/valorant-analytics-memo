@@ -2,8 +2,43 @@
 import type { MatchSection, NoteStore } from "./types";
 
 /** ノート本文を `## N戦目` 単位に分ける。各セクションの最初の scoreboard ブロックだけを対象にする。 */
+/** レベル2の見出し(`## `)の行番号を、コードブロックの外だけから集める。 */
+function level2Headings(lines: string[]): number[] {
+  const heads: number[] = [];
+  let fenced = false;
+  lines.forEach((line, i) => {
+    if (/^```/.test(line)) fenced = !fenced;
+    else if (!fenced && /^## /.test(line)) heads.push(i);
+  });
+  return heads;
+}
+
+/** セクションの行から、最初の scoreboard ブロックの範囲(開始行と終了行、フェンスを含む)を返す。 */
+export function findScoreboardBlock(lines: string[]): { start: number; end: number } | null {
+  const start = lines.findIndex((l) => /^```scoreboard\s*$/.test(l));
+  if (start < 0) return null;
+  for (let i = start + 1; i < lines.length; i++) if (/^```\s*$/.test(lines[i])) return { start, end: i };
+  return null;
+}
+
 export function splitMatches(noteText: string): MatchSection[] {
-  throw new Error("未実装: splitMatches");
+  const lines = noteText.split("\n");
+  const heads = level2Headings(lines);
+  const out: MatchSection[] = [];
+  heads.forEach((h, idx) => {
+    const m = /^## (\d+)戦目\s*$/.exec(lines[h]);
+    if (!m) return;
+    const end = idx + 1 < heads.length ? heads[idx + 1] : lines.length;
+    const sec = lines.slice(h, end);
+    const blk = findScoreboardBlock(sec);
+    out.push({
+      matchNumber: Number(m[1]),
+      headingLine: h,
+      text: sec.join("\n"),
+      scoreboardBody: blk ? sec.slice(blk.start + 1, blk.end).join("\n") : undefined,
+    });
+  });
+  return out;
 }
 
 /** 試合1つ分を Artifact 版と同じ見出し構成(`## N戦目`、`### ブリーフィング` など)の Markdown にする。 */
