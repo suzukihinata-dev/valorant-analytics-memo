@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 308 コミット先行（マージした PR 44 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 309 コミット先行（マージした PR 44 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
@@ -53,7 +53,7 @@
 - [x] T-0056 [IMP] 実装: 表示とグラフ - 集計と指標 - sortPoints (#56) @suzukihinata-dev
 - [x] T-0058 [IMP] 実装: 表示とグラフ - グラフ - computeAxis (#58) @suzukihinata-dev
 - [x] T-0059 [IMP] 実装: 表示とグラフ - グラフ - xTickLabels (#59) @suzukihinata-dev
-- [ ] T-0060 [IMP] 実装: 表示とグラフ - グラフ - buildChartModel (#60)
+- [ ] T-0060 [IMP] 実装: 表示とグラフ - グラフ - buildChartModel (#60) @suzukihinata-dev
 - [ ] T-0061 [IMP] 実装: 表示とグラフ - グラフ - renderChartSvg (#61)
 - [ ] T-0063 [IMP] 実装: 表示とグラフ - まとめと更新 - computeSummary (#63)
 - [ ] T-0064 [IMP] 実装: 表示とグラフ - まとめと更新 - createDebouncer・isTargetPath (#64)

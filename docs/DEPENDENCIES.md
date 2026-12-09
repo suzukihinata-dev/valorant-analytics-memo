@@ -63,7 +63,7 @@ flowchart LR
   i56["✓ T-0056 · IMP<br/>実装: 表示とグラフ - 集計と指標 - sortPo…"]:::done
   i58["✓ T-0058 · IMP<br/>実装: 表示とグラフ - グラフ - computeA…"]:::done
   i59["✓ T-0059 · IMP<br/>実装: 表示とグラフ - グラフ - xTickLab…"]:::done
-  i60["T-0060 · IMP<br/>実装: 表示とグラフ - グラフ - buildCha…"]:::ready
+  i60["T-0060 · IMP<br/>実装: 表示とグラフ - グラフ - buildCha…<br/>@suzukihinata-dev"]:::doing
   i61["T-0061 · IMP<br/>実装: 表示とグラフ - グラフ - renderCh…"]:::ready
   i63["T-0063 · IMP<br/>実装: 表示とグラフ - まとめと更新 - compu…"]:::ready
   i64["T-0064 · IMP<br/>実装: 表示とグラフ - まとめと更新 - creat…"]:::ready
