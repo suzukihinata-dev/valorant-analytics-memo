@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 412 コミット先行（マージした PR 59 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 413 コミット先行（マージした PR 59 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
@@ -32,7 +32,7 @@
 - [x] T-0025 [DD] 詳細設計: AI コピー・設定・公開 - 設定 (#25) @suzukihinata-dev
 - [x] T-0026 [DD] 詳細設計: AI コピー・設定・公開 - 公開要件 (#26) @suzukihinata-dev
 - [ ] T-0119 [DD] 詳細設計: Obsidian の殻 - Vault とコマンド (#119) @suzukihinata-dev
-- [ ] T-0120 [DD] 詳細設計: Obsidian の殻 - カードとウィザードの描画 (#120)
+- [ ] T-0120 [DD] 詳細設計: Obsidian の殻 - カードとウィザードの描画 (#120) @suzukihinata-dev
 - [ ] T-0121 [DD] 詳細設計: Obsidian の殻 - グラフと設定の描画 (#121)
 - [ ] T-0122 [DD] 詳細設計: Obsidian の殻 - 接続とビルド (#122)
 - [x] T-0028 [IMP] 実装: データ基盤 - Day の採番とノート名 - parseDayNumber・dayNoteName (#28) @suzukihinata-dev

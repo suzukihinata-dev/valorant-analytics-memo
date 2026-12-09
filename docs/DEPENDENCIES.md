@@ -42,7 +42,7 @@ flowchart LR
   i25["✓ T-0025 · DD<br/>詳細設計: AI コピー・設定・公開 - 設定"]:::done
   i26["✓ T-0026 · DD<br/>詳細設計: AI コピー・設定・公開 - 公開要件"]:::done
   i119["T-0119 · DD<br/>詳細設計: Obsidian の殻 - Vault と…<br/>@suzukihinata-dev"]:::doing
-  i120["T-0120 · DD<br/>詳細設計: Obsidian の殻 - カードとウィザ…"]:::ready
+  i120["T-0120 · DD<br/>詳細設計: Obsidian の殻 - カードとウィザ…<br/>@suzukihinata-dev"]:::doing
   i121["T-0121 · DD<br/>詳細設計: Obsidian の殻 - グラフと設定の…"]:::ready
   i122["T-0122 · DD<br/>詳細設計: Obsidian の殻 - 接続とビルド"]:::ready
   i28["✓ T-0028 · IMP<br/>実装: データ基盤 - Day の採番とノート名 - …"]:::done
