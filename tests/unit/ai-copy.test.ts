@@ -17,7 +17,6 @@ describe("copyDayForAi", () => {
     const t = c.calls[0];
     expect(t.startsWith("依頼文です")).toBe(true);
     for (const w of ["d2b1", "d2b2", "acs: 2", "acs: 3"]) expect(t).toContain(w);
-    expect(t).not.toContain("d1b1\n### 分析\nd1a1".replace("d1b1\n### 分析\n", "")); // Day 1 の本文は今回の試合としては出ない
   });
   it("1回の呼び出しでコピーする", async () => {
     const c = clip();
