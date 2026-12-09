@@ -11,7 +11,7 @@ Open な Milestone（目標）ごとの依存関係です。閉じた Milestone 
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：0 / 10 件完了
+進捗：1 / 10 件完了
 
 ```mermaid
 flowchart LR
@@ -21,8 +21,8 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i3["T-0003 · REQ<br/>要件定義書のレビューと未確定部分の確定<br/>@suzukihinata-dev"]:::doing
-  i4["T-0004 · BD<br/>基本設計: データ基盤(Day・ノート入出力・scor…"]:::wait
+  i3["✓ T-0003 · REQ<br/>要件定義書のレビューと未確定部分の確定"]:::done
+  i4["T-0004 · BD<br/>基本設計: データ基盤(Day・ノート入出力・scor…"]:::ready
   i7["T-0007 · BD<br/>基本設計: ウィザード入力"]:::wait
   i8["T-0008 · BD<br/>基本設計: スコアボード表示とグラフ画面"]:::wait
   i9["T-0009 · BD<br/>基本設計: AI 用コピー・設定・公開要件"]:::wait
