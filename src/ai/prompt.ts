@@ -1,4 +1,5 @@
 /** AI 用コピーの文章の組み立て(REQ-070〜072)。基本設計: docs/design/basic/ai-settings.md */
+import { findScoreboardBlock } from "../core/note";
 import type { MatchPoint } from "../graph/types";
 
 export interface MatchTexts {
@@ -12,11 +13,32 @@ export interface MatchTexts {
 
 /** 依頼文の初期値(設定で編集できる)。 */
 export function defaultInstruction(): string {
-  throw new Error("未実装: defaultInstruction");
+  return [
+    "以下は Valorant の試合メモです。前の試合の分析、今回のブリーフィング、対戦結果を踏まえて、",
+    "良かった点、課題、次の試合で試すことを、具体的に提案してください。",
+  ].join("\n");
 }
 /** 試合セクションの Markdown から、分析・ブリーフィング・対戦結果を取り出す。 */
+/** `### <heading>` の本文(次の `##`/`###` 見出しかコードブロックの手前まで)。なければ空文字。 */
+function bodyUnder(lines: string[], heading: string): string {
+  const start = lines.findIndex((l) => l.trim() === `### ${heading}`);
+  if (start < 0) return "";
+  const body: string[] = [];
+  for (let i = start + 1; i < lines.length; i++) {
+    if (/^#{2,3} /.test(lines[i]) || /^```/.test(lines[i])) break;
+    body.push(lines[i]);
+  }
+  return body.join("\n").trim();
+}
+
 export function extractTexts(sectionText: string): MatchTexts {
-  throw new Error("未実装: extractTexts");
+  const lines = sectionText.split(/\r?\n/);
+  const blk = findScoreboardBlock(lines);
+  return {
+    analysis: bodyUnder(lines, "分析"),
+    briefing: bodyUnder(lines, "ブリーフィング"),
+    scoreboard: blk ? lines.slice(blk.start + 1, blk.end).join("\n").trim() : "",
+  };
 }
 /** 選んだ試合の1つ前(同じ Day の中、最初の試合なら前の Day の最後)。なければ null。 */
 export function previousMatch(points: MatchPoint[], target: MatchPoint): MatchPoint | null {
