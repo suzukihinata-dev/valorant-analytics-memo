@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 155 コミット先行（マージした PR 21 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 156 コミット先行（マージした PR 21 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
@@ -31,7 +31,7 @@
 - [x] T-0025 [DD] 詳細設計: AI コピー・設定・公開 - 設定 (#25) @suzukihinata-dev
 - [x] T-0026 [DD] 詳細設計: AI コピー・設定・公開 - 公開要件 (#26) @suzukihinata-dev
 - [x] T-0028 [IMP] 実装: データ基盤 - Day の採番とノート名 - parseDayNumber・dayNoteName (#28) @suzukihinata-dev
-- [ ] T-0029 [IMP] 実装: データ基盤 - Day の採番とノート名 - nextDayNumber・newDayNoteContent (#29)
+- [ ] T-0029 [IMP] 実装: データ基盤 - Day の採番とノート名 - nextDayNumber・newDayNoteContent (#29) @suzukihinata-dev
 - [ ] T-0031 [IMP] 実装: データ基盤 - scoreboard - parseScoreboard (#31)
 - [ ] T-0032 [IMP] 実装: データ基盤 - scoreboard - serializeScoreboard (#32)
 - [ ] T-0033 [IMP] 実装: データ基盤 - scoreboard - normalizeDecimal・computeDerived (#33)
