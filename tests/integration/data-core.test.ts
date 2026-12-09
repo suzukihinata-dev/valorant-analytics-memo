@@ -23,14 +23,14 @@ describe("Day の採番とノート名(REQ-001〜004)", () => {
     expect(parseDayNumber("Day 12.md")).toBe(12);
     expect(parseDayNumber("メモ.md")).toBeNull();
   });
-  it.fails("nextDayNumber: 既存の最大番号 + 1(欠番は埋めない) [T-0004]", () => {
+  it("nextDayNumber: 既存の最大番号 + 1(欠番は埋めない)", () => {
     expect(nextDayNumber(["Day 1.md", "Day 3.md"])).toBe(4);
     expect(nextDayNumber([])).toBe(1);
   });
   it("dayNoteName: `Day N.md` を返す", () => {
     expect(dayNoteName(4)).toBe("Day 4.md");
   });
-  it.fails("newDayNoteContent: 先頭に記入日時を置く [T-0004]", () => {
+  it("newDayNoteContent: 先頭に記入日時を置く", () => {
     const text = newDayNoteContent(new Date("2026-12-09T21:00:00"));
     expect(text.split("\n")[0]).toContain("2026");
   });

@@ -26,3 +26,19 @@ describe("dayNoteName", () => {
     expect(() => dayNoteName(1.5)).toThrow(RangeError);
   });
 });
+
+describe("nextDayNumber", () => {
+  it("空の一覧は 1", () => expect(nextDayNumber([])).toBe(1));
+  it("`Day 1.md`・`Day 2.md` なら 3", () => expect(nextDayNumber(["Day 1.md", "Day 2.md"])).toBe(3));
+  it("欠番があっても最大番号 + 1", () => expect(nextDayNumber(["Day 1.md", "Day 3.md"])).toBe(4));
+  it("Day と関係のない名前は無視する", () => expect(nextDayNumber(["メモ.md", "Day 2.md", "Day x.md"])).toBe(3));
+  it("順不同でも最大番号で決める", () => expect(nextDayNumber(["Day 10.md", "Day 2.md", "Day 7.md"])).toBe(11));
+});
+
+describe("newDayNoteContent", () => {
+  const text = newDayNoteContent(new Date(2026, 11, 9, 21, 5));
+  it("先頭行は `記入日時: YYYY-MM-DD HH:mm`", () => expect(text.split("\n")[0]).toBe("記入日時: 2026-12-09 21:05"));
+  it("月・日・時・分は 0 埋めの2桁", () => expect(newDayNoteContent(new Date(2026, 0, 2, 3, 4)).split("\n")[0]).toBe("記入日時: 2026-01-02 03:04"));
+  it("先頭行以外に Day 番号を含めない", () => expect(text.split("\n").slice(1).join("")).not.toMatch(/\d/));
+  it("末尾は改行で終わる", () => expect(text.endsWith("\n")).toBe(true));
+});
