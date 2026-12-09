@@ -86,7 +86,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     expect(el.querySelector('[data-field="acs"].mm-invalid')).not.toBeNull();
     expect(el.textContent).toContain("ACSを入力してください");
   });
-  it.fails("renderGraphView: 試合が0件のときは案内と「試合を記録」ボタンを出す [T-0117]", () => {
+  it("renderGraphView: 試合が0件のときは案内と「試合を記録」ボタンを出す", () => {
     const el = document.createElement("div");
     let recorded = false;
     renderGraphView(el, [], { filter: { range: { kind: "all" }, agents: [], maps: [] }, metrics: ["acs"], movingAverage: false }, [], { onState() {}, onOpenMatch() {}, onRecord: () => { recorded = true; } });
