@@ -45,7 +45,7 @@ flowchart LR
   i31["✓ T-0031 · IMP<br/>実装: データ基盤 - scoreboard - pa…"]:::done
   i32["✓ T-0032 · IMP<br/>実装: データ基盤 - scoreboard - se…"]:::done
   i33["✓ T-0033 · IMP<br/>実装: データ基盤 - scoreboard - no…"]:::done
-  i35["T-0035 · IMP<br/>実装: データ基盤 - ノート - splitMatc…"]:::ready
+  i35["T-0035 · IMP<br/>実装: データ基盤 - ノート - splitMatc…<br/>@suzukihinata-dev"]:::doing
   i36["T-0036 · IMP<br/>実装: データ基盤 - ノート - renderMat…"]:::ready
   i37["T-0037 · IMP<br/>実装: データ基盤 - ノート - loadMatch…"]:::ready
   i39["T-0039 · IMP<br/>実装: ウィザード - 画面遷移とテンプレート - d…"]:::ready
