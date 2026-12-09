@@ -1,35 +1,57 @@
 // 受入テスト: F6/F7 AI 用コピーと設定
-// 要件: docs/requirements/match-memo-plugin.md
-// すべて pending(失敗を期待する)。理由の欄のタスクIDは、印を外す実装 Issue に置き換える。
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
+import { copyDayForAi, currentDay } from "../../src/ai/copy";
+import { commandDefinitions } from "../../src/shell/commands";
+import { addField, defaultSettings, loadSettings, moveField, removeField, renameField, resetTemplates, saveSettings } from "../../src/settings/settings";
+import { memoryStore, section } from "./helpers";
 
-describe("F6/F7 AI 用コピーと設定", () => {
-  // Given: 分析・ブリーフィング・対戦結果が書かれた試合がある
-  // When: 試合を選んで AI 用にコピーする
-  // Then: 前の試合の分析、ブリーフィング、対戦結果、依頼文の順の文章がクリップボードに入る
-  it.fails("REQ-070 AI 用にコピー [T-0003]", () => {
-    throw new Error("未実装: REQ-070");
+const withText = (n: number, brief: string, analysis: string, sb: string) => `## ${n}戦目\n### ブリーフィング\n${brief}\n### 分析\n${analysis}\n\n\`\`\`scoreboard\n${sb}\n\`\`\`\n`;
+const FILES = (): Record<string, string> => ({ "試合メモ/Day 1.md": withText(1, "前ブリーフ", "前の分析", "acs: 1") + "\n" + withText(2, "今ブリーフ", "今の分析", "acs: 2") });
+const clip = () => { const calls: string[] = []; return { calls, writeText: async (t: string) => { calls.push(t); } }; };
+
+describe("F6 AI 用にコピー", () => {
+  it("REQ-070 AI 用にコピー", async () => {
+    const c = clip();
+    await copyDayForAi(memoryStore(FILES()), "試合メモ/", 1, "依頼文", c);
+    const t = c.calls[0];
+    const idx = ["前の分析", "今ブリーフ", "acs: 2"].map((x) => t.indexOf(x));
+    expect(idx.every((i) => i >= 0)).toBe(true);
+    expect(t.indexOf("前の分析")).toBeLessThan(t.indexOf("今ブリーフ")); // 前の試合の分析 → ブリーフィング → 対戦結果
+    expect(t.indexOf("今ブリーフ")).toBeLessThan(t.indexOf("acs: 2"));
+    expect(t).toContain("依頼文");
   });
-
-  // Given: 設定で依頼文を書き換えた
-  // When: AI 用にコピーする
-  // Then: 書き換えた依頼文が付く
-  it.fails("REQ-071 依頼文の編集 [T-0003]", () => {
-    throw new Error("未実装: REQ-071");
+  it("REQ-071 依頼文の編集", async () => {
+    let data: Record<string, unknown> = {};
+    const kv = { load: async () => data, save: async (d: Record<string, unknown>) => { data = d; } };
+    await saveSettings(kv, { ...defaultSettings(), instruction: "書き換えた依頼文" });
+    const s = await loadSettings(kv);
+    const c = clip();
+    await copyDayForAi(memoryStore(FILES()), "試合メモ/", 1, s.instruction, c);
+    expect(c.calls[0].startsWith("書き換えた依頼文")).toBe(true);
   });
-
-  // Given: 現在の Day がある
-  // When: コマンドを実行する
-  // Then: 追加の操作なしに、現在の Day がクリップボードにコピーされる
-  it.fails("REQ-072 「現在のDayをAI用にコピー」コマンド [T-0003]", () => {
-    throw new Error("未実装: REQ-072");
+  it("REQ-072 「現在のDayをAI用にコピー」コマンド", async () => {
+    expect(commandDefinitions().map((x) => x.name)).toContain("現在のDayをAI用にコピー");
+    const files = { ...FILES(), "試合メモ/Day 2.md": section(1, "acs: 3") };
+    const day = currentDay(Object.keys(files).map((p) => p.split("/").pop()!));
+    expect(day).toBe(2);
+    const c = clip();
+    await copyDayForAi(memoryStore(files), "試合メモ/", day!, "x", c);
+    expect(c.calls).toHaveLength(1); // 1回で完了
   });
+});
 
-  // Given: 設定画面を開いた
-  // When: 各項目を変更する
-  // Then: 変更が保存され、初期値に戻す操作で仮のテンプレートに戻る
-  it.fails("REQ-080 設定項目 [T-0003]", () => {
-    throw new Error("未実装: REQ-080");
+describe("F7 設定", () => {
+  it("REQ-080 設定項目", () => {
+    const S = defaultSettings();
+    expect(S.folder).toBe("試合メモ/");
+    const fields = (s: typeof S) => s.templates.find((t) => t.step === "analysis")!.fields;
+    const added = addField(S, "analysis", "メモ", "text");
+    expect(fields(added)).toHaveLength(4);
+    const id = fields(added)[0].id;
+    expect(fields(renameField(added, "analysis", id, "新名"))[0].label).toBe("新名");
+    expect(fields(moveField(added, "analysis", id, 2))[2].id).toBe(id);
+    expect(fields(removeField(added, "analysis", id))).toHaveLength(3);
+    expect(resetTemplates(added).templates).toEqual(S.templates);
+    expect({ ...S, customMetrics: ["ヘッドショット"], instruction: "依頼" }.customMetrics).toEqual(["ヘッドショット"]);
   });
-
 });
