@@ -37,15 +37,23 @@ export async function loadSettings(store: KeyValueStore): Promise<PluginSettings
 export async function saveSettings(store: KeyValueStore, settings: PluginSettings): Promise<void> {
   await store.save({ ...(await store.load()), [KEY]: JSON.parse(JSON.stringify(settings)) });
 }
+/** 指定したステップの欄を差し替えた新しい設定を返す(元は変更しない)。 */
+function withFields(s: PluginSettings, step: StepId, change: (fields: StepTemplate["fields"]) => StepTemplate["fields"]): PluginSettings {
+  return { ...s, templates: s.templates.map((t) => (t.step === step ? { ...t, fields: change(t.fields.map((f) => ({ ...f }))) } : { ...t, fields: t.fields.map((f) => ({ ...f })) })) };
+}
+
 /** 各ステップの入力欄の編集(新しい設定を返す。元は変更しない)。 */
 export function addField(s: PluginSettings, step: StepId, label: string, kind: "text" | "list"): PluginSettings {
-  throw new Error("未実装: addField");
+  const used = new Set(s.templates.flatMap((t) => t.fields.map((f) => f.id)));
+  let n = used.size + 1;
+  while (used.has(`field-${n}`)) n++;
+  return withFields(s, step, (fields) => [...fields, { id: `field-${n}`, label, kind }]);
 }
 export function removeField(s: PluginSettings, step: StepId, fieldId: string): PluginSettings {
-  throw new Error("未実装: removeField");
+  return withFields(s, step, (fields) => fields.filter((f) => f.id !== fieldId));
 }
 export function renameField(s: PluginSettings, step: StepId, fieldId: string, label: string): PluginSettings {
-  throw new Error("未実装: renameField");
+  return withFields(s, step, (fields) => fields.map((f) => (f.id === fieldId ? { ...f, label } : f)));
 }
 export function moveField(s: PluginSettings, step: StepId, fieldId: string, toIndex: number): PluginSettings {
   throw new Error("未実装: moveField");
