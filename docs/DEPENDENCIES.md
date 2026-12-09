@@ -82,7 +82,7 @@ flowchart LR
   i75["✓ T-0075 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::done
   i76["✓ T-0076 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::done
   i77["✓ T-0077 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::done
-  i124["T-0124 · IMP<br/>実装: Obsidian の殻 - Vault とコマ…"]:::ready
+  i124["T-0124 · IMP<br/>実装: Obsidian の殻 - Vault とコマ…<br/>@suzukihinata-dev"]:::doing
   i125["T-0125 · IMP<br/>実装: Obsidian の殻 - Vault とコマ…"]:::ready
   i126["T-0126 · IMP<br/>実装: Obsidian の殻 - Vault とコマ…"]:::ready
   i128["T-0128 · IMP<br/>実装: Obsidian の殻 - カードとウィザード…"]:::ready
