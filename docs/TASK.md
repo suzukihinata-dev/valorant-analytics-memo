@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 426 コミット先行（マージした PR 61 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 427 コミット先行（マージした PR 61 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
