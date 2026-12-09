@@ -77,7 +77,7 @@ describe("設定(REQ-002, 055, 071, 080, 094)", () => {
 
 describe("公開と非機能(REQ-090, 095)", () => {
   const OK = { id: "match-memo", name: "試合メモ", version: "0.1.0", minAppVersion: "1.5.0", description: "Record Valorant matches and chart their scores.", author: "x", isDesktopOnly: false };
-  it.fails("validateManifest: 正しい manifest は誤りなし、違反は一覧にする [T-0009]", () => {
+  it("validateManifest: 正しい manifest は誤りなし、違反は一覧にする", () => {
     expect(validateManifest(OK)).toEqual([]);
     expect(validateManifest({ ...OK, isDesktopOnly: true, id: "obsidian-memo", version: "1.0" }).length).toBe(3);
   });
