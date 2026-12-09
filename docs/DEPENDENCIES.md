@@ -11,7 +11,7 @@ Open な Milestone（目標）ごとの依存関係です。閉じた Milestone 
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：18 / 57 件完了
+進捗：19 / 57 件完了
 
 ```mermaid
 flowchart LR
@@ -29,7 +29,7 @@ flowchart LR
   i5["✓ T-0005 · DD<br/>詳細設計: データ基盤 - Day の採番とノート名"]:::done
   i10["✓ T-0010 · DD<br/>詳細設計: ウィザード - 画面遷移とテンプレート"]:::done
   i11["✓ T-0011 · DD<br/>詳細設計: 表示とグラフ - カード"]:::done
-  i12["T-0012 · DD<br/>詳細設計: AI コピー・設定・公開 - AI コピー<br/>@suzukihinata-dev"]:::doing
+  i12["✓ T-0012 · DD<br/>詳細設計: AI コピー・設定・公開 - AI コピー"]:::done
   i14["✓ T-0014 · DD<br/>詳細設計: データ基盤 - scoreboard"]:::done
   i15["✓ T-0015 · DD<br/>詳細設計: データ基盤 - note"]:::done
   i17["✓ T-0017 · DD<br/>詳細設計: ウィザード - 入力チェック"]:::done
@@ -73,10 +73,10 @@ flowchart LR
   i69["T-0069 · IMP<br/>実装: AI コピー・設定・公開 - 設定 - mov…"]:::ready
   i71["T-0071 · IMP<br/>実装: AI コピー・設定・公開 - 公開要件 - v…"]:::ready
   i72["T-0072 · IMP<br/>実装: AI コピー・設定・公開 - 公開要件 - m…"]:::ready
-  i74["T-0074 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::wait
-  i75["T-0075 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::wait
-  i76["T-0076 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::wait
-  i77["T-0077 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::wait
+  i74["T-0074 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::ready
+  i75["T-0075 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::ready
+  i76["T-0076 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::ready
+  i77["T-0077 · IMP<br/>実装: AI コピー・設定・公開 - AI コピー -…"]:::ready
   i6["T-0006 · REVIEW<br/>まとめレビュー: アプリを完成させる。<br/>@suzukihinata-dev"]:::doing
   i3 --> i4
   i3 --> i7

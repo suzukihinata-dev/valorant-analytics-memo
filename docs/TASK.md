@@ -4,12 +4,12 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は main より 145 コミット先行（マージした PR 19 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は main より 148 コミット先行（マージした PR 20 件。リリースは一度もない）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## アプリを完成させる。（期限 2026-12-10）
 
-進捗：18 / 57 件完了
-完了見込み：2026-12-11（直近の実績 24.00 人日/日、残り 35.5 人日） · ⚠ 期限に間に合わない見込み
+進捗：19 / 57 件完了
+完了見込み：2026-12-11（直近の実績 25.00 人日/日、残り 34.5 人日） · ⚠ 期限に間に合わない見込み
 
 - [x] T-0003 [REQ] 要件定義書のレビューと未確定部分の確定 (#3) @suzukihinata-dev
 - [x] T-0004 [BD] 基本設計: データ基盤(Day・ノート入出力・scoreboard 形式) (#4) @suzukihinata-dev
@@ -19,7 +19,7 @@
 - [x] T-0005 [DD] 詳細設計: データ基盤 - Day の採番とノート名 (#5) @suzukihinata-dev
 - [x] T-0010 [DD] 詳細設計: ウィザード - 画面遷移とテンプレート (#10) @suzukihinata-dev
 - [x] T-0011 [DD] 詳細設計: 表示とグラフ - カード (#11) @suzukihinata-dev
-- [ ] T-0012 [DD] 詳細設計: AI コピー・設定・公開 - AI コピー (#12) @suzukihinata-dev
+- [x] T-0012 [DD] 詳細設計: AI コピー・設定・公開 - AI コピー (#12) @suzukihinata-dev
 - [x] T-0014 [DD] 詳細設計: データ基盤 - scoreboard (#14) @suzukihinata-dev
 - [x] T-0015 [DD] 詳細設計: データ基盤 - note (#15) @suzukihinata-dev
 - [x] T-0017 [DD] 詳細設計: ウィザード - 入力チェック (#17) @suzukihinata-dev
