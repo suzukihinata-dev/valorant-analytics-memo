@@ -48,11 +48,11 @@ describe("AI 用コピー(REQ-070〜072)", () => {
 });
 
 describe("設定(REQ-002, 055, 071, 080, 094)", () => {
-  it.fails("defaultSettings: 保存先は `試合メモ/`、移動平均はオフ [T-0009]", () => {
+  it("defaultSettings: 保存先は `試合メモ/`、移動平均はオフ", () => {
     expect(defaultSettings().folder).toBe("試合メモ/");
     expect(defaultSettings().movingAverage).toBe(false);
   });
-  it.fails("saveSettings / loadSettings: 保存して復元し、壊れた項目は初期値で補う [T-0009]", async () => {
+  it("saveSettings / loadSettings: 保存して復元し、壊れた項目は初期値で補う", async () => {
     let data: Record<string, unknown> = { folder: 5 };
     const store: KeyValueStore = { load: async () => data, save: async (d) => { data = d; } };
     expect((await loadSettings(store)).folder).toBe("試合メモ/");
