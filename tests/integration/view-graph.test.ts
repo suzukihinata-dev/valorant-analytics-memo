@@ -20,13 +20,13 @@ const POINTS = [
 ];
 
 describe("カード表示(REQ-042, 044, 045)", () => {
-  it.fails("buildCardModel: 3段のモデルと「読めない行があります(N行目)」を作る [T-0008]", () => {
+  it("buildCardModel: 3段のモデルと「読めない行があります(N行目)」を作る", () => {
     const m = buildCardModel({ values: { custom: {}, result: "VICTORY", score_ally: 13, score_enemy: 2, k: 1, d: 8, a: 7 }, unknownLines: [], unreadable: [{ line: 3, text: "x" }], legacy: false });
     expect(m.header.score).toBe("13-2");
     expect(m.main.kda).toBe("1/8/7");
     expect(m.unreadableNotice).toBe("読めない行があります(3行目)");
   });
-  it.fails("resultClass: 勝ち・負け・引き分けで別のクラスを返す [T-0008]", () => {
+  it("resultClass: 勝ち・負け・引き分けで別のクラスを返す", () => {
     expect(new Set([resultClass("VICTORY"), resultClass("DEFEAT"), resultClass("DRAW")]).size).toBe(3);
   });
 });
