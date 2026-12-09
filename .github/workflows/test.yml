@@ -25,6 +25,8 @@ jobs:
           cache: npm
       - run: npm ci
       # --- setup: end ---
+      - name: Type check
+        run: npm run typecheck
       - name: Run tests
         run: npm test
 
