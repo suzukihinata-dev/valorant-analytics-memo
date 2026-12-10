@@ -13,7 +13,7 @@ export const UNKNOWN_MARK = "?";
 export interface FieldDef {
   id: string;
   label: string;
-  /** text = 1行/複数行のテキスト、list = 「＋項目を追加」の箇条書き。 */
+  /** 自由なマークダウンのテキスト欄(list は昔の設定の読み込み用で、text と同じに扱う)。 */
   kind: "text" | "list";
 }
 export interface StepTemplate {
@@ -34,7 +34,7 @@ export interface WizardState {
   step: StepId;
   /** 何戦目か(自動)。 */
   matchNumber: number;
-  /** info・briefing・analysis・freeform の入力。キーは FieldDef.id。text は文字列、list は文字列配列。 */
+  /** info・briefing・analysis・freeform の入力。キーは FieldDef.id。文字列(昔の下書きは文字列配列でもよい)。 */
   fields: Record<string, string | string[]>;
   scoreboard: ScoreboardInput;
   /** 他のメンバー(味方)のスコアボードの入力。1人1行(キーは name・agent・ps・k・d・a・trade・fb・plants・defuses。T-0267 で追加)。 */

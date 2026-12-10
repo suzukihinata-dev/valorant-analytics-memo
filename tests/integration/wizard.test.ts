@@ -126,10 +126,10 @@ describe("試合ごとの画面と Day の節(REQ-010, 012, 014, 015, 016, 022)"
     expect(md).toContain("反省");
     expect(md).toContain("ps: 57");
   });
-  it("buildDayMarkdown: Day のブリーフィング・分析の節の本文を `#### 見出し` と箇条書きで作る", () => {
+  it("buildDayMarkdown: Day のブリーフィング・分析の節の本文を `#### 見出し` と入力した文章そのままで作る", () => {
     const T = defaultTemplates();
-    expect(buildDayMarkdown("briefing", { reflection: ["a", "", "b"], focus: ["c"] }, T)).toBe("#### 前回までの反省\n- a\n- b\n\n#### このDayで意識すること\n- c");
-    expect(buildDayMarkdown("analysis", { good: ["x"] }, T)).toBe("#### 良かった点\n- x");
+    expect(buildDayMarkdown("briefing", { reflection: "a\n\n- b", focus: "c" }, T)).toBe("#### 前回までの反省\na\n\n- b\n\n#### このDayで意識すること\nc");
+    expect(buildDayMarkdown("analysis", { good: "x" }, T)).toBe("#### 良かった点\nx");
     expect(buildDayMarkdown("analysis", {}, T)).toBe("");
   });
   it("buildDayReferences: ブリーフィングは前の Day の分析と各試合の振り返り、分析はこの Day の各試合の振り返り(空は含めない)", () => {

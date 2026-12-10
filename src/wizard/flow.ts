@@ -15,17 +15,17 @@ export function defaultTemplates(): StepTemplate[] {
     {
       step: "briefing", heading: "ブリーフィング",
       fields: [
-        { id: "reflection", label: "前回までの反省", kind: "list" },
-        { id: "focus", label: "このDayで意識すること", kind: "list" },
+        { id: "reflection", label: "前回までの反省", kind: "text" },
+        { id: "focus", label: "このDayで意識すること", kind: "text" },
       ],
     },
     { step: "reflection", heading: "振り返り", fields: [{ id: "review", label: "振り返り", kind: "text" }] },
     {
       step: "analysis", heading: "分析",
       fields: [
-        { id: "good", label: "良かった点", kind: "list" },
-        { id: "issues", label: "課題", kind: "list" },
-        { id: "next", label: "次のDayで試すこと", kind: "list" },
+        { id: "good", label: "良かった点", kind: "text" },
+        { id: "issues", label: "課題", kind: "text" },
+        { id: "next", label: "次のDayで試すこと", kind: "text" },
       ],
     },
   ];
@@ -60,17 +60,19 @@ export function goBack(state: WizardState): WizardState {
   return i <= 0 ? state : { ...state, step: STEP_ORDER[i - 1] };
 }
 
-/** テンプレートの欄を `#### 見出し` と箇条書き(list)・本文(text)にして空行でつなぐ。単独の text の欄は本文そのまま。空なら空文字。 */
+/**
+ * テンプレートの欄を `#### 見出し` と、入力した文章そのまま(自由なマークダウン。箇条書きに変換しない)にして空行でつなぐ。
+ * 欄が1つだけのテンプレートは見出しなしの本文そのまま。空の欄は出さない。昔の下書きの配列は改行でつなぐ。
+ */
 function fieldsMarkdown(template: StepTemplate | undefined, fields: WizardState["fields"]): string {
   const parts: string[] = [];
-  for (const f of template?.fields ?? []) {
+  const defs = template?.fields ?? [];
+  for (const f of defs) {
     const v = fields[f.id];
-    if (Array.isArray(v)) {
-      const items = v.map((x) => x.trim().replace(/^[-*]\s+/, "").trim()).filter((x) => x !== ""); // 行頭の「- 」は取る(REQ-021)
-      if (items.length > 0) parts.push(`#### ${f.label}\n` + items.map((x) => `- ${x}`).join("\n"));
-    } else if (typeof v === "string" && v.trim() !== "") {
-      parts.push(template!.fields.length === 1 && f.kind === "text" ? v.trim() : `#### ${f.label}\n${v.trim()}`);
-    }
+    const text = Array.isArray(v) ? v.join("\n") : typeof v === "string" ? v : "";
+    const body = text.replace(/^(?:[ \t]*\r?\n)+/, "").replace(/\s+$/, ""); // 前後の空行だけ取り、行頭の字下げや記号は保つ
+    if (body === "") continue;
+    parts.push(defs.length === 1 ? body : `#### ${f.label}\n${body}`);
   }
   return parts.join("\n\n");
 }

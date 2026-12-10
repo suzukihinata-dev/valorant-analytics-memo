@@ -14,10 +14,12 @@ describe("新しい構成の Markdown(T-0226)", () => {
     expect(md).not.toContain("### 振り返り");
     expect(md.startsWith("## 2戦目\n### 試合結果\n")).toBe(true);
   });
-  it("buildDayMarkdown: `#### 見出し` と箇条書きを作り、空の欄を出さず、すべて空なら空文字", () => {
-    expect(buildDayMarkdown("briefing", { reflection: ["a", "", " b "], focus: ["c"] }, T2)).toBe("#### 前回までの反省\n- a\n- b\n\n#### このDayで意識すること\n- c");
-    expect(buildDayMarkdown("analysis", { good: ["x"], issues: [""] }, T2)).toBe("#### 良かった点\n- x");
+  it("buildDayMarkdown: `#### 見出し` と入力した文章をそのまま作り(字下げ・記号・空行を保つ)、空の欄を出さず、すべて空なら空文字", () => {
+    expect(buildDayMarkdown("briefing", { reflection: "\n a\n\n- b  \n", focus: "c" }, T2)).toBe("#### 前回までの反省\n a\n\n- b\n\n#### このDayで意識すること\nc");
+    expect(buildDayMarkdown("analysis", { good: "x", issues: "  " }, T2)).toBe("#### 良かった点\nx");
     expect(buildDayMarkdown("analysis", {}, T2)).toBe("");
+    expect(buildDayMarkdown("analysis", { good: ["昔の", "下書き"] }, T2)).toBe("#### 良かった点\n昔の\n下書き"); // 配列(昔の下書き)は改行でつなぐ
+    expect(buildDayMarkdown("analysis", { good: "# 自分の見出し\n**太字**" }, T2)).toBe("#### 良かった点\n# 自分の見出し\n**太字**"); // マークダウンはそのまま
   });
   const PREV = "## 1戦目\n### 試合結果\n```scoreboard\nps: 1\n```\n\n### 振り返り\n前の振り返り1\n\n## 2戦目\n### 試合結果\n```scoreboard\nps: 2\n```\n\n### 振り返り\n前の振り返り2\n\n## 分析\n前の分析\n";
   it("buildDayReferences: briefing は前の Day の分析と各試合の振り返り、analysis はこの Day の各試合の振り返り", () => {

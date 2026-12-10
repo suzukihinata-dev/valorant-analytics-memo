@@ -32,9 +32,9 @@ describe("defaultTemplates の新しい構成(T-0226)", () => {
   });
   it("欄の id・表示名・kind が設計どおり", () => {
     expect(fields("info")).toEqual([]);
-    expect(fields("briefing")).toEqual([["reflection", "前回までの反省", "list"], ["focus", "このDayで意識すること", "list"]]);
+    expect(fields("briefing")).toEqual([["reflection", "前回までの反省", "text"], ["focus", "このDayで意識すること", "text"]]);
     expect(fields("reflection")).toEqual([["review", "振り返り", "text"]]);
-    expect(fields("analysis")).toEqual([["good", "良かった点", "list"], ["issues", "課題", "list"], ["next", "次のDayで試すこと", "list"]]);
+    expect(fields("analysis")).toEqual([["good", "良かった点", "text"], ["issues", "課題", "text"], ["next", "次のDayで試すこと", "text"]]);
     const ids = t.flatMap((x) => x.fields.map((f) => f.id));
     expect(new Set(ids).size).toBe(ids.length);
   });
