@@ -175,7 +175,7 @@ function renderFieldBoxes(container: HTMLElement, tpl: StepTemplate | undefined,
 
 /** ウィザードの現在の画面を描く(errors があれば該当欄を赤枠にして理由を欄の下に出す)。 */
 /** ウィザードの選択式の欄(エージェント・マップ)の選択肢(T-0165)。 */
-export interface ChoiceOptions { agents: string[]; maps: string[]; /** 試合の最初の画面で、選んだマップ・エージェントのベストプラクティスを箱に描く(T-0345 で追加) */ bestPractice?: (box: HTMLElement, map: string | undefined, agent: string | undefined) => void; /** 手入力の特徴量の名前(入力表に custom.<名前> の行を出す。T-0243) */ customMetrics?: string[] }
+export interface ChoiceOptions { agents: string[]; maps: string[]; /** 選んだマップの画像のパス(確認画面のプレビューに埋め込みを出す。T-0354 で追加) */ mapImagePath?: (map: string | undefined) => string | undefined; /** 試合の最初の画面で、選んだマップ・エージェントのベストプラクティスを箱に描く(T-0345 で追加) */ bestPractice?: (box: HTMLElement, map: string | undefined, agent: string | undefined) => void; /** 手入力の特徴量の名前(入力表に custom.<名前> の行を出す。T-0243) */ customMetrics?: string[] }
 
 export function renderWizardStep(el: HTMLElement, state: WizardState, templates: StepTemplate[], errors: FieldError[], handlers: WizardHandlers, options: ChoiceOptions = { agents: [], maps: [] }): void {
   let cur = state;
@@ -493,7 +493,7 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     root.append(table);
     root.append(memberEditor("team"), memberEditor("enemy"));
   } else if (state.step === "confirm") {
-    root.append(node("pre", "mm-preview", buildMatchMarkdown(cur, templates)));
+    root.append(node("pre", "mm-preview", buildMatchMarkdown(cur, templates, options.mapImagePath?.(cur.scoreboard.map as string | undefined))));
     const save = node("button", "mm-save", "保存");
     save.addEventListener("click", () => handlers.onSave());
     root.append(save);

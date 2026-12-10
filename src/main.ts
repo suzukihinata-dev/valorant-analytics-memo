@@ -19,7 +19,7 @@ import type { FieldError, KeyValueStore, ScoreboardInput, WizardState } from "./
 import { checkConsistency, scoreboardToInput, toScoreboardValues } from "./wizard/validation";
 import { loadMatches } from "./core/note";
 import { composeBackgroundPng } from "./shell/compose";
-import { bestPracticeEntries, ensureBestPracticeNotes, ensureStageCanvas, type StageEnv } from "./shell/stage";
+import { bestPracticeEntries, ensureBestPracticeNotes, ensureMapImage, ensureStageCanvas, stagePaths, type StageEnv } from "./shell/stage";
 
 export const GRAPH_VIEW_TYPE = "match-memo-graph";
 export const DASHBOARD_VIEW_TYPE = "match-memo-dashboard";
@@ -109,15 +109,22 @@ export default class MatchMemoPlugin extends Plugin {
   async showBestPractice(): Promise<void> {
     new BestPracticeModal(this.app, this).open();
   }
-  /** ベストプラクティス(共通・ステージ・ピック)のノートを、箱に描く。ノートがなければ「作る」ボタンを出す。 */
+  private bpTokens = new WeakMap<HTMLElement, number>();
+  /**
+   * ベストプラクティス(共通・ステージ・ピック)のノートを、箱に描く。ノートがなければ「作る」ボタンを出す。
+   * マップ・エージェントを続けて選び直すと描画が重なって項目が重複したため、描き終えた最新の1回だけを箱に入れる。
+   */
   async fillBestPractice(box: HTMLElement, map: string | undefined, agent: string | undefined): Promise<void> {
-    box.replaceChildren();
+    const token = (this.bpTokens.get(box) ?? 0) + 1;
+    this.bpTokens.set(box, token);
     const env = this.stageEnv();
+    const staging = document.createElement("div");
+    staging.className = "mm-bp-list";
     for (const entry of bestPracticeEntries(this.settings, map, agent)) {
-      const item = box.createDiv({ cls: "mm-bp-item" });
+      const item = staging.createDiv({ cls: `mm-bp-item mm-bp-${entry.kind}` });
       item.createDiv({ cls: "mm-bp-title", text: entry.title });
       if (await env.exists(entry.path)) {
-        const body = item.createDiv({ cls: "mm-bp-body" });
+        const body = item.createDiv({ cls: "mm-bp-body markdown-rendered" });
         await MarkdownRenderer.render(this.app, await env.readText(entry.path), body, entry.path, this);
       } else {
         const empty = item.createDiv({ cls: "mm-bp-empty", text: "メモがありません" });
@@ -128,7 +135,9 @@ export default class MatchMemoPlugin extends Plugin {
           await this.fillBestPractice(box, map, agent);
         }));
       }
+      if (this.bpTokens.get(box) !== token) return; // 後から選び直されたので、この描画は捨てる
     }
+    box.replaceChildren(...Array.from(staging.childNodes));
   }
 
   /** 特徴量の名前を変えたとき、保存済みのダッシュボード・グラフの設定と(手入力の特徴量なら)ノートの値を新しい名前に移す。 */
@@ -292,7 +301,7 @@ class WizardModal extends Modal {
       onBack: () => { this.errors = []; this.state = goBack(this.state); this.render(); },
       onSave: () => void this.save(),
       onPaste: (text) => this.paste(text),
-    }, { agents: this.plugin.settings.agents, maps: this.plugin.settings.maps, customMetrics: this.plugin.settings.customMetrics, bestPractice: (box, map, agent) => void this.plugin.fillBestPractice(box, map, agent) });
+    }, { agents: this.plugin.settings.agents, maps: this.plugin.settings.maps, customMetrics: this.plugin.settings.customMetrics, bestPractice: (box, map, agent) => void this.plugin.fillBestPractice(box, map, agent), mapImagePath: (map) => (map && map !== "?" ? stagePaths(this.plugin.settings, map).pngBg : undefined) });
   }
 
   private async next(): Promise<void> {
@@ -327,7 +336,10 @@ class WizardModal extends Modal {
         const enemyBody = enemyLines.length === 0 ? null : enemyLines.join("\n");
         await this.plugin.store.process(this.target.path, (t) => replaceEnemyBlock(replaceTeamBlock(replaceScoreboardBlock(t, n, body), n, teamBody), n, enemyBody));
       } else {
-        await saveMatch(this.plugin.store, this.target.path, this.state, this.plugin.settings, "append");
+        // マップの画像(なければ公開 API から保存)を、N戦目の直下に埋め込む。取得できなくても保存は進める
+        const img = await ensureMapImage(this.plugin.stageEnv(), this.plugin.settings, this.state.scoreboard.map as string | undefined);
+        for (const w of img.warnings) new Notice(`試合メモ: ${w}`);
+        await saveMatch(this.plugin.store, this.target.path, this.state, this.plugin.settings, "append", img.path ?? undefined);
         await createDraftManager(this.plugin.kv).clear();
       }
       this.close();
@@ -355,10 +367,13 @@ class BestPracticeModal extends Modal {
   onOpen(): void {
     this.modalEl.classList.add("mm-modal-wide");
     const s = this.plugin.settings;
+    this.contentEl.addClass("mm-bp-modal");
+    this.contentEl.createEl("h2", { cls: "mm-bp-heading", text: "ベストプラクティス" });
     const bar = this.contentEl.createDiv({ cls: "mm-bp-bar" });
     const select = (label: string, options: string[]) => {
-      bar.createSpan({ text: label });
-      const sel = bar.createEl("select");
+      const field = bar.createDiv({ cls: "mm-bp-field" });
+      field.createSpan({ cls: "mm-bp-label", text: label });
+      const sel = field.createEl("select");
       for (const [v, t] of [["", "選ばない"], ...options.map((o) => [o, o])]) sel.createEl("option", { value: v, text: t });
       return sel;
     };

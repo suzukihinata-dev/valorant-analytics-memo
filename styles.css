@@ -284,8 +284,21 @@
 .mm-round-cell.mm-round-loss { background: var(--color-red); }
 .mm-round-cell.mm-round-unknown { background: var(--background-modifier-border); color: var(--text-muted); }
 
-/* ベストプラクティス */
-.mm-best-practice { display: flex; flex-direction: column; gap: 10px; padding: 10px 14px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m, 8px); background: var(--background-secondary); max-height: 45vh; overflow-y: auto; }
-.mm-bp-item { display: flex; flex-direction: column; gap: 4px; }
-.mm-bp-title { font-weight: 600; color: var(--text-accent); }
+/* ベストプラクティス(試合ウィンドウの欄と専用のウィンドウ) */
+.mm-best-practice { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m, 8px); background: var(--background-secondary); max-height: 45vh; overflow-y: auto; min-width: 0; }
+.mm-bp-list { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mm-bp-item { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--background-modifier-border); border-left: 4px solid var(--interactive-accent); border-radius: var(--radius-s, 6px); background: var(--background-primary); min-width: 0; }
+.mm-bp-item.mm-bp-stage { border-left-color: var(--color-orange); }
+.mm-bp-item.mm-bp-pick { border-left-color: var(--color-purple); }
+.mm-bp-title { font-weight: 600; color: var(--text-normal); }
+.mm-bp-body { overflow-wrap: anywhere; line-height: 1.6; }
+.mm-bp-body h1, .mm-bp-body h2, .mm-bp-body h3, .mm-bp-body h4 { margin: 0.6em 0 0.3em; font-size: 1.05em; }
+.mm-bp-body ul, .mm-bp-body ol { margin: 0.3em 0; padding-left: 1.4em; }
+.mm-bp-body img { max-width: 100%; height: auto; }
 .mm-bp-empty { color: var(--text-muted); font-size: var(--font-ui-small); display: flex; align-items: center; gap: 8px; }
+.mm-bp-modal { display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 0; }
+.mm-bp-heading { margin: 0; }
+.mm-bp-bar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.mm-bp-field { display: flex; align-items: center; gap: 8px; }
+.mm-bp-label { color: var(--text-muted); font-size: var(--font-ui-small); white-space: nowrap; }
+.mm-bp-modal .mm-best-practice { flex: 1 1 auto; max-height: none; min-height: 0; }
