@@ -107,12 +107,11 @@ describe("計算で作る特徴量の設定(T-0245)", () => {
 });
 
 import { metricNames } from "../../src/settings/settings";
-describe("metricNames(手入力の特徴量の名前。AFK は登録なしで常に含める。T-0361)", () => {
-  it("AFK の特徴量(afkMetric)を先頭に、登録した特徴量を続ける。重複は1つにする", () => {
-    expect(metricNames({ ...defaultSettings(), customMetrics: [] })).toEqual(["AFK"]);
-    expect(metricNames({ ...defaultSettings(), customMetrics: ["HS", "AFK", "SP"] })).toEqual(["AFK", "HS", "SP"]);
-  });
-  it("AFK の特徴量の名前を変えると、その名前が先頭に来る", () => {
-    expect(metricNames({ ...defaultSettings(), afkMetric: "放置", customMetrics: ["HS"] })).toEqual(["放置", "HS"]);
+describe("metricNames(手入力の特徴量の名前。AFK は実装側が管理する項目なので含めない。T-0380)", () => {
+  it("登録した手入力の特徴量だけを返す(コピー)", () => {
+    expect(metricNames({ ...defaultSettings(), customMetrics: [] })).toEqual([]);
+    const s = { ...defaultSettings(), customMetrics: ["HS", "SP"] };
+    expect(metricNames(s)).toEqual(["HS", "SP"]);
+    expect(metricNames(s)).not.toBe(s.customMetrics);
   });
 });

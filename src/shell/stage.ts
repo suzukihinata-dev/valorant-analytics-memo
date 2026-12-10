@@ -110,7 +110,7 @@ export async function ensureStageCanvas(env: StageEnv, s: PluginSettings, map: s
   const images = { ...((await env.exists(p.pngBg)) ? { png: p.pngBg } : {}), ...((await env.exists(p.svg)) ? { svg: p.svg } : {}) };
   const fresh: CanvasData = buildMapCanvas({
     map, images, spotsPath: p.spots, tacticsPath: p.tactics, commonPath: bestPracticePaths(s, map, "").common,
-    refs: selectReferences(points, map, { afkMetric: s.afkMetric }),
+    refs: selectReferences(points, map),
   });
   let result = fresh;
   if (await env.exists(p.canvas)) {
@@ -144,7 +144,7 @@ async function ensureStageExcalidraw(env: StageEnv, s: PluginSettings, map: stri
   }
   const fresh = buildMapScene({
     map, info, image, spotsPath: p.spots, tacticsPath: p.tactics, commonPath: bestPracticePaths(s, map, "").common,
-    refs: selectReferences(points, map, { afkMetric: s.afkMetric }),
+    refs: selectReferences(points, map),
   });
   if (!exists) {
     const i = p.excalidraw.lastIndexOf("/");

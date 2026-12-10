@@ -11,8 +11,6 @@ export const CATEGORY_TITLES: Record<RefCategory, string> = {
 };
 export interface RefEntry { side: RefSide; category: RefCategory; point: MatchPoint; /** その側のラウンドの勝ち負け */ record: { w: number; l: number } }
 export interface RefOptions {
-  /** AFK を入れた手入力の特徴量の名前(0より大きければ AFK あり)。 */
-  afkMetric?: string;
   /** 「平均的」とする、味方と敵の平均PSの差の上限(平均に対する%)。 */
   balancePct?: number;
   /** 大勝・完敗とする得失点差。 */
@@ -22,14 +20,15 @@ const PERF_METRICS = ["ps", "kd", "dmg_r", "ability_r"];
 
 /** そのマップの、ラウンドの記録がある試合から、(防衛・攻撃) × 5つの観点で1本ずつ選ぶ。候補がなければ、その枠は空。 */
 export function selectReferences(points: MatchPoint[], map: string, options: RefOptions = {}): RefEntry[] {
-  const afkMetric = options.afkMetric ?? "AFK";
   const balance = options.balancePct ?? 10;
   const bigDiff = options.bigDiff ?? 6;
   const perf = performanceOf(points, PERF_METRICS); // 全マップの試合を基準にした成績
-  const afk = (p: MatchPoint) => (p.values.custom[afkMetric] ?? 0) > 0;
+  // AFK(サイド別。実装側が管理する項目)。昔の手入力の特徴量 AFK(サイド不明)は、平均的からは外すが、不利とも言わない
+  const afkNet = (p: MatchPoint) => (p.values.afk_enemy ?? 0) - (p.values.afk_ally ?? 0); // 正なら自軍に有利
+  const legacyAfk = (p: MatchPoint) => p.values.afk_ally === undefined && p.values.afk_enemy === undefined && (p.values.custom.AFK ?? 0) > 0;
   const s = (p: MatchPoint) => strengthOf(p);
-  const average = (p: MatchPoint) => { const v = s(p); return !afk(p) && v !== null && Math.abs(v.gapPct) <= balance; };
-  const unfavorable = (p: MatchPoint) => afk(p) || (s(p)?.gapPct ?? 0) <= -balance;
+  const average = (p: MatchPoint) => { const v = s(p); return afkNet(p) === 0 && !legacyAfk(p) && v !== null && Math.abs(v.gapPct) <= balance; };
+  const unfavorable = (p: MatchPoint) => afkNet(p) < 0 || (s(p)?.gapPct ?? 0) <= -balance;
   const diff = (p: MatchPoint) => (p.values.score_ally ?? 0) - (p.values.score_enemy ?? 0);
   const won = (p: MatchPoint) => p.values.result === "VICTORY";
   const lost = (p: MatchPoint) => p.values.result === "DEFEAT";

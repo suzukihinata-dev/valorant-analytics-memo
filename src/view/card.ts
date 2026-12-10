@@ -42,6 +42,9 @@ export function buildCardModel(parsed: ParsedScoreboard): CardModel {
   const kd = computeDerived(v).kd;
   if (kd !== null) main.kd = kd;
   const grid = GRID.filter((g) => typeof v[g.key] === "number").map((g) => ({ label: g.label, value: v[g.key] as number }));
+  // AFK は、いた試合にだけ出す(0人・不明は出さない)
+  if ((v.afk_ally ?? 0) > 0) grid.push({ label: "味方のAFK", value: v.afk_ally as number });
+  if ((v.afk_enemy ?? 0) > 0) grid.push({ label: "敵のAFK", value: v.afk_enemy as number });
   const unreadableNotice = parsed.unreadable.length > 0 ? `読めない行があります(${parsed.unreadable[0].line}行目)` : null;
   // 「不明」と表示するキー(score・kda は構成する値のどれかが不明のとき)
   const unknown = [...new Set((v.unknown ?? []).map((k) => (k === "score_ally" || k === "score_enemy" ? "score" : k === "k" || k === "d" || k === "a" ? "kda" : k)))];

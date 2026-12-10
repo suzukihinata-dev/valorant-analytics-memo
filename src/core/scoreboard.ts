@@ -4,13 +4,13 @@ import type { DerivedValues, ParsedScoreboard, ScoreboardValues, UnreadableLine 
 
 /** F4-1 の保存順のキー(custom.<名前> は最後)。 */
 export const SCOREBOARD_KEY_ORDER: readonly string[] = [
-  "result", "score", "agent", "map", "start_side", "rounds", "ps", "acs", "kda", "trade", "econ", "fb", "plants", "defuses",
+  "result", "score", "agent", "map", "start_side", "rounds", "ps", "acs", "kda", "trade", "econ", "fb", "plants", "defuses", "afk_ally", "afk_enemy",
   "dmg_r", "kill_r", "death_r", "trade_r", "assist_r", "ability_r", "plant_r", "defuse_r",
 ];
 
 /** ブロックの本文(```scoreboard の中身)を読み込む。知らないキーと読めない行は失わない。 */
 const RESULTS = ["VICTORY", "DEFEAT", "DRAW"];
-const NUMBER_KEYS = ["acs", "k", "d", "a", "trade", "econ", "fb", "plants", "defuses", "ps", "dmg_r", "kill_r", "death_r", "trade_r", "assist_r", "ability_r", "plant_r", "defuse_r"];
+const NUMBER_KEYS = ["afk_ally", "afk_enemy", "acs", "k", "d", "a", "trade", "econ", "fb", "plants", "defuses", "ps", "dmg_r", "kill_r", "death_r", "trade_r", "assist_r", "ability_r", "plant_r", "defuse_r"];
 const STRING_KEYS = ["agent", "map"];
 /** Artifact 版の日本語キー → 保存名。 */
 export const LEGACY_KEYS: Record<string, string> = {
