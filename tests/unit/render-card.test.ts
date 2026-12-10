@@ -73,3 +73,44 @@ describe("renderCard の不明(T-0202)", () => {
     expect(stats).toEqual(["PS不明", "K/D/A不明"]);
   });
 });
+
+describe("renderCard の比較(T-0228)", () => {
+  const radar = { size: 320, axes: [{ id: "ps", label: "PS", max: 200 }, { id: "kd", label: "K/D", max: 2 }, { id: "dmg_r", label: "ダメージ/R", max: 0 }], series: [{ key: "all" as const, label: "Dayの平均", values: [0.75, 0.5, 0] }, { key: "match" as const, label: "この試合", values: [1, 1, 0] }] };
+  const compare = { rows: [
+    { id: "ps", label: "PS", value: 200, dayAvg: 150, diff: 50, unknown: false },
+    { id: "kd", label: "K/D", value: 1.5, dayAvg: 1.5, diff: 0, unknown: false },
+    { id: "dmg_r", label: "ダメージ/R", value: null, dayAvg: null, diff: null, unknown: false },
+    { id: "trade_r", label: "トレード/R", value: null, dayAvg: 0.1, diff: null, unknown: true },
+  ], radar };
+  const withCompare = () => {
+    const el = document.createElement("div");
+    renderCard(el, buildCardModel(parseScoreboard("ps: 200")), () => {}, compare);
+    return el;
+  };
+  it("compare があれば、カードの後ろに .mm-compare(見出し、比較表、レーダー、凡例)を出す", () => {
+    const el = withCompare();
+    const c = el.querySelector(".mm-compare");
+    expect(c).not.toBeNull();
+    expect(c!.previousElementSibling?.classList.contains("mm-card")).toBe(true);
+    expect(c!.textContent).toContain("この試合と Day の平均");
+    expect(c!.querySelector("table.mm-compare-table")).not.toBeNull();
+    expect(c!.querySelector(".mm-compare-radar svg")).not.toBeNull();
+    expect(Array.from(c!.querySelectorAll(".mm-radar-legend-item")).map((e) => e.textContent)).toEqual(["Dayの平均", "この試合"]);
+  });
+  it("比較表の行と列と、値・差の書式(符号つき、値なしは「−」、不明は「不明」)", () => {
+    const rows = Array.from(withCompare().querySelectorAll(".mm-compare-table tbody tr")).map((r) => Array.from(r.querySelectorAll("th, td")).map((c) => c.textContent));
+    expect(Array.from(withCompare().querySelectorAll(".mm-compare-table thead th")).map((c) => c.textContent)).toEqual(["指標", "この試合", "Dayの平均", "差"]);
+    expect(rows[0]).toEqual(["PS", "200.0", "150.0", "+50.0"]);
+    expect(rows[1]).toEqual(["K/D", "1.50", "1.50", "+0.00"]);
+    expect(rows[2]).toEqual(["ダメージ/R", "−", "−", "−"]);
+    expect(rows[3]).toEqual(["トレード/R", "不明", "0.10", "−"]);
+  });
+  it("レーダーに「Dayの平均」と「この試合」の polygon が描かれる", () => {
+    const el = withCompare();
+    expect(el.querySelector(".mm-compare svg polygon.mm-radar-all")).not.toBeNull();
+    expect(el.querySelector(".mm-compare svg polygon.mm-radar-match")?.getAttribute("data-values")).toBe("1,1,0");
+  });
+  it("compare がなければ .mm-compare を出さない(今の動作)", () => {
+    expect(render("ps: 1").querySelector(".mm-compare")).toBeNull();
+  });
+});

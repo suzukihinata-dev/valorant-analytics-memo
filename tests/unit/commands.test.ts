@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commandDefinitions, currentDayPath, startNewDay } from "../../src/shell/commands";
+import { commandDefinitions, currentDayPath, saveDaySection, saveMatch, startNewDay } from "../../src/shell/commands";
 import { defaultSettings } from "../../src/settings/settings";
 import type { NoteStore } from "../../src/core/types";
 
@@ -13,8 +13,8 @@ function store(files: Record<string, string>): NoteStore {
 }
 
 describe("commandDefinitions", () => {
-  it("5つのコマンドを順に返す", () => {
-    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "スコアの推移を開く", "現在のDayをAI用にコピー"]);
+  it("6つのコマンドを順に返す(旧: 5つ。Dayの分析を書く を足した)", () => {
+    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "Dayの分析を書く", "スコアの推移を開く", "現在のDayをAI用にコピー"]);
   });
   it("id は重複せず、英小文字とハイフンだけ", () => {
     const ids = commandDefinitions().map((c) => c.id);
@@ -50,5 +50,31 @@ describe("currentDayPath", () => {
     const files: Record<string, string> = {};
     expect(await currentDayPath(store(files), defaultSettings(), NOW)).toBe("試合メモ/Day 1.md");
     expect("試合メモ/Day 1.md" in files).toBe(true);
+  });
+});
+
+describe("新しいコマンドと保存(T-0226)", () => {
+  it("commandDefinitions が6つのコマンドを順に返す", () => {
+    expect(commandDefinitions().map((c) => c.id)).toEqual(["start-new-day", "add-match-today", "record-match", "write-day-analysis", "open-score-graph", "copy-day-for-ai"]);
+    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "Dayの分析を書く", "スコアの推移を開く", "現在のDayをAI用にコピー"]);
+  });
+  it("saveDaySection がノートの節を置き換え(なければ追加し)、空のときは何もしない", async () => {
+    const files: Record<string, string> = { "試合メモ/Day 1.md": "記入日時: x\n" };
+    const S = defaultSettings();
+    await saveDaySection(store(files), "試合メモ/Day 1.md", "briefing", { focus: ["詰める"] }, S);
+    expect(files["試合メモ/Day 1.md"]).toBe("記入日時: x\n\n## ブリーフィング\n#### このDayで意識すること\n- 詰める\n");
+    await saveDaySection(store(files), "試合メモ/Day 1.md", "briefing", { focus: ["引く"] }, S);
+    expect(files["試合メモ/Day 1.md"]).toContain("- 引く");
+    expect(files["試合メモ/Day 1.md"]).not.toContain("- 詰める");
+    await saveDaySection(store(files), "試合メモ/Day 1.md", "analysis", { good: ["x"] }, S);
+    expect(files["試合メモ/Day 1.md"].trimEnd().endsWith("## 分析\n#### 良かった点\n- x")).toBe(true);
+    const before = files["試合メモ/Day 1.md"];
+    await saveDaySection(store(files), "試合メモ/Day 1.md", "analysis", {}, S);
+    expect(files["試合メモ/Day 1.md"]).toBe(before);
+  });
+  it("saveMatch(append) が新しい構成の試合を末尾に追加する", async () => {
+    const files: Record<string, string> = { "試合メモ/Day 1.md": "記入日時: x\n" };
+    await saveMatch(store(files), "試合メモ/Day 1.md", { step: "confirm", matchNumber: 1, fields: { review: "反省" }, scoreboard: { ps: "57" } }, defaultSettings(), "append");
+    expect(files["試合メモ/Day 1.md"]).toContain("## 1戦目\n### 試合結果\n```scoreboard\nps: 57\n```\n\n### 振り返り\n反省");
   });
 });

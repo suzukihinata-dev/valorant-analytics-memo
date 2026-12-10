@@ -11,14 +11,16 @@ const clip = () => { const calls: string[] = []; return { calls, writeText: asyn
 
 describe("F6 AI 用にコピー", () => {
   it("REQ-070 AI 用にコピー", async () => {
+    const day1 = "記入日時: x\n\n## ブリーフィング\n前のブリーフ\n\n## 1戦目\n### 試合結果\n```scoreboard\nps: 1\n```\n\n### 振り返り\n前の振り返り\n\n## 分析\n前の分析\n";
+    const day2 = "記入日時: x\n\n## ブリーフィング\n今のブリーフ\n\n## 1戦目\n### 試合結果\n```scoreboard\nps: 2\n```\n\n### 振り返り\n今の振り返り\n\n## 分析\n今の分析\n";
     const c = clip();
-    await copyDayForAi(memoryStore(FILES()), "試合メモ/", 1, "依頼文", c);
+    await copyDayForAi(memoryStore({ "試合メモ/Day 1.md": day1, "試合メモ/Day 2.md": day2 }), "試合メモ/", 2, "依頼文", c);
     const t = c.calls[0];
-    const idx = ["前の分析", "今ブリーフ", "acs: 2"].map((x) => t.indexOf(x));
-    expect(idx.every((i) => i >= 0)).toBe(true);
-    expect(t.indexOf("前の分析")).toBeLessThan(t.indexOf("今ブリーフ")); // 前の試合の分析 → ブリーフィング → 対戦結果
-    expect(t.indexOf("今ブリーフ")).toBeLessThan(t.indexOf("acs: 2"));
+    const order = ["前の分析", "今のブリーフ", "ps: 2", "今の振り返り", "今の分析"].map((x) => t.indexOf(x));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((x, y) => x - y)).toEqual(order); // 前の Day の分析 → ブリーフィング → 結果 → 振り返り → この Day の分析
     expect(t).toContain("依頼文");
+    expect(t).not.toContain("前のブリーフ"); // 前の Day のブリーフィングや振り返りは入れない
   });
   it("REQ-071 依頼文の編集", async () => {
     let data: Record<string, unknown> = {};

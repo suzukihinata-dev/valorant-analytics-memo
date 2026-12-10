@@ -1,7 +1,7 @@
 // 結合テスト: AI 用コピー・設定・公開要件(基本設計 docs/design/basic/ai-settings.md)
 // すべて pending(失敗を期待する)。理由の欄のタスクIDは、印を外す実装 Issue に置き換える。
 import { describe, expect, it } from "vitest";
-import { buildAiText, defaultInstruction, extractTexts, previousMatch } from "../../src/ai/prompt";
+import { buildAiText, buildDayAiText, collectDayAiInput, defaultInstruction, extractTexts, previousMatch } from "../../src/ai/prompt";
 import { copyDayForAi, currentDay } from "../../src/ai/copy";
 import { addField, addOption, defaultAgents, defaultMaps, defaultSettings, moveOption, optionsWithCurrent, removeOption, resetOptions, loadSettings, moveField, removeField, renameField, resetTemplates, saveSettings } from "../../src/settings/settings";
 import { findForbiddenImports, missingRootFiles, validateManifest } from "../../src/publish/manifest";
@@ -72,6 +72,44 @@ describe("設定(REQ-002, 055, 071, 080, 094)", () => {
   it("resetTemplates: 各ステップの欄を初期値に戻す", () => {
     const changed = addField(defaultSettings(), "analysis", "メモ", "text");
     expect(resetTemplates(changed).templates).toEqual(defaultSettings().templates);
+  });
+});
+
+describe("Day の AI 用コピーと設定の補完(REQ-070, 017, 080)", () => {
+  const NEW1 = "記入日時: x\n\n## ブリーフィング\n前のブリーフ\n\n## 1戦目\n### 試合結果\n```scoreboard\nps: 1\n```\n\n### 振り返り\n前の振り返り\n\n## 分析\n前の分析\n";
+  const NEW2 = "記入日時: x\n\n## ブリーフィング\n今のブリーフ\n\n## 1戦目\n### 試合結果\n```scoreboard\nps: 2\n```\n\n### 振り返り\n今の振り返り\n\n## 分析\n今の分析\n";
+  it("collectDayAiInput: 前の Day の分析、ブリーフィング、各試合の対戦結果と振り返り、この Day の分析を取り出す", () => {
+    const i = collectDayAiInput(NEW1, NEW2);
+    expect(i).toEqual({ prevAnalysis: "前の分析", briefing: "今のブリーフ", matches: [{ matchNumber: 1, scoreboard: "ps: 2", reflection: "今の振り返り" }], analysis: "今の分析" });
+    expect(collectDayAiInput(null, NEW2).prevAnalysis).toBe("");
+  });
+  it("collectDayAiInput: 旧形式は試合の中の ブリーフィング・分析 を拾う", () => {
+    const old = "## 1戦目\n### ブリーフィング\n旧ブリーフ\n### 分析\n旧分析\n\n```scoreboard\nps: 5\n```\n";
+    const i = collectDayAiInput(old, old);
+    expect(i.briefing).toBe("旧ブリーフ");
+    expect(i.prevAnalysis).toBe("旧分析");
+    expect(i.matches[0]).toMatchObject({ matchNumber: 1, scoreboard: "ps: 5", reflection: "旧分析" });
+  });
+  it("buildDayAiText: 前の Day の分析 → ブリーフィング → 各試合(対戦結果・振り返り)→ この Day の分析 の順に、依頼文を付ける", () => {
+    const t = buildDayAiText(collectDayAiInput(NEW1, NEW2), "依頼");
+    const order = ["依頼", "前の分析", "今のブリーフ", "ps: 2", "今の振り返り", "今の分析"].map((x) => t.indexOf(x));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(t).not.toContain("前のブリーフ");
+  });
+  it("copyDayForAi: 新しい構成の Day を buildDayAiText の順でコピーする", async () => {
+    const files: Record<string, string> = { "試合メモ/Day 1.md": NEW1, "試合メモ/Day 2.md": NEW2 };
+    const store: NoteStore = { listNotes: async (f) => Object.keys(files).filter((p) => p.startsWith(f)), read: async (p) => files[p], create: async () => {}, process: async () => {} };
+    const got: string[] = [];
+    const text = await copyDayForAi(store, "試合メモ/", 2, "依頼", { writeText: async (t) => { got.push(t); } });
+    expect(got[0]).toBe(text);
+    expect(text.indexOf("前の分析")).toBeLessThan(text.indexOf("今のブリーフ"));
+  });
+  it("loadSettings: 保存済みのテンプレートに reflection がなければ補い、freeform を取り除く", async () => {
+    const old = { settings: { templates: [{ step: "info", heading: "試合の情報", fields: [] }, { step: "briefing", heading: "ブリーフィング", fields: [{ id: "x", label: "X", kind: "text" }] }, { step: "freeform", heading: "自由記述", fields: [] }] } };
+    const s = await loadSettings({ load: async () => old, save: async () => {} });
+    expect(s.templates.map((t) => t.step)).toEqual(["info", "briefing", "reflection", "analysis"]);
+    expect(s.templates.find((t) => t.step === "briefing")?.fields[0].id).toBe("x"); // 保存済みの内容は保つ
   });
 });
 

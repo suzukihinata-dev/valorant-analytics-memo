@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v0.5.0 より 30 コミット先行（マージした PR 5 件。前回のリリース v0.5.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v0.6.0 より 45 コミット先行（マージした PR 8 件。前回のリリース v0.6.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -55,6 +55,19 @@
 - [x] T-0215 [DD] 棒グラフとレーダーチャートのモデル・描画・状態・UI (#215)
 - [x] T-0217 [IMP] 棒グラフとレーダーチャートの実装 (#217)
 
+## v0.7.0 ノートの構成の変更
+
+進捗：8 / 8 件完了
+
+- [x] T-0223 [REQ] ノートの構成の変更(Day のブリーフィング・試合ごとの記録・Day の分析) (#223) @suzukihinata-dev
+- [x] T-0224 [BD] ノートの構成の変更(Day の節・新ウィザード・AI コピー・図示) (#224)
+- [x] T-0226 [DD] Day の節・試合ブロック・新ウィザード・テンプレート・コマンド (#226)
+- [x] T-0227 [DD] Day の AI 用コピー(新構成と旧形式) (#227)
+- [x] T-0228 [DD] 試合の比較モデルと Day の画面・カードの図示 (#228)
+- [x] T-0230 [IMP] Day の節・新ウィザード・テンプレート・コマンドの実装 (#230)
+- [x] T-0232 [IMP] Day の AI 用コピーの実装 (#232)
+- [x] T-0234 [IMP] 試合の比較モデルと Day の画面・カードの図示の実装 (#234)
+
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
@@ -63,4 +76,4 @@ Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-p
 
 どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
 
-- [ ] T-0220 [IMP] バージョンを 0.6.0 に上げる (#220)
+- [ ] T-0239 [IMP] バージョンを 0.7.0 に上げる (#239)

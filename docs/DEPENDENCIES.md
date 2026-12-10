@@ -122,6 +122,35 @@ flowchart LR
   i215 --> i217
 ```
 
+## v0.7.0 ノートの構成の変更
+
+進捗：8 / 8 件完了
+
+```mermaid
+flowchart LR
+  classDef done fill:#dafbe1,stroke:#1a7f37,color:#0f3d1c
+  classDef doing fill:#fff8c5,stroke:#9a6700,color:#3d2e00
+  classDef wait fill:#f6f8fa,stroke:#8c959f,stroke-dasharray:4 3,color:#57606a
+  classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
+  classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
+  classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
+  i223["✓ T-0223 · REQ<br/>ノートの構成の変更(Day のブリーフィング・試合ごと…"]:::done
+  i224["✓ T-0224 · BD<br/>ノートの構成の変更(Day の節・新ウィザード・AI …"]:::done
+  i226["✓ T-0226 · DD<br/>Day の節・試合ブロック・新ウィザード・テンプレート…"]:::done
+  i227["✓ T-0227 · DD<br/>Day の AI 用コピー(新構成と旧形式)"]:::done
+  i228["✓ T-0228 · DD<br/>試合の比較モデルと Day の画面・カードの図示"]:::done
+  i230["✓ T-0230 · IMP<br/>Day の節・新ウィザード・テンプレート・コマンドの実装"]:::done
+  i232["✓ T-0232 · IMP<br/>Day の AI 用コピーの実装"]:::done
+  i234["✓ T-0234 · IMP<br/>試合の比較モデルと Day の画面・カードの図示の実装"]:::done
+  i223 --> i224
+  i224 --> i226
+  i224 --> i227
+  i224 --> i228
+  i226 --> i230
+  i227 --> i232
+  i228 --> i234
+```
+
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
@@ -138,5 +167,5 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i220["T-0220 · IMP<br/>バージョンを 0.6.0 に上げる"]:::ready
+  i239["T-0239 · IMP<br/>バージョンを 0.7.0 に上げる"]:::ready
 ```

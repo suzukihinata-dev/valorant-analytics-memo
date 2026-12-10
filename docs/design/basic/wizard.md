@@ -27,12 +27,13 @@ Issue #7 (T-0007) / 親の要件: #3 `docs/requirements/match-memo-plugin.md` / 
 
 | 関数 | 責務 | 要件 |
 |---|---|---|
-| `defaultTemplates()` | 各ステップの仮のテンプレート(設定で編集できる元の値) | REQ-014 |
+| `defaultTemplates()` | 各ステップの仮のテンプレート(info、briefing(Day)、reflection(試合)、analysis(Day)。設定で編集できる元の値) | REQ-014 |
 | `createInitialState(previous, n)` | 前回のエージェント・マップを初期値に、何戦目かを入れる | REQ-010, 030 |
 | `goNext(state)` | 次の画面へ。対戦結果では検査を通らなければ進まずエラーを返す | REQ-010, 034 |
 | `goBack(state)` | 前の画面へ。入力は保つ | REQ-010 |
-| `suggestionsFromPrevious(previous)` | 前の試合の「次の試合で試すこと」 | REQ-012 |
-| `buildMatchMarkdown(state, templates)` | 保存する Markdown(見出し構成は Artifact 版と同じ) | REQ-020〜022 |
+| `buildDayReferences(kind, prevDayText, thisDayText)` | Day の画面の隣に出す参考の欄(briefing: 前の Day の分析と各試合の振り返り、analysis: この Day の各試合の振り返り。空は含めない) | REQ-012, 015, 016 |
+| `buildDayMarkdown(step, fields, templates)` | Day のブリーフィング・分析の節の本文(`#### 見出し` と箇条書き) | REQ-015, 016 |
+| `buildMatchMarkdown(state, templates)` | 保存する試合の Markdown(`## N戦目` / `### 試合結果` / `### 振り返り`。`renderMatchBlock` を使う)。試合ごとの画面は 情報 → 結果 → 振り返り → 確認 | REQ-010, 020〜022 |
 | `validateScoreboardInput(input)` | 値が `"?"`(`UNKNOWN_MARK`、不明)の欄は必須でも範囲でも検査しない。必須欠け・範囲外・数字でない値を欄ごとのエラーに。必須は result・score・agent・**ps**・k/d/a、**acs は任意**(0〜999)、**trade は任意**(0〜99) | REQ-030, 034 |
 | `toScoreboardValues(input)` | 文字列を数値にする(全角・「,」区切りを正規化)。`"?"` の欄は値にせず `unknown` に入れる(`score_ally`・`score_enemy`・`k`・`d`・`a` も個別に) | REQ-036, 039 |
 | `scoreboardToInput(values)` | 読み込んだ値を入力欄の文字列に直す(カードの「編集」で開くとき)。不明のキーは `"?"` | REQ-039, 046 |

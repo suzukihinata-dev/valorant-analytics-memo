@@ -1,7 +1,7 @@
 /** DOM の描画(REQ-010, 031, 034, 044, 045, 053〜058, 080)。純粋な層のモデルを HTMLElement に描く。 */
-import { resultClass, type CardModel } from "../view/card";
+import { resultClass, type CardModel, type MatchCompare } from "../view/card";
 import type { FieldError, StepTemplate, WizardState } from "../wizard/types";
-import { buildMatchMarkdown } from "../wizard/flow";
+import { buildMatchMarkdown, type DayReference } from "../wizard/flow";
 import { isRequiredNumField } from "../wizard/validation";
 import { UNKNOWN_MARK } from "../wizard/types";
 import { allMetrics, applyFilter, sortPoints, type SortKey } from "../graph/aggregate";
@@ -26,7 +26,7 @@ function node(tag: string, cls: string, text?: string): HTMLElement {
   return e;
 }
 
-export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void): void {
+export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void, compare?: MatchCompare): void {
   el.replaceChildren();
   const root = node("div", `mm-card ${resultClass(card.header.result)}`);
   const h = card.header;
@@ -72,6 +72,35 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void)
   edit.addEventListener("click", () => onEdit());
   root.append(edit);
   el.append(root);
+  if (compare) el.append(renderCompare(compare));
+}
+
+/** この試合と Day の平均の比較(比較表とレーダー。REQ-048)。 */
+function renderCompare(compare: MatchCompare): HTMLElement {
+  const box = node("div", "mm-compare");
+  box.append(node("div", "mm-chart-title", "この試合と Day の平均"));
+  const table = node("table", "mm-compare-table");
+  const head = document.createElement("thead");
+  const hr = document.createElement("tr");
+  for (const h of ["指標", "この試合", "Dayの平均", "差"]) hr.append(node("th", "", h));
+  head.append(hr);
+  const body = document.createElement("tbody");
+  const num = (v: number | null, fallback: string) => (v === null ? fallback : formatTick(v));
+  for (const r of compare.rows) {
+    const tr = document.createElement("tr");
+    const diff = r.diff === null ? "−" : `${r.diff >= 0 ? "+" : "-"}${formatTick(Math.abs(r.diff))}`;
+    tr.append(node("th", "", r.label), node("td", "", num(r.value, r.unknown ? "不明" : "−")), node("td", "", num(r.dayAvg, "−")), node("td", "", diff));
+    body.append(tr);
+  }
+  table.append(head, body);
+  box.append(table);
+  const radar = node("div", "mm-compare-radar");
+  radar.innerHTML = renderRadarSvg(compare.radar);
+  const legend = node("div", "mm-radar-legend");
+  for (const s of compare.radar.series) legend.append(node("span", `mm-radar-legend-item mm-radar-${s.key}`, s.label));
+  radar.append(legend);
+  box.append(radar);
+  return box;
 }
 const NUM_FIELDS: [string, string][] = [
   ["score_ally", "味方スコア"], ["score_enemy", "敵スコア"], ["ps", "PS"], ["k", "キル"], ["d", "デス"], ["a", "アシスト"],
@@ -79,6 +108,51 @@ const NUM_FIELDS: [string, string][] = [
   ["dmg_r", "ダメージ/R"], ["kill_r", "調整済みキル/R"], ["death_r", "調整済みデス/R"], ["trade_r", "トレード/R"], ["assist_r", "アシスト/R"],
   ["ability_r", "補助系使用量/R"], ["plant_r", "スパイク設置/R"], ["defuse_r", "スパイク解除/R"],
 ];
+
+/** textarea を内容の高さに合わせて伸ばす(scrollHeight が取れない環境では何もしない)。 */
+function autoGrow(ta: HTMLTextAreaElement): void {
+  if (ta.scrollHeight > 0) {
+    ta.style.height = "auto";
+    ta.style.height = `${ta.scrollHeight}px`;
+  }
+}
+
+/** テンプレートの欄を複数行のテキスト欄で並べる(text は文字列、list は1行1項目で空行を捨て行頭の「- 」「* 」を取る)。ウィザードと Day の画面で共通。 */
+function renderFieldBoxes(container: HTMLElement, tpl: StepTemplate | undefined, fields: WizardState["fields"], onFields: (next: WizardState["fields"]) => void): void {
+  let cur = fields;
+  const set = (id: string, value: string | string[]) => {
+    cur = { ...cur, [id]: value };
+    onFields(cur);
+  };
+  for (const f of tpl?.fields ?? []) {
+    const box = node("div", "mm-field");
+    box.dataset.field = f.id;
+    box.append(node("div", "mm-label", f.label));
+    const ta = document.createElement("textarea");
+    ta.className = "mm-editor";
+    ta.rows = 5;
+    if (f.kind === "text") {
+      ta.dataset.field = f.id;
+      ta.value = typeof cur[f.id] === "string" ? (cur[f.id] as string) : "";
+      ta.addEventListener("input", () => {
+        autoGrow(ta);
+        set(f.id, ta.value);
+      });
+      box.replaceChildren(box.firstChild as Node, ta);
+      box.removeAttribute("data-field");
+    } else {
+      const items = Array.isArray(cur[f.id]) ? (cur[f.id] as string[]) : [];
+      ta.value = items.join("\n");
+      ta.addEventListener("input", () => {
+        autoGrow(ta);
+        set(f.id, ta.value.split("\n").map((l) => l.trim().replace(/^[-*]\s+/, "").trim()).filter((l) => l !== ""));
+      });
+      box.append(ta);
+    }
+    autoGrow(ta);
+    container.append(box);
+  }
+}
 
 /** ウィザードの現在の画面を描く(errors があれば該当欄を赤枠にして理由を欄の下に出す)。 */
 /** ウィザードの選択式の欄(エージェント・マップ)の選択肢(T-0165)。 */
@@ -133,12 +207,6 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     wrap.append(sel);
     if (err) wrap.append(node("div", "mm-error", err.message));
     return wrap;
-  };
-  const autoGrow = (ta: HTMLTextAreaElement) => {
-    if (ta.scrollHeight > 0) {
-      ta.style.height = "auto";
-      ta.style.height = `${ta.scrollHeight}px`;
-    }
   };
   const numRow = (key: string, label: string): HTMLElement => {
     const row = node("tr", "");
@@ -217,37 +285,7 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     save.addEventListener("click", () => handlers.onSave());
     root.append(save);
   } else {
-    const tpl = templates.find((t) => t.step === state.step);
-    for (const f of tpl?.fields ?? []) {
-      const box = node("div", "mm-field");
-      box.dataset.field = f.id;
-      box.append(node("div", "mm-label", f.label));
-      const ta = document.createElement("textarea");
-      ta.className = "mm-editor";
-      ta.rows = 5;
-      if (f.kind === "text") {
-        ta.dataset.field = f.id;
-        ta.value = typeof cur.fields[f.id] === "string" ? (cur.fields[f.id] as string) : "";
-        ta.addEventListener("input", () => {
-          autoGrow(ta);
-          update({ ...cur, fields: { ...cur.fields, [f.id]: ta.value } });
-        });
-        box.replaceChildren(box.firstChild as Node, ta);
-        box.removeAttribute("data-field");
-      } else {
-        // 箇条書き: 1行が1項目(空行は捨て、行頭の「- 」「* 」は取る)
-        const items = Array.isArray(cur.fields[f.id]) ? (cur.fields[f.id] as string[]) : [];
-        ta.value = items.join("\n");
-        ta.addEventListener("input", () => {
-          autoGrow(ta);
-          const lines = ta.value.split("\n").map((l) => l.trim().replace(/^[-*]\s+/, "").trim()).filter((l) => l !== "");
-          update({ ...cur, fields: { ...cur.fields, [f.id]: lines } });
-        });
-        box.append(ta);
-      }
-      autoGrow(ta);
-      root.append(box);
-    }
+    renderFieldBoxes(root, templates.find((t) => t.step === state.step), cur.fields, (fields) => update({ ...cur, fields }));
   }
   const nav = node("div", "mm-nav");
   if (state.step !== "info") {
@@ -590,5 +628,28 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
   const reset = node("button", "mm-reset", "入力欄を初期値に戻す");
   reset.addEventListener("click", () => apply(resetTemplates(cur), true));
   root.append(reset);
+  el.append(root);
+}
+
+export interface DayFormHandlers { onChange(fields: WizardState["fields"]): void; onSave(): void }
+/** Day のブリーフィング・分析の入力画面(隣に参考の欄)。 */
+export function renderDayForm(el: HTMLElement, kind: "briefing" | "analysis", templates: StepTemplate[], fields: WizardState["fields"], references: DayReference[], handlers: DayFormHandlers): void {
+  el.replaceChildren();
+  const root = node("div", "mm-day-form mm-wizard");
+  const ref = node("div", "mm-day-reference");
+  if (references.length === 0) ref.append(node("p", "mm-day-ref-empty", "参考にできる記録はまだありません"));
+  for (const r of references) {
+    const item = node("div", "mm-day-ref-item");
+    item.append(node("div", "mm-label", r.title), node("div", "mm-day-ref-text", r.text));
+    ref.append(item);
+  }
+  const body = node("div", "mm-day-fields");
+  const tpl = templates.find((t) => t.step === kind);
+  body.append(node("h3", "mm-day-title", tpl?.heading ?? (kind === "briefing" ? "ブリーフィング" : "分析")));
+  renderFieldBoxes(body, tpl, fields, (next) => handlers.onChange(next));
+  const save = node("button", "mm-save", "保存");
+  save.addEventListener("click", () => handlers.onSave());
+  body.append(save);
+  root.append(ref, body);
   el.append(root);
 }

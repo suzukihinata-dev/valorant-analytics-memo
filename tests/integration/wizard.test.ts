@@ -1,7 +1,8 @@
 // 結合テスト: ウィザード入力(基本設計 docs/design/basic/wizard.md)
 // すべて pending(失敗を期待する)。理由の欄のタスクIDは、印を外す実装 Issue に置き換える。
 import { describe, expect, it } from "vitest";
-import { buildMatchMarkdown, createInitialState, defaultTemplates, goBack, goNext, suggestionsFromPrevious } from "../../src/wizard/flow";
+import { buildDayMarkdown, buildDayReferences, buildMatchMarkdown, createInitialState, defaultTemplates, goBack, goNext } from "../../src/wizard/flow";
+import { STEP_ORDER } from "../../src/wizard/types";
 import { checkConsistency, scoreboardToInput, toScoreboardValues, validateScoreboardInput } from "../../src/wizard/validation";
 import { applyPaste, parsePaste } from "../../src/wizard/paste";
 import { createDraftManager } from "../../src/wizard/draft";
@@ -32,12 +33,10 @@ describe("画面遷移と初期値(REQ-010, 012, 014)", () => {
     expect(r.errors.length).toBeGreaterThan(0);
   });
   it("goBack: 前の画面へ戻り、入力内容を保つ", () => {
-    const s = { ...createInitialState([], 1), step: "analysis" as const };
+    const s = { ...createInitialState([], 1), step: "reflection" as const };
     expect(goBack(s).step).toBe("result");
   });
-  it("suggestionsFromPrevious: 前の試合の「次の試合で試すこと」を返す", () => {
-    expect(suggestionsFromPrevious(PREV)).toEqual(["早めに詰める"]);
-  });
+
   it("buildMatchMarkdown: 見出し構成つきの Markdown を作る", () => {
     const md = buildMatchMarkdown(createInitialState([], 1), defaultTemplates());
     expect(md).toContain("## 1戦目");
@@ -103,6 +102,45 @@ describe("不明 `?`(REQ-034, 039)", () => {
     const i = scoreboardToInput({ custom: { x: 2 }, result: "DEFEAT", score_ally: 8, score_enemy: 13, agent: "セージ", k: 9, d: 19, a: 4, unknown: ["ps"] });
     expect(i).toMatchObject({ result: "DEFEAT", score_ally: "8", score_enemy: "13", agent: "セージ", k: "9", d: "19", a: "4", ps: "?" });
     expect(i.custom).toEqual({ x: "2" });
+  });
+});
+
+describe("試合ごとの画面と Day の節(REQ-010, 012, 014, 015, 016, 022)", () => {
+  it("STEP_ORDER と goNext: 情報 → 結果 → 振り返り → 確認", () => {
+    expect([...STEP_ORDER]).toEqual(["info", "result", "reflection", "confirm"]);
+    const at = (step: string) => ({ ...createInitialState([], 1), step, scoreboard: FULL }) as unknown as Parameters<typeof goNext>[0];
+    expect(goNext(at("result")).state.step).toBe("reflection");
+    expect(goNext(at("reflection")).state.step).toBe("confirm");
+    expect(goBack(at("confirm")).step).toBe("reflection");
+  });
+  it("defaultTemplates: info・briefing・reflection・analysis で、freeform はない", () => {
+    const T = defaultTemplates();
+    expect(T.map((t) => t.step)).toEqual(["info", "briefing", "reflection", "analysis"]);
+    expect(T.find((t) => t.step === "reflection")?.fields).toEqual([{ id: "review", label: "振り返り", kind: "text" }]);
+    expect(T.find((t) => t.step === "analysis")?.fields.map((f) => f.label)).toEqual(["良かった点", "課題", "次のDayで試すこと"]);
+    expect(T.find((t) => t.step === "briefing")?.fields.map((f) => f.label)).toEqual(["前回までの反省", "このDayで意識すること"]);
+  });
+  it("buildMatchMarkdown: 新しい構成(試合結果・振り返り)で出力する", () => {
+    const md = buildMatchMarkdown({ ...createInitialState([], 2), fields: { review: "反省" }, scoreboard: FULL }, defaultTemplates());
+    expect(md.split("\n").filter((l) => /^#{2,3} /.test(l))).toEqual(["## 2戦目", "### 試合結果", "### 振り返り"]);
+    expect(md).toContain("反省");
+    expect(md).toContain("ps: 57");
+  });
+  it("buildDayMarkdown: Day のブリーフィング・分析の節の本文を `#### 見出し` と箇条書きで作る", () => {
+    const T = defaultTemplates();
+    expect(buildDayMarkdown("briefing", { reflection: ["a", "", "b"], focus: ["c"] }, T)).toBe("#### 前回までの反省\n- a\n- b\n\n#### このDayで意識すること\n- c");
+    expect(buildDayMarkdown("analysis", { good: ["x"] }, T)).toBe("#### 良かった点\n- x");
+    expect(buildDayMarkdown("analysis", {}, T)).toBe("");
+  });
+  it("buildDayReferences: ブリーフィングは前の Day の分析と各試合の振り返り、分析はこの Day の各試合の振り返り(空は含めない)", () => {
+    const prev = "## 1戦目\n### 試合結果\n```scoreboard\nps: 1\n```\n\n### 振り返り\n前の振り返り\n\n## 分析\n前の分析\n";
+    const refs = buildDayReferences("briefing", prev, null);
+    expect(refs.map((r) => r.title)).toEqual(["前のDayの分析", "前のDayの各試合の振り返り"]);
+    expect(refs[0].text).toBe("前の分析");
+    expect(refs[1].text).toContain("1戦目");
+    expect(refs[1].text).toContain("前の振り返り");
+    expect(buildDayReferences("briefing", null, null)).toEqual([]);
+    expect(buildDayReferences("analysis", null, prev).map((r) => r.title)).toEqual(["このDayの各試合の振り返り"]);
   });
 });
 

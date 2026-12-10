@@ -58,3 +58,18 @@ describe("createDraftManager", () => {
     expect((await m.load())?.savedAt).toBe("2026-01-01T00:00:00Z");
   });
 });
+
+describe("旧版の下書き(T-0226)", () => {
+  it("旧版の画面(freeform・briefing・analysis)の下書きは読まなかったことにする", async () => {
+    for (const step of ["freeform", "briefing", "analysis"]) {
+      const m = createDraftManager(memory({ draft: { ...draft(), state: { ...draft().state, step } } }).store);
+      expect(await m.load()).toBeNull();
+    }
+  });
+  it("新しい画面(reflection)の下書きは読める", async () => {
+    const d = draft({ state: { step: "reflection", matchNumber: 3, fields: { review: "x" }, scoreboard: {} } });
+    const m = createDraftManager(memory().store);
+    await m.save(d);
+    expect(await m.load()).toEqual(d);
+  });
+});

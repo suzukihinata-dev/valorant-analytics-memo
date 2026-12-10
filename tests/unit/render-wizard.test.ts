@@ -28,10 +28,10 @@ describe("renderWizardStep", () => {
   });
   it("briefing・analysis・freeform はテンプレートの欄を出す(list も複数行の textarea で、追加ボタンはない)", () => {
     const b = mount(base("briefing", { fields: { focus: ["詰める"] } })).el;
-    expect(b.textContent).toContain("この試合で意識すること");
+    expect(b.textContent).toContain("このDayで意識すること");
     expect(q<HTMLTextAreaElement>(b, '[data-field="focus"] textarea').value).toBe("詰める");
     expect(b.querySelectorAll("textarea.mm-editor").length).toBe(2);
-    expect(q(mount(base("freeform")).el, 'textarea[data-field="free"]')).not.toBeNull();
+    expect(q(mount(base("reflection")).el, 'textarea[data-field="review"]')).not.toBeNull();
   });
   it("result の画面は数値欄を table.mm-num-table の行で出し、各入力欄に data-field を付ける", () => {
     const { el } = mount(base("result"));
@@ -74,7 +74,7 @@ describe("renderWizardStep", () => {
     expect(b.querySelector("button.mm-add")).toBeNull();
     expect(b.querySelector(".mm-list")).toBeNull();
     expect(Number(q<HTMLTextAreaElement>(b, '[data-field="focus"] textarea').rows)).toBeGreaterThanOrEqual(5);
-    expect(Number(q<HTMLTextAreaElement>(mount(base("freeform")).el, '[data-field="free"] textarea, textarea[data-field="free"]').rows)).toBeGreaterThanOrEqual(5);
+    expect(Number(q<HTMLTextAreaElement>(mount(base("reflection")).el, '[data-field="review"] textarea, textarea[data-field="review"]').rows)).toBeGreaterThanOrEqual(5);
   });
   it("list の textarea の値は項目を改行でつないだもので、入力すると空行を捨て行頭の「- 」を取った配列が onChange に渡る", () => {
     const m = mount(base("briefing", { fields: { focus: ["詰める", "引く"] } }));
@@ -85,11 +85,11 @@ describe("renderWizardStep", () => {
     expect(m.changes.at(-1)?.fields.focus).toEqual(["詰める", "引く"]);
   });
   it("text の textarea の入力は文字列のまま onChange に渡る", () => {
-    const m = mount(base("freeform"));
-    const ta = q<HTMLTextAreaElement>(m.el, '[data-field="free"] textarea, textarea[data-field="free"]');
-    ta.value = "自由\n記述";
+    const m = mount(base("reflection"));
+    const ta = q<HTMLTextAreaElement>(m.el, '[data-field="review"] textarea, textarea[data-field="review"]');
+    ta.value = "振り返り\n本文";
     ta.dispatchEvent(new Event("input"));
-    expect(m.changes.at(-1)?.fields.free).toBe("自由\n記述");
+    expect(m.changes.at(-1)?.fields.review).toBe("振り返り\n本文");
   });
   it("エージェントの select は先頭が空の選択肢で、一覧と一覧にない保存済みの値が選択肢になり、保存済みの値が選ばれる", () => {
     const el = document.createElement("div");

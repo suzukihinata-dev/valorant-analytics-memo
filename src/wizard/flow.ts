@@ -1,12 +1,13 @@
 /** ウィザードの画面遷移と初期値(REQ-010, 012, 014, 030)。 */
-import { renderMatchSection } from "../core/note";
+import { extractTexts } from "../ai/prompt";
+import { getDaySection, getMatchReflections, renderMatchBlock, splitMatches } from "../core/note";
 import { parseScoreboard, serializeScoreboard } from "../core/scoreboard";
 import type { MatchSection } from "../core/types";
 import { toScoreboardValues, validateScoreboardInput } from "./validation";
 import { STEP_ORDER } from "./types";
 import type { FieldError, StepTemplate, WizardState } from "./types";
 
-/** 仮のテンプレート(F2 の各ステップの欄)。 */
+/** 仮のテンプレート(F2 の各ステップの欄)。briefing・analysis は Day の画面、reflection は試合ごとの画面で使う。 */
 export function defaultTemplates(): StepTemplate[] {
   return [
     { step: "info", heading: "試合の情報", fields: [] },
@@ -14,18 +15,18 @@ export function defaultTemplates(): StepTemplate[] {
       step: "briefing", heading: "ブリーフィング",
       fields: [
         { id: "reflection", label: "前回までの反省", kind: "list" },
-        { id: "focus", label: "この試合で意識すること", kind: "list" },
+        { id: "focus", label: "このDayで意識すること", kind: "list" },
       ],
     },
+    { step: "reflection", heading: "振り返り", fields: [{ id: "review", label: "振り返り", kind: "text" }] },
     {
       step: "analysis", heading: "分析",
       fields: [
         { id: "good", label: "良かった点", kind: "list" },
         { id: "issues", label: "課題", kind: "list" },
-        { id: "next", label: "次の試合で試すこと", kind: "list" },
+        { id: "next", label: "次のDayで試すこと", kind: "list" },
       ],
     },
-    { step: "freeform", heading: "自由記述", fields: [{ id: "free", label: "自由記述", kind: "text" }] },
   ];
 }
 
@@ -58,39 +59,50 @@ export function goBack(state: WizardState): WizardState {
   return i <= 0 ? state : { ...state, step: STEP_ORDER[i - 1] };
 }
 
-/** 「この試合で意識すること」の欄に参考として出す、前の試合の「次の試合で試すこと」。 */
-export function suggestionsFromPrevious(previous: MatchSection[]): string[] {
-  const last = previous[previous.length - 1];
-  if (!last) return [];
-  const lines = last.text.split(/\r?\n/);
-  const start = lines.findIndex((l) => l.trim() === "#### 次の試合で試すこと");
-  if (start < 0) return [];
-  const out: string[] = [];
-  for (let i = start + 1; i < lines.length; i++) {
-    const l = lines[i];
-    if (/^#|^```/.test(l)) break;
-    const m = /^-\s+(.*\S)\s*$/.exec(l);
-    if (m) out.push(m[1]);
+/** テンプレートの欄を `#### 見出し` と箇条書き(list)・本文(text)にして空行でつなぐ。単独の text の欄は本文そのまま。空なら空文字。 */
+function fieldsMarkdown(template: StepTemplate | undefined, fields: WizardState["fields"]): string {
+  const parts: string[] = [];
+  for (const f of template?.fields ?? []) {
+    const v = fields[f.id];
+    if (Array.isArray(v)) {
+      const items = v.map((x) => x.trim().replace(/^[-*]\s+/, "").trim()).filter((x) => x !== ""); // 行頭の「- 」は取る(REQ-021)
+      if (items.length > 0) parts.push(`#### ${f.label}\n` + items.map((x) => `- ${x}`).join("\n"));
+    } else if (typeof v === "string" && v.trim() !== "") {
+      parts.push(template!.fields.length === 1 && f.kind === "text" ? v.trim() : `#### ${f.label}\n${v.trim()}`);
+    }
   }
-  return out;
+  return parts.join("\n\n");
 }
 
-/** 確認画面のプレビューと、保存する試合セクションの Markdown(Artifact 版と同じ見出し構成)。 */
+/** 確認画面のプレビューと、保存する試合の Markdown(`## N戦目` / `### 試合結果` / `### 振り返り`)。 */
 export function buildMatchMarkdown(state: WizardState, templates: StepTemplate[]): string {
-  const sections: { heading: string; markdown: string }[] = [];
-  for (const t of templates) {
-    const parts: string[] = [];
-    for (const f of t.fields) {
-      const v = state.fields[f.id];
-      if (Array.isArray(v)) {
-        const items = v.map((x) => x.trim().replace(/^[-*]\s+/, "").trim()).filter((x) => x !== ""); // 行頭の「- 」は取る(REQ-021)
-        if (items.length > 0) parts.push(`#### ${f.label}\n` + items.map((x) => `- ${x}`).join("\n"));
-      } else if (typeof v === "string" && v.trim() !== "") {
-        parts.push(t.fields.length === 1 && f.kind === "text" ? v.trim() : `#### ${f.label}\n${v.trim()}`);
-      }
-    }
-    if (parts.length > 0) sections.push({ heading: t.heading, markdown: parts.join("\n\n") });
+  const reflection = fieldsMarkdown(templates.find((t) => t.step === "reflection"), state.fields);
+  return renderMatchBlock(state.matchNumber, serializeScoreboard(toScoreboardValues(state.scoreboard)), reflection);
+}
+
+/** Day の画面の参考の欄(隣に出す前の Day の分析・各試合の振り返りなど)。 */
+export interface DayReference { title: string; text: string }
+/** Day のブリーフィング・分析の節の本文(`#### 見出し` と箇条書き)。 */
+export function buildDayMarkdown(step: "briefing" | "analysis", fields: WizardState["fields"], templates: StepTemplate[]): string {
+  return fieldsMarkdown(templates.find((t) => t.step === step), fields);
+}
+const reflectionsText = (dayText: string): string => getMatchReflections(dayText).map((r) => `${r.matchNumber}戦目\n${r.text}`).join("\n\n");
+/** 参考の欄を作る。briefing: 前の Day の分析と各試合の振り返り、analysis: この Day の各試合の振り返り(空のものは含めない)。 */
+export function buildDayReferences(kind: "briefing" | "analysis", prevDayText: string | null, thisDayText: string | null): DayReference[] {
+  const refs: DayReference[] = [];
+  if (kind === "briefing" && prevDayText !== null) {
+    const legacy = () => {
+      const matches = splitMatches(prevDayText);
+      return matches.length === 0 ? "" : extractTexts(matches[matches.length - 1].text).analysis;
+    };
+    const analysis = getDaySection(prevDayText, "分析") || legacy();
+    if (analysis !== "") refs.push({ title: "前のDayの分析", text: analysis });
+    const reflections = reflectionsText(prevDayText);
+    if (reflections !== "") refs.push({ title: "前のDayの各試合の振り返り", text: reflections });
   }
-  const body = serializeScoreboard(toScoreboardValues(state.scoreboard));
-  return renderMatchSection(state.matchNumber, sections, body);
+  if (kind === "analysis" && thisDayText !== null) {
+    const reflections = reflectionsText(thisDayText);
+    if (reflections !== "") refs.push({ title: "このDayの各試合の振り返り", text: reflections });
+  }
+  return refs;
 }

@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { createVaultNoteStore, type VaultLike } from "../../src/shell/vault-store";
 import { commandDefinitions, currentDayPath, saveMatch, startNewDay } from "../../src/shell/commands";
-import { renderCard, renderGraphView, renderSettings, renderWizardStep } from "../../src/shell/dom";
+import { renderCard, renderDayForm, renderGraphView, renderSettings, renderWizardStep } from "../../src/shell/dom";
 import { defaultSettings } from "../../src/settings/settings";
 import { defaultTemplates } from "../../src/wizard/flow";
 import { buildCardModel } from "../../src/view/card";
@@ -49,8 +49,8 @@ describe("Vault の NoteStore(REQ-050, 093)", () => {
 });
 
 describe("コマンド(REQ-001〜004, 010, 013, 072)", () => {
-  it("commandDefinitions: 5つのコマンドを返す", () => {
-    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "スコアの推移を開く", "現在のDayをAI用にコピー"]);
+  it("commandDefinitions: 6つのコマンドを返す(Dayの分析を書く を含む)", () => {
+    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "Dayの分析を書く", "スコアの推移を開く", "現在のDayをAI用にコピー"]);
   });
   it("startNewDay: 最大番号 + 1 のノートを作る", async () => {
     const files: Record<string, string> = { "試合メモ/Day 1.md": "", "試合メモ/Day 3.md": "" };
@@ -174,6 +174,41 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     expect(states.at(-1)?.radar?.metrics).not.toContain("trade_r");
     expect(states.at(-1)?.radar?.metrics.length).toBe(5);
     expect(el.querySelectorAll("select.mm-radar-match option").length).toBe(3); // なし + 2試合
+  });
+  it("commandDefinitions: 6つのコマンド(Dayの分析を書く を含む)", () => {
+    expect(commandDefinitions().map((c) => c.id)).toEqual(["start-new-day", "add-match-today", "record-match", "write-day-analysis", "open-score-graph", "copy-day-for-ai"]);
+    expect(commandDefinitions().find((c) => c.id === "write-day-analysis")?.name).toBe("Dayの分析を書く");
+  });
+  it("renderDayForm: 参考の欄と入力欄を並べ、入力で onChange、「保存」で onSave を呼ぶ", () => {
+    const el = document.createElement("div");
+    const changes: unknown[] = [];
+    let saved = 0;
+    renderDayForm(el, "briefing", defaultTemplates(), { reflection: ["a"] }, [{ title: "前のDayの分析", text: "前の分析" }], { onChange: (f) => changes.push(f), onSave: () => saved++ });
+    expect(el.querySelector(".mm-day-reference")?.textContent).toContain("前の分析");
+    expect(el.querySelector(".mm-day-reference")?.textContent).toContain("前のDayの分析");
+    const ta = el.querySelector('[data-field="reflection"] textarea') as HTMLTextAreaElement;
+    expect(ta.value).toBe("a");
+    ta.value = "a\nb";
+    ta.dispatchEvent(new Event("input"));
+    expect(changes.at(-1)).toEqual({ reflection: ["a", "b"] });
+    (el.querySelector("button.mm-save") as HTMLButtonElement).click();
+    expect(saved).toBe(1);
+    expect(el.querySelectorAll("textarea.mm-editor")).toHaveLength(2); // 前回までの反省・このDayで意識すること
+  });
+  it("renderCard: compare があれば、カードの下に比較表とレーダー(この試合と Day の平均)を出す", () => {
+    const el = document.createElement("div");
+    const radar = { size: 320, axes: [{ id: "ps", label: "PS", max: 200 }], series: [{ key: "all" as const, label: "全体の平均", values: [0.75] }, { key: "match" as const, label: "選んだ試合(D1-2)", values: [1] }] };
+    renderCard(el, buildCardModel(parseScoreboard("ps: 200")), () => {}, { rows: [{ id: "ps", label: "PS", value: 200, dayAvg: 150, diff: 50, unknown: false }, { id: "kd", label: "K/D", value: null, dayAvg: null, diff: null, unknown: false }, { id: "trade_r", label: "トレード/R", value: null, dayAvg: null, diff: null, unknown: true }], radar });
+    const t = el.querySelector(".mm-compare table")?.textContent ?? "";
+    expect(t).toContain("150");
+    expect(t).toContain("+50");
+    expect(t).toContain("不明");
+    expect(t).toContain("−");
+    expect(el.querySelector(".mm-compare svg polygon.mm-radar-match")).not.toBeNull();
+    // compare を渡さなければ今までどおり(比較は出ない)
+    const plain = document.createElement("div");
+    renderCard(plain, buildCardModel(parseScoreboard("ps: 200")), () => {});
+    expect(plain.querySelector(".mm-compare")).toBeNull();
   });
   it("renderGraphView: 試合が0件のときは案内と「試合を記録」ボタンを出す", () => {
     const el = document.createElement("div");
