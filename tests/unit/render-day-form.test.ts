@@ -30,19 +30,19 @@ describe("renderDayForm(T-0228)", () => {
     expect(el.querySelectorAll(".mm-day-ref-item")).toHaveLength(0);
   });
   it("kind のステップの欄を複数行のテキスト欄で出し、初期値を表示する", () => {
-    const b = mount("briefing", { focus: ["詰める", "引く"] }).el;
+    const b = mount("briefing", { focus: "詰める\n引く" }).el;
     expect(Array.from(b.querySelectorAll(".mm-day-fields .mm-label")).map((e) => e.textContent)).toEqual(["前回までの反省", "このDayで意識すること"]);
-    expect(q<HTMLTextAreaElement>(b, '[data-field="focus"] textarea').value).toBe("詰める\n引く");
-    expect(Number(q<HTMLTextAreaElement>(b, '[data-field="focus"] textarea').rows)).toBeGreaterThanOrEqual(5);
+    expect(q<HTMLTextAreaElement>(b, 'textarea[data-field="focus"]').value).toBe("詰める\n引く");
+    expect(Number(q<HTMLTextAreaElement>(b, 'textarea[data-field="focus"]').rows)).toBeGreaterThanOrEqual(5);
     const a = mount("analysis").el;
     expect(Array.from(a.querySelectorAll(".mm-day-fields .mm-label")).map((e) => e.textContent)).toEqual(["良かった点", "課題", "次のDayで試すこと"]);
   });
-  it("入力で onChange が新しい fields で呼ばれる(list は空行を捨て、行頭の「- 」を取る)", () => {
-    const m = mount("briefing", { reflection: ["既存"] });
-    const ta = q<HTMLTextAreaElement>(m.el, '[data-field="focus"] textarea');
-    ta.value = "- 詰める\n\n引く";
+  it("入力で onChange が新しい fields で呼ばれる(入力した文章をそのまま渡す。箇条書きに変換しない)", () => {
+    const m = mount("briefing", { reflection: "既存" });
+    const ta = q<HTMLTextAreaElement>(m.el, 'textarea[data-field="focus"]');
+    ta.value = "- 詰める\n\n引く\n## 見出し";
     ta.dispatchEvent(new Event("input"));
-    expect(m.changes.at(-1)).toEqual({ reflection: ["既存"], focus: ["詰める", "引く"] });
+    expect(m.changes.at(-1)).toEqual({ reflection: "既存", focus: "- 詰める\n\n引く\n## 見出し" });
   });
   it("「保存」ボタンで onSave が呼ばれる", () => {
     const m = mount("analysis");

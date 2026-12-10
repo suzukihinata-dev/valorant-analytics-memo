@@ -139,38 +139,24 @@ function autoGrow(ta: HTMLTextAreaElement): void {
   }
 }
 
-/** テンプレートの欄を複数行のテキスト欄で並べる(text は文字列、list は1行1項目で空行を捨て行頭の「- 」「* 」を取る)。ウィザードと Day の画面で共通。 */
+/** テンプレートの欄を複数行のテキスト欄で並べる。入力は自由なマークダウンで、そのままページに書く(Obsidian がレンダリングする)。ウィザードと Day の画面で共通。 */
 function renderFieldBoxes(container: HTMLElement, tpl: StepTemplate | undefined, fields: WizardState["fields"], onFields: (next: WizardState["fields"]) => void): void {
   let cur = fields;
-  const set = (id: string, value: string | string[]) => {
-    cur = { ...cur, [id]: value };
-    onFields(cur);
-  };
   for (const f of tpl?.fields ?? []) {
     const box = node("div", "mm-field");
-    box.dataset.field = f.id;
     box.append(node("div", "mm-label", f.label));
     const ta = document.createElement("textarea");
     ta.className = "mm-editor";
     ta.rows = 5;
-    if (f.kind === "text") {
-      ta.dataset.field = f.id;
-      ta.value = typeof cur[f.id] === "string" ? (cur[f.id] as string) : "";
-      ta.addEventListener("input", () => {
-        autoGrow(ta);
-        set(f.id, ta.value);
-      });
-      box.replaceChildren(box.firstChild as Node, ta);
-      box.removeAttribute("data-field");
-    } else {
-      const items = Array.isArray(cur[f.id]) ? (cur[f.id] as string[]) : [];
-      ta.value = items.join("\n");
-      ta.addEventListener("input", () => {
-        autoGrow(ta);
-        set(f.id, ta.value.split("\n").map((l) => l.trim().replace(/^[-*]\s+/, "").trim()).filter((l) => l !== ""));
-      });
-      box.append(ta);
-    }
+    ta.dataset.field = f.id;
+    const v = cur[f.id];
+    ta.value = Array.isArray(v) ? v.join("\n") : typeof v === "string" ? v : ""; // 昔の下書き(配列)は改行でつなぐ
+    ta.addEventListener("input", () => {
+      autoGrow(ta);
+      cur = { ...cur, [f.id]: ta.value };
+      onFields(cur);
+    });
+    box.append(ta);
     autoGrow(ta);
     container.append(box);
   }
@@ -459,6 +445,7 @@ function summaryBox(filtered: MatchPoint[], cls: string): HTMLElement {
   );
   if (sum.avgAcs !== null) summary.append(tile("平均ACS", avg(sum.avgAcs), "", sum.recentDiff?.acs)); // ACS は任意の項目なので、値がある試合があるときだけ
   summary.append(tile("平均K/D", avg(sum.avgKd), "", sum.recentDiff?.kd));
+  summary.style.setProperty("--mm-tiles", String(summary.querySelectorAll(".mm-stat-tile").length)); // タイルの数で横幅いっぱいに等分する
   return summary;
 }
 
@@ -959,7 +946,7 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
       sec.append(line);
     }
     const add = node("button", "mm-add-field", "＋欄を追加");
-    add.addEventListener("click", () => apply(addField(cur, t.step, "新しい欄", "list"), true));
+    add.addEventListener("click", () => apply(addField(cur, t.step, "新しい欄", "text"), true));
     sec.append(add);
     root.append(sec);
   }

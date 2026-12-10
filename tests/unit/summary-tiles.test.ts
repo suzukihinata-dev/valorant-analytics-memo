@@ -85,3 +85,14 @@ describe("ダッシュボードの並びと見出し(レイアウト)", () => {
     expect(styles()).toMatch(/\.mm-dashboard\s*\{[^}]*gap:\s*56px/);
   });
 });
+
+describe("まとめを横幅いっぱいに広げる", () => {
+  it("タイルの数で等分する列を指定し(--mm-tiles)、幅100%にする", () => {
+    const withAcs = dash(few).querySelector(".mm-dash-summary") as HTMLElement;
+    expect(withAcs.style.getPropertyValue("--mm-tiles")).toBe("5");
+    const noAcs = dash([pt(1, { ps: 10 })]).querySelector(".mm-dash-summary") as HTMLElement;
+    expect(noAcs.style.getPropertyValue("--mm-tiles")).toBe("4");
+    expect(styles()).toMatch(/\.mm-dash-summary\s*\{[^}]*repeat\(var\(--mm-tiles, 4\), minmax\(0, 1fr\)\)[^}]*width:\s*100%/);
+    expect(styles()).toMatch(/\.mm-dashboard\s*\{[^}]*width:\s*100%/);
+  });
+});

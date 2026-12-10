@@ -99,20 +99,20 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
   });
   it("renderWizardStep: 箇条書き欄は複数行の textarea で、追加ボタンがない", () => {
     const el = document.createElement("div");
-    renderWizardStep(el, { ...STATE, step: "briefing", fields: { focus: ["詰める", "引く"] } }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
+    renderWizardStep(el, { ...STATE, step: "briefing", fields: { focus: "詰める\n引く" } }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
     expect(el.querySelector("button.mm-add")).toBeNull();
-    const ta = el.querySelector('[data-field="focus"] textarea') as HTMLTextAreaElement;
+    const ta = el.querySelector('textarea[data-field="focus"]') as HTMLTextAreaElement;
     expect(ta.value).toBe("詰める\n引く");
     expect(Number(ta.rows)).toBeGreaterThanOrEqual(5);
   });
-  it("renderWizardStep: 箇条書き欄の入力は1行1項目で onChange に渡り、空行は捨てる", () => {
+  it("renderWizardStep: 入力は自由なマークダウンのまま(変換せず)onChange に渡る", () => {
     const el = document.createElement("div");
     const changes: WizardState[] = [];
     renderWizardStep(el, { ...STATE, step: "briefing", fields: {} }, defaultTemplates(), [], { onChange: (s) => changes.push(s), onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
-    const ta = el.querySelector('[data-field="focus"] textarea') as HTMLTextAreaElement;
+    const ta = el.querySelector('textarea[data-field="focus"]') as HTMLTextAreaElement;
     ta.value = "詰める\n\n- 引く";
     ta.dispatchEvent(new Event("input"));
-    expect(changes.at(-1)?.fields.focus).toEqual(["詰める", "引く"]);
+    expect(changes.at(-1)?.fields.focus).toBe("詰める\n\n- 引く");
   });
   it("renderWizardStep: エージェント・マップは select で、保存済みの値が一覧になくても選択肢に残る", () => {
     const el = document.createElement("div");
@@ -180,14 +180,14 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     const el = document.createElement("div");
     const changes: unknown[] = [];
     let saved = 0;
-    renderDayForm(el, "briefing", defaultTemplates(), { reflection: ["a"] }, [{ title: "前のDayの分析", text: "前の分析" }], { onChange: (f) => changes.push(f), onSave: () => saved++ });
+    renderDayForm(el, "briefing", defaultTemplates(), { reflection: "a" }, [{ title: "前のDayの分析", text: "前の分析" }], { onChange: (f) => changes.push(f), onSave: () => saved++ });
     expect(el.querySelector(".mm-day-reference")?.textContent).toContain("前の分析");
     expect(el.querySelector(".mm-day-reference")?.textContent).toContain("前のDayの分析");
-    const ta = el.querySelector('[data-field="reflection"] textarea') as HTMLTextAreaElement;
+    const ta = el.querySelector('textarea[data-field="reflection"]') as HTMLTextAreaElement;
     expect(ta.value).toBe("a");
     ta.value = "a\nb";
     ta.dispatchEvent(new Event("input"));
-    expect(changes.at(-1)).toEqual({ reflection: ["a", "b"] });
+    expect(changes.at(-1)).toEqual({ reflection: "a\nb" });
     (el.querySelector("button.mm-save") as HTMLButtonElement).click();
     expect(saved).toBe(1);
     expect(el.querySelectorAll("textarea.mm-editor")).toHaveLength(2); // 前回までの反省・このDayで意識すること
