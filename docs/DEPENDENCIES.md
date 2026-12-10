@@ -228,4 +228,5 @@ flowchart LR
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i310["T-0310 · IMP<br/>入力欄を箇条書きにせず、自由なマークダウンのまま保存する"]:::ready
+  i311["T-0311 · IMP<br/>成績のまとめを横幅いっぱいに広げる"]:::ready
 ```
