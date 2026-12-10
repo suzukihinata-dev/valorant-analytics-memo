@@ -151,6 +151,35 @@ flowchart LR
   i228 --> i234
 ```
 
+## v0.8.0 ダッシュボードと特徴量
+
+進捗：8 / 8 件完了
+
+```mermaid
+flowchart LR
+  classDef done fill:#dafbe1,stroke:#1a7f37,color:#0f3d1c
+  classDef doing fill:#fff8c5,stroke:#9a6700,color:#3d2e00
+  classDef wait fill:#f6f8fa,stroke:#8c959f,stroke-dasharray:4 3,color:#57606a
+  classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
+  classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
+  classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
+  i242["✓ T-0242 · REQ<br/>ダッシュボードと特徴量(棒グラフ・相関ヒートマップ・特…"]:::done
+  i243["✓ T-0243 · BD<br/>ダッシュボードと特徴量(統計・相関・式・重ね合わせ・画…"]:::done
+  i245["✓ T-0245 · DD<br/>統計・相関・色分け・式・期間・ダッシュボードの状態"]:::done
+  i246["✓ T-0246 · DD<br/>重ね合わせの棒グラフ"]:::done
+  i247["✓ T-0247 · DD<br/>ダッシュボード画面・特徴量の UI・表の色分け"]:::done
+  i249["✓ T-0249 · IMP<br/>統計・相関・色分け・式・期間・ダッシュボードの状態の実装"]:::done
+  i251["✓ T-0251 · IMP<br/>重ね合わせの棒グラフの実装"]:::done
+  i253["✓ T-0253 · IMP<br/>ダッシュボード画面・特徴量の UI・表の色分けの実装"]:::done
+  i242 --> i243
+  i243 --> i245
+  i243 --> i246
+  i243 --> i247
+  i245 --> i249
+  i246 --> i251
+  i247 --> i253
+```
+
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
@@ -167,5 +196,5 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i239["T-0239 · IMP<br/>バージョンを 0.7.0 に上げる"]:::ready
+  i258["T-0258 · IMP<br/>バージョンを 0.8.0 に上げる"]:::ready
 ```

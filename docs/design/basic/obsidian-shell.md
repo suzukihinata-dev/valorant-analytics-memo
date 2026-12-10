@@ -27,15 +27,16 @@ Issue #117 (T-0117、`change-request`) / 親の要件: #3 `docs/requirements/mat
 | 関数 | 責務 | 要件 |
 |---|---|---|
 | `createVaultNoteStore(vault)` | `listNotes`(保存先と配下の .md)、`read`、`create`(フォルダがなければ作る)、`process`(`Vault.process`) | REQ-050, 093 |
-| `commandDefinitions()` | 6つのコマンド(新しいDayを始める、今のDayに試合を足す、試合を記録、Dayの分析を書く(`write-day-analysis`)、スコアの推移を開く、現在のDayをAI用にコピー)の id と名前 | REQ-004, 010, 016, 072 |
+| `commandDefinitions()` | 7つのコマンド(ダッシュボードを開く(`open-dashboard`)を加えた。新しいDayを始める、今のDayに試合を足す、試合を記録、Dayの分析を書く(`write-day-analysis`)、スコアの推移を開く、現在のDayをAI用にコピー)の id と名前 | REQ-004, 010, 016, 072 |
 | `startNewDay(store, settings, now)` | 最大番号 + 1 の Day ノートを作る。時間の経過では切り替えない | REQ-001〜004 |
 | `currentDayPath(store, settings, now)` | 「今のDayに試合を足す」の対象。Day がなければ Day 1 を作る | REQ-004 |
 | `saveMatch(store, path, state, settings, mode)` | append は末尾に追加、replace は N戦目だけ置換(`saveMatchSection`) | REQ-013, 022, 046 |
 | `renderCard(el, card, onEdit, compare?)` | `compare`(`MatchCompare`)があれば、カードの下に `.mm-compare`(この試合と Day の平均の比較表と、重ねたレーダー)を出す。 | カード(3段、結果のクラス、読めない行の通知、「編集」ボタン)。`card.unknown` のキーは値の代わりに「不明」と表示する(結果が不明なら結果なしの色) | REQ-044〜047 |
 | `renderWizardStep(el, state, templates, errors, handlers, options?)` | 現在の画面。箇条書き欄(list)もテキスト欄(text)と同じ複数行の `textarea`(初期 5 行、内容に合わせて伸びる、枠線なし)で、list は1行1項目(空行は捨て、行頭の「- 」は取る)。「＋項目を追加」ボタンはない。結果は4つ目のボタン「不明」(`data-value="?"`)、数値欄の行は「不明」のチェック(`input[type=checkbox][data-unknown=<キー>]`。チェック中は入力欄を無効にし、値を `"?"` にする)を持つ。エージェント・マップは `options`(`ChoiceOptions`)から `select`(先頭の空の選択肢の次に「不明」(`value="?"`)。マップは先頭に未選択の `""`。保存済みの値が一覧になければ末尾に足す)。数値欄は「項目名｜入力欄」の縦長テーブル(`table.mm-num-table`、1行1項目、必須の項目名に「*」。順は味方スコア、敵スコア、PS、キル、デス、アシスト、トレード、ファースト・キル、設置、解除、ACS、以降は /R の項目。econ は出さない)で、画面幅によらず同じ構成。エラー欄は入力欄を赤枠にし、理由を同じ行の中に出す | REQ-010, 021, 023, 024, 031, 034 |
 | `renderDayForm(el, kind, templates, fields, references, handlers)` | Day のブリーフィング・分析の入力画面。参考の欄(`references`)を隣(スマホでは上)に、入力欄(テンプレートの欄)と「保存」を並べる。「新しいDayを始める」はノート作成のあとブリーフィングの画面を開き、「Dayの分析を書く」は分析の画面を開く | REQ-015, 016 |
+| `renderDashboard(el, points, state, ctx, handlers)` | ダッシュボード(`.mm-dashboard`: `.mm-filter`(期間: すべて/直近N/Dayの範囲 `input.mm-days-from|to`、エージェント・マップ)・`.mm-dash-summary`・`.mm-dash-trend`(特徴量のチップ、並べる/重ね合わせ `button.mm-overlay-toggle`、`.mm-chart-card` の棒 または `.mm-overlay`)・`.mm-dash-heatmap`(`td[data-x][data-y][data-r]`、`mm-heat-pos|neg`)・`.mm-dash-table`(`td[data-metric]` の `mm-good|bad|strong`、`td.mm-score-diff` の `mm-diff-pos|neg`)。`ctx` の手入力・計算の特徴量を `applyDerived` で足す | REQ-100〜103, 106 |
 | `renderGraphView(el, points, state, custom, handlers)` | 絞り込み、指標チップ、まとめ、グラフ(SVG。各グラフに `button.mm-kind[data-metric]` で折れ線⇄棒)、レーダー(`div.mm-radar`:SVG、凡例 `.mm-radar-legend`、`input.mm-radar-recent`、`select.mm-radar-match`、軸の `input.mm-radar-axis`)、一覧表、0件の案内。順は 絞り込み・指標・まとめ・グラフ・レーダー・一覧表。操作は `onState` に `chartKinds`・`radar` を入れた状態を渡す | REQ-053〜058, 060〜063 |
-| `renderSettings(el, settings, onChange)` | 保存先、追加の指標、入力欄の編集、エージェント・マップの一覧の編集(`[data-options="agents"|"maps"]`、`input.mm-option-new` と `button.mm-option-add`)、依頼文、移動平均 | REQ-025, 080 |
+| `renderSettings(el, settings, onChange)` | 保存先、追加の指標(手入力の特徴量)、計算で作る特徴量(`[data-derived]`: `input.mm-derived-name`・`input.mm-derived-formula`・`button.mm-derived-add`・エラー `.mm-derived-error`・各行の削除)、入力欄の編集、エージェント・マップの一覧の編集(`[data-options="agents"|"maps"]`、`input.mm-option-new` と `button.mm-option-add`)、依頼文、移動平均 | REQ-025, 080 |
 
 ## 4. 依存関係
 - `shell/*` は純粋な層(`core`・`wizard`・`graph`・`ai`・`settings`)に依存し、逆はない。

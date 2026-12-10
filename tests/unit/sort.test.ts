@@ -48,3 +48,11 @@ describe("sortPoints の ps(T-0188)", () => {
     expect(labels(sortPoints(Q, "ps", false))).toEqual(["D1-1", "D1-4", "D1-2", "D1-3"]);
   });
 });
+
+describe("sortPoints の得失点差(T-0247)", () => {
+  const Q = [pt(1, { score_ally: 13, score_enemy: 2 }), pt(2, { score_ally: 5, score_enemy: 13 }), pt(3, {}), pt(4, { score_ally: 12, score_enemy: 12 })];
+  it("diff(味方スコア − 敵スコア)で並べ替え、値のない試合は最後", () => {
+    expect(labels(sortPoints(Q, "diff", true))).toEqual(["D1-2", "D1-4", "D1-1", "D1-3"]);
+    expect(labels(sortPoints(Q, "diff", false))).toEqual(["D1-1", "D1-4", "D1-2", "D1-3"]);
+  });
+});

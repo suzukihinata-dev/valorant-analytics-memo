@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultSettings, loadSettings, saveSettings } from "../../src/settings/settings";
+import { addDerived, defaultSettings, loadSettings, removeDerived, saveSettings } from "../../src/settings/settings";
 import { defaultInstruction } from "../../src/ai/prompt";
 import { defaultTemplates } from "../../src/wizard/flow";
 import type { KeyValueStore } from "../../src/wizard/types";
@@ -70,5 +70,38 @@ describe("loadSettings のテンプレートの補完(T-0226)", () => {
   });
   it("保存がなければ初期値", async () => {
     expect((await loadSettings(memory().store)).templates).toEqual(defaultTemplates());
+  });
+});
+
+describe("計算で作る特徴量の設定(T-0245)", () => {
+  const base = { ...defaultSettings(), customMetrics: ["ヘッドショット"] };
+  it("addDerived が検査して足し、元を変えず、名前の前後の空白を除く", () => {
+    const r = addDerived(base, "  KA/D ", " (k+a)/d ");
+    expect(r.error).toBeNull();
+    expect(r.settings.derivedMetrics).toEqual([{ name: "KA/D", formula: "(k+a)/d" }]);
+    expect(base.derivedMetrics).toEqual([]);
+    expect(addDerived(r.settings, "H2", "ヘッドショット*2").settings.derivedMetrics).toHaveLength(2);
+  });
+  it("addDerived が名前の空・重複・式の誤りを error にし、設定を変えない", () => {
+    const ok = addDerived(base, "KA/D", "(k+a)/d").settings;
+    for (const [name, formula, word] of [["", "k", "名前"], ["ps", "k", "ps"], ["ヘッドショット", "k", "ヘッドショット"], ["KA/D", "k", "KA/D"], ["x", "(k+", ""], ["x", "foo", "foo"], ["x", "", ""]] as const) {
+      const r = addDerived(ok, name, formula);
+      expect(r.error).not.toBeNull();
+      expect(r.error).toContain(word);
+      expect(r.settings).toBe(ok);
+    }
+  });
+  it("removeDerived が名前で消す", () => {
+    const two = addDerived(addDerived(base, "A", "k").settings, "B", "d").settings;
+    expect(removeDerived(two, "A").derivedMetrics).toEqual([{ name: "B", formula: "d" }]);
+    expect(removeDerived(two, "Z").derivedMetrics).toEqual(two.derivedMetrics);
+  });
+  it("loadSettings・saveSettings が derivedMetrics を保存・復元し、壊れた要素を取り除く", async () => {
+    const m = memory();
+    await saveSettings(m.store, { ...base, derivedMetrics: [{ name: "KA/D", formula: "(k+a)/d" }] });
+    expect((await loadSettings(m.store)).derivedMetrics).toEqual([{ name: "KA/D", formula: "(k+a)/d" }]);
+    const broken = await loadSettings(memory({ settings: { derivedMetrics: [{ name: 5, formula: "k" }, "x", { name: "", formula: "k" }, { name: "ok", formula: "k" }] } }).store);
+    expect(broken.derivedMetrics).toEqual([{ name: "ok", formula: "k" }]);
+    expect((await loadSettings(memory({ settings: { derivedMetrics: "x" } }).store)).derivedMetrics).toEqual([]);
   });
 });

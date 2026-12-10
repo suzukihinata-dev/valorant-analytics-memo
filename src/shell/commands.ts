@@ -9,7 +9,7 @@ import type { WizardState } from "../wizard/types";
 
 export interface CommandDef { id: string; name: string }
 
-/** 登録するコマンド(新しいDayを始める、今のDayに試合を足す、試合を記録、Dayの分析を書く、スコアの推移を開く、現在のDayをAI用にコピー)。 */
+/** 登録するコマンド(新しいDayを始める、今のDayに試合を足す、試合を記録、Dayの分析を書く、スコアの推移を開く、ダッシュボードを開く、現在のDayをAI用にコピー)。 */
 export function commandDefinitions(): CommandDef[] {
   return [
     { id: "start-new-day", name: "新しいDayを始める" },
@@ -17,6 +17,7 @@ export function commandDefinitions(): CommandDef[] {
     { id: "record-match", name: "試合を記録" },
     { id: "write-day-analysis", name: "Dayの分析を書く" },
     { id: "open-score-graph", name: "スコアの推移を開く" },
+    { id: "open-dashboard", name: "ダッシュボードを開く" },
     { id: "copy-day-for-ai", name: "現在のDayをAI用にコピー" },
   ];
 }

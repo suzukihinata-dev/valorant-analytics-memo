@@ -198,3 +198,32 @@ describe("renderGraphView の棒グラフとレーダー(T-0215)", () => {
     expect(mount(PTS, st({})).el.querySelector(".mm-radar polygon.mm-radar-match")).toBeNull();
   });
 });
+
+describe("renderGraphView の一覧表の色分け(T-0247)", () => {
+  const SC = [100, 100, 100, 100, 500].map((ps, i) => pt(1, i + 1, { ps, score_ally: i === 1 ? 5 : 13, score_enemy: i === 1 ? 13 : 2, result: "VICTORY" }));
+  const cells = (el: HTMLElement, sel: string) => Array.from(el.querySelectorAll(`table.mm-table tbody ${sel}`));
+  it("得失点差の列を「スコア」の次に出し、プラスは mm-diff-pos、マイナスは mm-diff-neg", () => {
+    const m = mount(SC, { ...STATE, metrics: ["ps"] });
+    const heads = Array.from(m.el.querySelectorAll("table.mm-table thead th")).map((t) => t.textContent);
+    expect(heads.indexOf("得失点差")).toBe(heads.indexOf("スコア") + 1);
+    const diffs = cells(m.el, "td.mm-score-diff");
+    expect(diffs.map((c) => c.textContent).sort()).toEqual(["+11", "+11", "+11", "+11", "-8"]);
+    expect(diffs.filter((c) => c.classList.contains("mm-diff-neg"))).toHaveLength(1);
+    expect(diffs.filter((c) => c.classList.contains("mm-diff-pos"))).toHaveLength(4);
+  });
+  it("数値のセル(PS・ACS・ダメージ/R・アビリティ/R)に good・bad・strong を付ける", () => {
+    const m = mount(SC, { ...STATE, metrics: ["ps"] });
+    const ps = cells(m.el, 'td[data-metric="ps"]');
+    expect(ps).toHaveLength(5);
+    expect(ps.filter((c) => c.classList.contains("mm-bad"))).toHaveLength(4);
+    const best = ps.filter((c) => c.classList.contains("mm-good"));
+    expect(best).toHaveLength(1);
+    expect(best[0].classList.contains("mm-strong")).toBe(true);
+    expect(cells(m.el, 'td[data-metric="acs"]').every((c) => !/mm-good|mm-bad/.test(c.className))).toBe(true); // 値なし
+  });
+  it("得失点差の見出しで並べ替えられる", () => {
+    const m = mount(SC, { ...STATE, metrics: ["ps"] });
+    q<HTMLElement>(m.el, 'th[data-sort="diff"]').click();
+    expect(cells(m.el, "td.mm-score-diff")[0].textContent).toBe("-8");
+  });
+});

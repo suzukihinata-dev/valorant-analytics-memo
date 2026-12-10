@@ -4,12 +4,14 @@ import type { FieldError, StepTemplate, WizardState } from "../wizard/types";
 import { buildMatchMarkdown, type DayReference } from "../wizard/flow";
 import { isRequiredNumField } from "../wizard/validation";
 import { UNKNOWN_MARK } from "../wizard/types";
-import { allMetrics, applyFilter, sortPoints, type SortKey } from "../graph/aggregate";
-import { buildChartModel, formatTick, renderChartSvg } from "../graph/chart";
+import { allMetrics, applyFilter, metricValue, sortPoints, type SortKey } from "../graph/aggregate";
+import { buildChartModel, buildOverlayModel, formatTick, renderChartSvg, renderOverlaySvg } from "../graph/chart";
+import { applyDerived, formulaNames } from "../graph/formula";
+import { LOWER_IS_BETTER, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
 import { buildRadarModel, defaultRadar, renderRadarSvg } from "../graph/radar";
 import { computeSummary } from "../graph/summary";
-import { addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
-import type { GraphViewState, MatchPoint } from "../graph/types";
+import { addDerived, removeDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
+import type { DashboardState, DerivedDef, Filter, GraphViewState, MatchPoint } from "../graph/types";
 
 export interface WizardHandlers {
   onChange(state: WizardState): void;
@@ -156,7 +158,7 @@ function renderFieldBoxes(container: HTMLElement, tpl: StepTemplate | undefined,
 
 /** ウィザードの現在の画面を描く(errors があれば該当欄を赤枠にして理由を欄の下に出す)。 */
 /** ウィザードの選択式の欄(エージェント・マップ)の選択肢(T-0165)。 */
-export interface ChoiceOptions { agents: string[]; maps: string[] }
+export interface ChoiceOptions { agents: string[]; maps: string[]; /** 手入力の特徴量の名前(入力表に custom.<名前> の行を出す。T-0243) */ customMetrics?: string[] }
 
 export function renderWizardStep(el: HTMLElement, state: WizardState, templates: StepTemplate[], errors: FieldError[], handlers: WizardHandlers, options: ChoiceOptions = { agents: [], maps: [] }): void {
   let cur = state;
@@ -242,6 +244,26 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     return row;
   };
 
+  // 手入力の特徴量(custom.<名前>)の行: 任意の項目で、「不明」のチェックはない(REQ-104)
+  const customRow = (name: string): HTMLElement => {
+    const key = `custom.${name}`;
+    const row = node("tr", "");
+    row.append(node("th", "mm-num-label", name));
+    const cell = node("td", "");
+    const input = document.createElement("input");
+    input.dataset.field = key;
+    input.value = (cur.scoreboard.custom as Record<string, string> | undefined)?.[name] ?? "";
+    input.addEventListener("input", () => update({ ...cur, scoreboard: { ...cur.scoreboard, custom: { ...(cur.scoreboard.custom as Record<string, string> | undefined), [name]: input.value } } }));
+    cell.append(input);
+    const err = errorOf(key);
+    if (err) {
+      input.classList.add("mm-invalid");
+      cell.append(node("div", "mm-error", err.message));
+    }
+    row.append(cell);
+    return row;
+  };
+
   el.replaceChildren();
   const root = node("div", "mm-wizard");
   root.dataset.step = state.step;
@@ -277,6 +299,7 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     const table = node("table", "mm-num-table");
     const tbody = node("tbody", "");
     for (const [k, label] of NUM_FIELDS) tbody.append(numRow(k, label));
+    for (const name of options.customMetrics ?? []) tbody.append(customRow(name));
     table.append(tbody);
     root.append(table);
   } else if (state.step === "confirm") {
@@ -309,17 +332,53 @@ export interface GraphHandlers {
 }
 /** 値がないセルの表示: 不明と明示されていれば「不明」、そうでなければ「−」。 */
 const missing = (p: MatchPoint, keys: string[]): string => (keys.some((k) => p.values.unknown?.includes(k)) ? "不明" : "−");
-const TABLE_COLUMNS: { key: SortKey; label: string; cell: (p: MatchPoint) => string }[] = [
+/** 得失点差(味方スコア − 敵スコア)。スコアがなければ null。 */
+const scoreDiffOf = (p: MatchPoint): number | null => (p.values.score_ally !== undefined && p.values.score_enemy !== undefined ? p.values.score_ally - p.values.score_enemy : null);
+const formatDiff = (d: number): string => (d > 0 ? `+${d}` : String(d));
+/** 得失点差のセルの色(プラスは緑、マイナスは赤)。 */
+function styleDiffCell(td: HTMLElement, d: number | null): void {
+  td.classList.add("mm-score-diff");
+  if (d !== null && d > 0) td.classList.add("mm-diff-pos");
+  if (d !== null && d < 0) td.classList.add("mm-diff-neg");
+}
+/** 平均との差の色分け(good=緑、bad=赤、strong=太字)。 */
+function styleToneCell(td: HTMLElement, c: CellClass): void {
+  if (c.tone === "good") td.classList.add("mm-good");
+  if (c.tone === "bad") td.classList.add("mm-bad");
+  if (c.strong) td.classList.add("mm-strong");
+}
+const TABLE_COLUMNS: { key: SortKey; label: string; metric?: string; cell: (p: MatchPoint) => string }[] = [
   { key: "match", label: "Dayと試合", cell: (p) => p.label },
   { key: "result", label: "結果", cell: (p) => p.values.result ?? missing(p, ["result"]) },
   { key: "score", label: "スコア", cell: (p) => (p.values.score_ally !== undefined && p.values.score_enemy !== undefined ? `${p.values.score_ally}-${p.values.score_enemy}` : missing(p, ["score_ally", "score_enemy"])) },
+  { key: "diff", label: "得失点差", cell: (p) => { const d = scoreDiffOf(p); return d === null ? "−" : formatDiff(d); } },
   { key: "agent", label: "エージェント", cell: (p) => p.values.agent ?? missing(p, ["agent"]) },
-  { key: "ps", label: "PS", cell: (p) => (p.values.ps === undefined ? missing(p, ["ps"]) : String(p.values.ps)) },
-  { key: "acs", label: "ACS", cell: (p) => (p.values.acs === undefined ? missing(p, ["acs"]) : String(p.values.acs)) },
+  { key: "ps", label: "PS", metric: "ps", cell: (p) => (p.values.ps === undefined ? missing(p, ["ps"]) : String(p.values.ps)) },
+  { key: "acs", label: "ACS", metric: "acs", cell: (p) => (p.values.acs === undefined ? missing(p, ["acs"]) : String(p.values.acs)) },
   { key: "kda", label: "K/D/A", cell: (p) => (p.values.k !== undefined && p.values.d !== undefined && p.values.a !== undefined ? `${p.values.k}/${p.values.d}/${p.values.a}` : missing(p, ["k", "d", "a"])) },
-  { key: "dmg_r", label: "ダメージ/R", cell: (p) => (p.values.dmg_r === undefined ? missing(p, ["dmg_r"]) : String(p.values.dmg_r)) },
-  { key: "ability_r", label: "アビリティ/R", cell: (p) => (p.values.ability_r === undefined ? missing(p, ["ability_r"]) : String(p.values.ability_r)) },
+  { key: "dmg_r", label: "ダメージ/R", metric: "dmg_r", cell: (p) => (p.values.dmg_r === undefined ? missing(p, ["dmg_r"]) : String(p.values.dmg_r)) },
+  { key: "ability_r", label: "アビリティ/R", metric: "ability_r", cell: (p) => (p.values.ability_r === undefined ? missing(p, ["ability_r"]) : String(p.values.ability_r)) },
 ];
+
+/** まとめの数字(試合数・勝率・平均PS・平均K/D と、直近5試合との差)。 */
+function summaryBox(filtered: MatchPoint[], cls: string): HTMLElement {
+  const sum = computeSummary(filtered);
+  const summary = node("div", cls);
+  const stat = (label: string, value: string, sub = "") => {
+    const d = node("div", "mm-stat");
+    d.append(node("span", "mm-stat-label", label), node("span", "mm-stat-value", value));
+    if (sub) d.append(node("span", "mm-stat-sub", sub));
+    return d;
+  };
+  const diff = (v: number | null | undefined) => (v === null || v === undefined ? "" : `直近5試合との差 ${v >= 0 ? "+" : ""}${v.toFixed(1)}`);
+  summary.append(
+    stat("試合数", String(sum.count), `${sum.wins}勝 ${sum.losses}敗 ${sum.draws}分`),
+    stat("勝率", sum.winRate === null ? "−" : `${sum.winRate}%`),
+    stat("平均PS", sum.avgPs === null ? "−" : formatTick(sum.avgPs), diff(sum.recentDiff?.ps)),
+    stat("平均K/D", sum.avgKd === null ? "−" : formatTick(sum.avgKd), diff(sum.recentDiff?.kd)),
+  );
+  return summary;
+}
 
 /** グラフ画面(絞り込み、指標チップ、まとめ、グラフ、一覧表)を描く。 */
 export function renderGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewState, customMetrics: string[], handlers: GraphHandlers): void {
@@ -389,22 +448,7 @@ export function renderGraphView(el: HTMLElement, points: MatchPoint[], state: Gr
   root.append(chips);
   const filtered = applyFilter(points, state.filter);
   // まとめの数字
-  const sum = computeSummary(filtered);
-  const summary = node("div", "mm-summary");
-  const stat = (label: string, value: string, sub = "") => {
-    const d = node("div", "mm-stat");
-    d.append(node("span", "mm-stat-label", label), node("span", "mm-stat-value", value));
-    if (sub) d.append(node("span", "mm-stat-sub", sub));
-    return d;
-  };
-  const diff = (v: number | null | undefined) => (v === null || v === undefined ? "" : `直近5試合との差 ${v >= 0 ? "+" : ""}${v.toFixed(1)}`);
-  summary.append(
-    stat("試合数", String(sum.count), `${sum.wins}勝 ${sum.losses}敗 ${sum.draws}分`),
-    stat("勝率", sum.winRate === null ? "−" : `${sum.winRate}%`),
-    stat("平均PS", sum.avgPs === null ? "−" : formatTick(sum.avgPs), diff(sum.recentDiff?.ps)),
-    stat("平均K/D", sum.avgKd === null ? "−" : formatTick(sum.avgKd), diff(sum.recentDiff?.kd)),
-  );
-  root.append(summary);
+  root.append(summaryBox(filtered, "mm-summary"));
   // グラフ
   const charts = node("div", "mm-charts");
   const chartWidth = w === 0 ? 600 : Math.max(300, wide ? Math.floor(w / 2) - 16 : w - 16);
@@ -491,12 +535,21 @@ export function renderGraphView(el: HTMLElement, points: MatchPoint[], state: Gr
   const thead = document.createElement("thead");
   const headRow = document.createElement("tr");
   const tbody = document.createElement("tbody");
+  const stats = Object.fromEntries(TABLE_COLUMNS.flatMap((c) => (c.metric ? [[c.metric, metricStats(filtered, c.metric)]] : [])));
   const fill = () => {
     tbody.replaceChildren();
     for (const p of sortPoints(filtered, sortKey, asc)) {
       const tr = document.createElement("tr");
       tr.addEventListener("click", () => handlers.onOpenMatch(p.path, p.matchNumber));
-      for (const c of TABLE_COLUMNS) tr.append(node("td", "", c.cell(p)));
+      for (const c of TABLE_COLUMNS) {
+        const td = node("td", "", c.cell(p));
+        if (c.key === "diff") styleDiffCell(td, scoreDiffOf(p));
+        if (c.metric) {
+          td.dataset.metric = c.metric;
+          styleToneCell(td, classifyCell(metricValue(p, c.metric), stats[c.metric], LOWER_IS_BETTER.includes(c.metric)));
+        }
+        tr.append(td);
+      }
       tbody.append(tr);
     }
   };
@@ -555,6 +608,37 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
   });
   metrics.append(newMetric, addMetric);
   root.append(row("追加の指標", metrics));
+
+  // 計算で作る特徴量(REQ-105): 名前と式を定義する。式が書けていなければ理由を出して追加しない
+  const derived = node("div", "mm-setting mm-derived");
+  derived.dataset.derived = "";
+  derived.append(node("span", "mm-setting-label", "計算で作る特徴量"));
+  for (const d of cur.derivedMetrics) {
+    const line = node("div", "mm-derived-row");
+    const del = node("button", "mm-derived-remove", "削除");
+    del.addEventListener("click", () => apply(removeDerived(cur, d.name), true));
+    line.append(node("span", "mm-derived-name-text", d.name), node("span", "mm-derived-formula-text", d.formula), del);
+    derived.append(line);
+  }
+  const dName = document.createElement("input");
+  dName.className = "mm-derived-name";
+  dName.placeholder = "名前(例: KA/D)";
+  const dFormula = document.createElement("input");
+  dFormula.className = "mm-derived-formula";
+  dFormula.placeholder = "式(例: (k+a)/d)";
+  const dError = node("div", "mm-derived-error mm-error", "");
+  const dAdd = node("button", "mm-derived-add", "追加");
+  dAdd.addEventListener("click", () => {
+    const r = addDerived(cur, dName.value, dFormula.value);
+    if (r.error !== null) {
+      dError.textContent = r.error;
+      return;
+    }
+    apply(r.settings, true);
+  });
+  derived.append(dName, dFormula, dAdd, dError);
+  derived.append(node("div", "mm-derived-hint", `式で使える名前: ${formulaNames(cur.customMetrics).join("、")}。四則演算(+ - * /)とかっこが使えます。`));
+  root.append(derived);
 
   const ma = document.createElement("input");
   ma.type = "checkbox";
@@ -652,4 +736,222 @@ export function renderDayForm(el: HTMLElement, kind: "briefing" | "analysis", te
   body.append(save);
   root.append(ref, body);
   el.append(root);
+}
+
+export interface DashboardContext { customMetrics: string[]; derived: DerivedDef[] }
+export interface DashboardHandlers {
+  onState(next: DashboardState): void;
+  onOpenMatch(path: string, matchNumber: number): void;
+  onRecord(): void;
+}
+/** ダッシュボード画面(絞り込み・まとめ・棒グラフ・ヒートマップ・色分けの表)を描く。 */
+export function renderDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardState, ctx: DashboardContext, handlers: DashboardHandlers): void {
+  el.replaceChildren();
+  const root = node("div", "mm-dashboard");
+  el.append(root);
+  if (points.length === 0) {
+    root.append(node("p", "mm-empty", "まだスコアボードのある試合がありません"));
+    const rec = node("button", "mm-record", "試合を記録");
+    rec.addEventListener("click", () => handlers.onRecord());
+    root.append(rec);
+    return;
+  }
+  const custom = [...new Set([...ctx.customMetrics, ...ctx.derived.map((d) => d.name)])];
+  const all = applyDerived(points, ctx.derived, ctx.customMetrics);
+  const filtered = applyFilter(all, state.filter);
+  const defs = allMetrics(custom);
+  const emit = (next: Partial<DashboardState>) => handlers.onState({ ...state, ...next });
+  const w = el.clientWidth;
+
+  // 絞り込み(期間・エージェント・マップ)
+  const filterRow = node("div", "mm-filter");
+  const range = document.createElement("select");
+  range.className = "mm-range";
+  for (const [v, label] of [["all", "すべて"], ["recent", "直近N試合"], ["days", "Dayの範囲"]]) {
+    const o = document.createElement("option");
+    o.value = v;
+    o.textContent = label;
+    range.append(o);
+  }
+  const kind = state.filter.range.kind;
+  range.value = kind === "day" ? "days" : kind;
+  const days = all.map((p) => p.day);
+  const dayMin = days.length === 0 ? 1 : Math.min(...days);
+  const dayMax = days.length === 0 ? 1 : Math.max(...days);
+  const emitFilter = (rangeNext: Filter["range"]) => {
+    const checked = (cls: string) => Array.from(root.querySelectorAll<HTMLInputElement>(`input.${cls}`)).filter((i) => i.checked).map((i) => i.value);
+    emit({ filter: { range: rangeNext, agents: checked("mm-agent"), maps: checked("mm-map") } });
+  };
+  range.addEventListener("change", () => emitFilter(range.value === "recent" ? { kind: "recent", count: 5 } : range.value === "days" ? { kind: "days", from: dayMin, to: dayMax } : { kind: "all" }));
+  filterRow.append(range);
+  const numInput = (cls: string, value: number, onChange: (n: number) => void) => {
+    const i = document.createElement("input");
+    i.type = "number";
+    i.className = cls;
+    i.value = String(value);
+    i.addEventListener("change", () => onChange(Math.max(1, Math.floor(Number(i.value)) || 1)));
+    return i;
+  };
+  const r = state.filter.range;
+  if (r.kind === "recent") filterRow.append(numInput("mm-range-value", r.count, (n) => emitFilter({ kind: "recent", count: n })));
+  if (r.kind === "days") {
+    filterRow.append(
+      numInput("mm-days-from", r.from, (n) => emitFilter({ kind: "days", from: n, to: r.to })),
+      document.createTextNode("〜"),
+      numInput("mm-days-to", r.to, (n) => emitFilter({ kind: "days", from: r.from, to: n })),
+    );
+  }
+  const uniq = (xs: (string | undefined)[]) => [...new Set(xs.filter((x): x is string => x !== undefined && x !== ""))];
+  const group = (cls: string, values: string[], selected: string[]) => {
+    const box = node("span", `mm-filter-group ${cls}-group`);
+    for (const v of values) {
+      const label = node("label", "mm-check");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.className = cls;
+      input.value = v;
+      input.checked = selected.includes(v);
+      input.addEventListener("change", () => emitFilter(state.filter.range));
+      label.append(input, document.createTextNode(v));
+      box.append(label);
+    }
+    return box;
+  };
+  filterRow.append(group("mm-agent", uniq(all.map((p) => p.values.agent)), state.filter.agents), group("mm-map", uniq(all.map((p) => p.values.map)), state.filter.maps));
+  root.append(filterRow);
+
+  // まとめ
+  root.append(summaryBox(filtered, "mm-dash-summary"));
+
+  // 特徴量ごとの棒グラフ(並べる・重ね合わせ)
+  const trend = node("div", "mm-dash-trend");
+  trend.append(node("div", "mm-chart-title", "特徴量ごとの推移(棒グラフ)"));
+  const chips = node("div", "mm-chips");
+  for (const m of defs) {
+    const on = state.trend.metrics.includes(m.id);
+    const chip = node("button", `mm-chip${on ? " mm-on" : ""}`, m.label);
+    chip.dataset.metric = m.id;
+    chip.addEventListener("click", () => emit({ trend: { ...state.trend, metrics: on ? state.trend.metrics.filter((x) => x !== m.id) : [...state.trend.metrics, m.id] } }));
+    chips.append(chip);
+  }
+  trend.append(chips);
+  const toggle = node("button", "mm-overlay-toggle", state.trend.overlay ? "並べる" : "重ね合わせ");
+  toggle.addEventListener("click", () => emit({ trend: { ...state.trend, overlay: !state.trend.overlay } }));
+  trend.append(toggle);
+  const chartWidth = w === 0 ? 600 : Math.max(300, w - 16);
+  if (state.trend.metrics.length === 0) {
+    trend.append(node("p", "mm-empty", "特徴量を選んでください"));
+  } else if (state.trend.overlay) {
+    const box = node("div", "mm-overlay");
+    box.innerHTML = renderOverlaySvg(buildOverlayModel(filtered, state.trend.metrics, { width: chartWidth }, custom));
+    trend.append(box);
+  } else {
+    const charts = node("div", "mm-charts");
+    for (const id of state.trend.metrics) {
+      const card = node("div", "mm-chart-card");
+      card.append(node("div", "mm-chart-title", defs.find((m) => m.id === id)?.label ?? id));
+      const holder = node("div", "mm-chart");
+      holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: "bar" }));
+      card.append(holder);
+      charts.append(card);
+    }
+    trend.append(charts);
+  }
+  trend.addEventListener("click", (e) => {
+    const c = (e.target as Element).closest?.("rect.mm-bar[data-path], rect.mm-overlay-bar[data-path]") as SVGElement | null;
+    if (c) handlers.onOpenMatch(c.getAttribute("data-path") ?? "", Number(c.getAttribute("data-match")));
+  });
+  root.append(trend);
+
+  // 相関のヒートマップ
+  const heat = node("div", "mm-dash-heatmap");
+  heat.append(node("div", "mm-chart-title", "特徴量の相関(ピアソンの r)"));
+  const heatChecks = node("div", "mm-radar-controls");
+  for (const m of defs) {
+    const label = node("label", "mm-check");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.className = "mm-heat-metric";
+    box.value = m.id;
+    box.checked = state.heatmap.metrics.includes(m.id);
+    box.addEventListener("change", () => emit({ heatmap: { metrics: defs.map((x) => x.id).filter((id) => (id === m.id ? box.checked : state.heatmap.metrics.includes(id))) } }));
+    label.append(box, document.createTextNode(m.label));
+    heatChecks.append(label);
+  }
+  heat.append(heatChecks);
+  if (state.heatmap.metrics.length < 2) {
+    heat.append(node("p", "mm-empty", "特徴量を2つ以上選んでください"));
+  } else {
+    const cm = correlationMatrix(filtered, state.heatmap.metrics, custom);
+    const table = node("table", "mm-heatmap");
+    const head = document.createElement("tr");
+    head.append(node("th", "", ""));
+    for (const m of cm.metrics) head.append(node("th", "", m.label));
+    table.append(head);
+    cm.metrics.forEach((rowM, i) => {
+      const tr = document.createElement("tr");
+      tr.append(node("th", "", rowM.label));
+      cm.metrics.forEach((colM, j) => {
+        const v = cm.r[i][j];
+        const td = node("td", v === null ? "" : v > 0 ? "mm-heat-pos" : v < 0 ? "mm-heat-neg" : "", v === null ? "−" : v.toFixed(2));
+        td.dataset.x = colM.id;
+        td.dataset.y = rowM.id;
+        td.dataset.r = v === null ? "" : String(Number(v.toFixed(4)));
+        td.title = `${rowM.label} × ${colM.label}: r=${v === null ? "−" : v.toFixed(2)} (n=${cm.n[i][j]})`;
+        if (v !== null) td.style.setProperty("--mm-heat", String(Math.abs(Number(v.toFixed(4)))));
+        tr.append(td);
+      });
+      table.append(tr);
+    });
+    heat.append(table);
+  }
+  root.append(heat);
+
+  // 色分けの表
+  const tableBox = node("div", "mm-dash-table");
+  tableBox.append(node("div", "mm-chart-title", "試合の一覧(平均との差で色分け)"));
+  const tChecks = node("div", "mm-radar-controls");
+  for (const m of defs) {
+    const label = node("label", "mm-check");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.className = "mm-table-metric";
+    box.value = m.id;
+    box.checked = state.table.metrics.includes(m.id);
+    box.addEventListener("change", () => emit({ table: { metrics: defs.map((x) => x.id).filter((id) => (id === m.id ? box.checked : state.table.metrics.includes(id))) } }));
+    label.append(box, document.createTextNode(m.label));
+    tChecks.append(label);
+  }
+  tableBox.append(tChecks);
+  const table = node("table", "mm-table");
+  const thead = document.createElement("thead");
+  const hr = document.createElement("tr");
+  for (const h of ["Dayと試合", "結果", "スコア", "得失点差", ...state.table.metrics.map((id) => defs.find((m) => m.id === id)?.label ?? id)]) hr.append(node("th", "", h));
+  thead.append(hr);
+  const tbody = document.createElement("tbody");
+  const stats = Object.fromEntries(state.table.metrics.map((id) => [id, metricStats(filtered, id)]));
+  const fmt = (p: MatchPoint, id: string): string => {
+    const v = metricValue(p, id);
+    return v !== null ? formatTick(v) : p.values.unknown?.includes(id) ? "不明" : "−";
+  };
+  for (const p of filtered) {
+    const tr = document.createElement("tr");
+    tr.addEventListener("click", () => handlers.onOpenMatch(p.path, p.matchNumber));
+    tr.append(node("td", "", p.label), node("td", "", p.values.result ?? missing(p, ["result"])));
+    tr.append(node("td", "", p.values.score_ally !== undefined && p.values.score_enemy !== undefined ? `${p.values.score_ally}-${p.values.score_enemy}` : missing(p, ["score_ally", "score_enemy"])));
+    const diff = scoreDiffOf(p);
+    const dtd = node("td", "", diff === null ? "−" : formatDiff(diff));
+    styleDiffCell(dtd, diff);
+    tr.append(dtd);
+    for (const id of state.table.metrics) {
+      const td = node("td", "", fmt(p, id));
+      td.dataset.metric = id;
+      styleToneCell(td, classifyCell(metricValue(p, id), stats[id], LOWER_IS_BETTER.includes(id)));
+      tr.append(td);
+    }
+    tbody.append(tr);
+  }
+  table.append(thead, tbody);
+  tableBox.append(table);
+  root.append(tableBox);
 }

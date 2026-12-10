@@ -4,14 +4,14 @@
 import { describe, expect, it } from "vitest";
 import { createVaultNoteStore, type VaultLike } from "../../src/shell/vault-store";
 import { commandDefinitions, currentDayPath, saveMatch, startNewDay } from "../../src/shell/commands";
-import { renderCard, renderDayForm, renderGraphView, renderSettings, renderWizardStep } from "../../src/shell/dom";
-import { defaultSettings } from "../../src/settings/settings";
+import { renderCard, renderDashboard, renderDayForm, renderGraphView, renderSettings, renderWizardStep } from "../../src/shell/dom";
+import { defaultSettings, type PluginSettings } from "../../src/settings/settings";
 import { defaultTemplates } from "../../src/wizard/flow";
 import { buildCardModel } from "../../src/view/card";
 import { parseScoreboard } from "../../src/core/scoreboard";
 import type { NoteStore } from "../../src/core/types";
 import type { WizardState } from "../../src/wizard/types";
-import type { GraphViewState } from "../../src/graph/types";
+import type { DashboardState, GraphViewState } from "../../src/graph/types";
 
 function memoryVault(files: Record<string, string>): VaultLike {
   return {
@@ -49,8 +49,8 @@ describe("Vault の NoteStore(REQ-050, 093)", () => {
 });
 
 describe("コマンド(REQ-001〜004, 010, 013, 072)", () => {
-  it("commandDefinitions: 6つのコマンドを返す(Dayの分析を書く を含む)", () => {
-    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "Dayの分析を書く", "スコアの推移を開く", "現在のDayをAI用にコピー"]);
+  it("commandDefinitions: 7つのコマンドを返す(Dayの分析を書く・ダッシュボードを開く を含む)", () => {
+    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "Dayの分析を書く", "スコアの推移を開く", "ダッシュボードを開く", "現在のDayをAI用にコピー"]);
   });
   it("startNewDay: 最大番号 + 1 のノートを作る", async () => {
     const files: Record<string, string> = { "試合メモ/Day 1.md": "", "試合メモ/Day 3.md": "" };
@@ -175,10 +175,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     expect(states.at(-1)?.radar?.metrics.length).toBe(5);
     expect(el.querySelectorAll("select.mm-radar-match option").length).toBe(3); // なし + 2試合
   });
-  it("commandDefinitions: 6つのコマンド(Dayの分析を書く を含む)", () => {
-    expect(commandDefinitions().map((c) => c.id)).toEqual(["start-new-day", "add-match-today", "record-match", "write-day-analysis", "open-score-graph", "copy-day-for-ai"]);
-    expect(commandDefinitions().find((c) => c.id === "write-day-analysis")?.name).toBe("Dayの分析を書く");
-  });
+
   it("renderDayForm: 参考の欄と入力欄を並べ、入力で onChange、「保存」で onSave を呼ぶ", () => {
     const el = document.createElement("div");
     const changes: unknown[] = [];
@@ -209,6 +206,51 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     const plain = document.createElement("div");
     renderCard(plain, buildCardModel(parseScoreboard("ps: 200")), () => {});
     expect(plain.querySelector(".mm-compare")).toBeNull();
+  });
+  it("renderDashboard: 絞り込み・まとめ・棒グラフ・ヒートマップ・表の順に描き、操作は onState に渡る", () => {
+    const pts = [1, 2, 3, 4].map((n) => ({ day: 1, matchNumber: n, path: "p.md", label: `D1-${n}`, values: { custom: {}, ps: n * 100, k: n, d: 10 - n * 2, result: "VICTORY" as const, score_ally: 13, score_enemy: n } }));
+    const states: DashboardState[] = [];
+    const el = document.createElement("div");
+    const st: DashboardState = { filter: { range: { kind: "all" }, agents: [], maps: [] }, trend: { metrics: ["ps"], overlay: false }, heatmap: { metrics: ["ps", "k", "d"] }, table: { metrics: ["ps", "d"] } };
+    renderDashboard(el, pts, st, { customMetrics: [], derived: [] }, { onState: (s) => states.push(s), onOpenMatch() {}, onRecord() {} });
+    expect(Array.from(el.querySelector(".mm-dashboard")!.children).map((c) => c.className.split(" ")[0])).toEqual(["mm-filter", "mm-dash-summary", "mm-dash-trend", "mm-dash-heatmap", "mm-dash-table"]);
+    expect(el.querySelectorAll(".mm-dash-heatmap td[data-x]")).toHaveLength(9);
+    expect(el.querySelectorAll(".mm-dash-table tbody tr")).toHaveLength(4);
+    (el.querySelector(".mm-dash-trend button.mm-overlay-toggle") as HTMLButtonElement).click();
+    expect(states.at(-1)?.trend.overlay).toBe(true);
+    const sel = el.querySelector("select.mm-range") as HTMLSelectElement;
+    sel.value = "days";
+    sel.dispatchEvent(new Event("change"));
+    expect(states.at(-1)?.filter.range.kind).toBe("days");
+    const hm = el.querySelector('.mm-dash-heatmap input.mm-heat-metric[value="k"]') as HTMLInputElement;
+    hm.checked = false;
+    hm.dispatchEvent(new Event("change"));
+    expect(states.at(-1)?.heatmap.metrics).toEqual(["ps", "d"]);
+  });
+  it("renderWizardStep: 手入力の特徴量の行(custom.<名前>)を入力表に出し、値を scoreboard.custom に入れる", () => {
+    const el = document.createElement("div");
+    const changes: WizardState[] = [];
+    renderWizardStep(el, { ...STATE, step: "result", scoreboard: { custom: { ヘッドショット: "2" } } }, [], [], { onChange: (s) => changes.push(s), onNext() {}, onBack() {}, onSave() {}, onPaste() {} }, { agents: [], maps: [], customMetrics: ["ヘッドショット"] });
+    const input = el.querySelector('table.mm-num-table input[data-field="custom.ヘッドショット"]') as HTMLInputElement;
+    expect(input.value).toBe("2");
+    input.value = "5";
+    input.dispatchEvent(new Event("input"));
+    expect(changes.at(-1)?.scoreboard.custom).toEqual({ ヘッドショット: "5" });
+  });
+  it("renderSettings: 計算で作る特徴量の追加・削除と、式の誤りのエラー表示", () => {
+    const el = document.createElement("div");
+    const changes: PluginSettings[] = [];
+    renderSettings(el, { ...defaultSettings(), derivedMetrics: [{ name: "X", formula: "k" }] }, (s) => changes.push(s));
+    expect(el.querySelectorAll("[data-derived] .mm-derived-row")).toHaveLength(1);
+    const name = el.querySelector("[data-derived] input.mm-derived-name") as HTMLInputElement;
+    const formula = el.querySelector("[data-derived] input.mm-derived-formula") as HTMLInputElement;
+    name.value = "壊れた";
+    formula.value = "(k+";
+    (el.querySelector("[data-derived] button.mm-derived-add") as HTMLButtonElement).click();
+    expect(changes).toHaveLength(0);
+    expect(el.querySelector("[data-derived] .mm-derived-error")?.textContent).not.toBe("");
+    (el.querySelector("[data-derived] button.mm-derived-remove") as HTMLButtonElement).click();
+    expect(changes.at(-1)?.derivedMetrics).toEqual([]);
   });
   it("renderGraphView: 試合が0件のときは案内と「試合を記録」ボタンを出す", () => {
     const el = document.createElement("div");

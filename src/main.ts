@@ -4,10 +4,11 @@ import { replaceScoreboardBlock, splitMatches } from "./core/note";
 import { parseScoreboard, serializeScoreboard } from "./core/scoreboard";
 import type { NoteStore, ScoreboardValues } from "./core/types";
 import { collectPoints } from "./graph/aggregate";
-import { createDebouncer, isTargetPath, loadGraphState, saveGraphState } from "./graph/refresh";
+import { applyDerived } from "./graph/formula";
+import { createDebouncer, isTargetPath, loadDashboardState, loadGraphState, saveDashboardState, saveGraphState } from "./graph/refresh";
 import { loadSettings, saveSettings, type PluginSettings } from "./settings/settings";
 import { commandDefinitions, currentDayPath, saveDaySection, saveMatch, startNewDay } from "./shell/commands";
-import { renderCard, renderDayForm, renderGraphView, renderSettings, renderWizardStep } from "./shell/dom";
+import { renderCard, renderDashboard, renderDayForm, renderGraphView, renderSettings, renderWizardStep } from "./shell/dom";
 import { createVaultNoteStore, type VaultLike } from "./shell/vault-store";
 import { buildCardModel, buildMatchCompare } from "./view/card";
 import { createDraftManager } from "./wizard/draft";
@@ -18,6 +19,7 @@ import { checkConsistency, scoreboardToInput, toScoreboardValues } from "./wizar
 import { loadMatches } from "./core/note";
 
 export const GRAPH_VIEW_TYPE = "match-memo-graph";
+export const DASHBOARD_VIEW_TYPE = "match-memo-dashboard";
 
 /** この Plugin は接続だけを持つ。ロジックは src/shell と純粋な層にある。 */
 export default class MatchMemoPlugin extends Plugin {
@@ -31,6 +33,7 @@ export default class MatchMemoPlugin extends Plugin {
     this.store = createVaultNoteStore(this.app.vault as unknown as VaultLike);
 
     this.registerView(GRAPH_VIEW_TYPE, (leaf) => new GraphView(leaf, this));
+    this.registerView(DASHBOARD_VIEW_TYPE, (leaf) => new DashboardView(leaf, this));
     this.registerMarkdownCodeBlockProcessor("scoreboard", (source, el, ctx) => this.renderBlock(source, el, ctx));
 
     const actions: Record<string, () => Promise<void>> = {
@@ -39,12 +42,14 @@ export default class MatchMemoPlugin extends Plugin {
       "record-match": () => this.openWizard(),
       "write-day-analysis": () => this.writeDayAnalysis(),
       "open-score-graph": () => this.openGraph(),
+      "open-dashboard": () => this.openDashboard(),
       "copy-day-for-ai": () => this.copyDay(),
     };
     for (const def of commandDefinitions()) {
       this.addCommand({ id: def.id, name: def.name, callback: () => void this.guard(actions[def.id]) });
     }
     this.addRibbonIcon("bar-chart-2", "スコアの推移を開く", () => void this.guard(actions["open-score-graph"]));
+    this.addRibbonIcon("layout-dashboard", "ダッシュボードを開く", () => void this.guard(actions["open-dashboard"]));
     this.addRibbonIcon("pencil", "試合を記録", () => void this.guard(actions["record-match"]));
     this.addSettingTab(new MatchMemoSettingTab(this.app, this));
   }
@@ -89,6 +94,13 @@ export default class MatchMemoPlugin extends Plugin {
     const existing = this.app.workspace.getLeavesOfType(GRAPH_VIEW_TYPE)[0];
     const leaf = existing ?? this.app.workspace.getLeaf("tab");
     await leaf.setViewState({ type: GRAPH_VIEW_TYPE, active: true });
+    void this.app.workspace.revealLeaf(leaf);
+  }
+
+  async openDashboard(): Promise<void> {
+    const existing = this.app.workspace.getLeavesOfType(DASHBOARD_VIEW_TYPE)[0];
+    const leaf = existing ?? this.app.workspace.getLeaf("tab");
+    await leaf.setViewState({ type: DASHBOARD_VIEW_TYPE, active: true });
     void this.app.workspace.revealLeaf(leaf);
   }
 
@@ -191,7 +203,7 @@ class WizardModal extends Modal {
       onBack: () => { this.errors = []; this.state = goBack(this.state); this.render(); },
       onSave: () => void this.save(),
       onPaste: (text) => this.paste(text),
-    }, { agents: this.plugin.settings.agents, maps: this.plugin.settings.maps });
+    }, { agents: this.plugin.settings.agents, maps: this.plugin.settings.maps, customMetrics: this.plugin.settings.customMetrics });
   }
 
   private async next(): Promise<void> {
@@ -254,11 +266,46 @@ class GraphView extends ItemView {
 
   private async render(): Promise<void> {
     const s = this.plugin.settings;
-    const points = await collectPoints(this.plugin.store, s.folder);
+    const points = applyDerived(await collectPoints(this.plugin.store, s.folder), s.derivedMetrics, s.customMetrics);
     const state = { ...(await loadGraphState(this.plugin.kv)) };
     state.movingAverage = state.movingAverage || s.movingAverage;
-    renderGraphView(this.contentEl, points, state, s.customMetrics, {
+    renderGraphView(this.contentEl, points, state, [...s.customMetrics, ...s.derivedMetrics.map((d) => d.name)], {
       onState: (next) => void saveGraphState(this.plugin.kv, next).then(() => this.render()),
+      onOpenMatch: (path, n) => void this.app.workspace.openLinkText(`${path}#${n}戦目`, "", false),
+      onRecord: () => void this.plugin.openWizard(),
+    });
+  }
+}
+
+/** ダッシュボード(棒グラフ・相関のヒートマップ・色分けの表)。ノートの変更で描き直す。 */
+class DashboardView extends ItemView {
+  private refresh = createDebouncer(() => void this.render(), 500);
+
+  constructor(leaf: WorkspaceLeaf, private plugin: MatchMemoPlugin) {
+    super(leaf);
+  }
+  getViewType(): string { return DASHBOARD_VIEW_TYPE; }
+  getDisplayText(): string { return "ダッシュボード"; }
+  getIcon(): string { return "layout-dashboard"; }
+
+  async onOpen(): Promise<void> {
+    const touch = (path: string) => { if (isTargetPath(path, this.plugin.settings.folder)) this.refresh.call(); };
+    const vault = this.app.vault;
+    this.registerEvent(vault.on("create", (f) => touch(f.path)));
+    this.registerEvent(vault.on("modify", (f) => touch(f.path)));
+    this.registerEvent(vault.on("delete", (f) => touch(f.path)));
+    this.registerEvent(vault.on("rename", (f, old) => { touch(f.path); touch(old); }));
+    new ResizeObserver(() => this.refresh.call()).observe(this.contentEl);
+    await this.render();
+  }
+  async onClose(): Promise<void> { this.refresh.cancel(); }
+
+  private async render(): Promise<void> {
+    const s = this.plugin.settings;
+    const points = await collectPoints(this.plugin.store, s.folder);
+    const state = await loadDashboardState(this.plugin.kv);
+    renderDashboard(this.contentEl, points, state, { customMetrics: s.customMetrics, derived: s.derivedMetrics }, {
+      onState: (next) => void saveDashboardState(this.plugin.kv, next).then(() => this.render()),
       onOpenMatch: (path, n) => void this.app.workspace.openLinkText(`${path}#${n}戦目`, "", false),
       onRecord: () => void this.plugin.openWizard(),
     });

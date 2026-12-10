@@ -13,7 +13,7 @@ export interface MatchPoint {
   label: string;
 }
 
-export type RangeFilter = { kind: "all" } | { kind: "recent"; count: number } | { kind: "day"; day: number };
+export type RangeFilter = { kind: "all" } | { kind: "recent"; count: number } | { kind: "day"; day: number } | { kind: "days"; from: number; to: number };
 export interface Filter {
   range: RangeFilter;
   agents: string[];
@@ -92,3 +92,16 @@ export interface ChartModel {
   /** 値が1つもないとき true(「記録なし」を中央に出す)。 */
   empty: boolean;
 }
+
+/** ダッシュボードの状態(REQ-100〜107。T-0243 で追加)。 */
+export interface DashboardState {
+  filter: Filter;
+  /** 棒グラフ: 出す特徴量と、重ね合わせ(1枚にまとめる)かどうか。 */
+  trend: { metrics: MetricId[]; overlay: boolean };
+  /** 相関のヒートマップの特徴量。 */
+  heatmap: { metrics: MetricId[] };
+  /** 表の特徴量。 */
+  table: { metrics: MetricId[] };
+}
+/** 計算で作る特徴量(名前と式)。計算結果はノートには書かない。 */
+export interface DerivedDef { name: string; formula: string }
