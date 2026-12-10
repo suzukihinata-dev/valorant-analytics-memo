@@ -38,6 +38,13 @@ describe("styles.css", () => {
     for (const c of ["mm-day-form", "mm-day-reference", "mm-compare"]) expect(css).toContain(`.${c}`);
     expect(css).toMatch(/@media \(max-width: 600px\)[^@]*\.mm-day-form[^}]*grid-template-columns:\s*1fr\s*;/);
   });
+  it.fails("ダッシュボードのクラスがあり、色分けとヒートマップは CSS 変数だけで書く [T-0247]", () => {
+    for (const c of ["mm-dashboard", "mm-dash-trend", "mm-heatmap", "mm-heat-pos", "mm-heat-neg", "mm-good", "mm-bad", "mm-strong", "mm-diff-pos", "mm-diff-neg", "mm-overlay"]) expect(css).toContain(`.${c}`);
+    expect(css).toMatch(/\.mm-strong\s*\{[^}]*font-weight:\s*(?:700|bold)/);
+    expect(css).toMatch(/\.mm-good\s*\{[^}]*var\(--color-green\)/);
+    expect(css).toMatch(/\.mm-bad\s*\{[^}]*var\(--color-red\)/);
+    expect(css).toMatch(/\.mm-heat-pos[^{]*\{[^}]*--mm-heat/);
+  });
   it("色は Obsidian の CSS 変数(var(--...))だけで、固定の色を書かない", () => {
     expect(css).toContain("var(--");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);

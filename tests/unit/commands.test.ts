@@ -78,3 +78,12 @@ describe("新しいコマンドと保存(T-0226)", () => {
     expect(files["試合メモ/Day 1.md"]).toContain("## 1戦目\n### 試合結果\n```scoreboard\nps: 57\n```\n\n### 振り返り\n反省");
   });
 });
+
+describe("ダッシュボードのコマンド(T-0247)", () => {
+  it.fails("commandDefinitions が7つのコマンドを順に返し、ダッシュボードを開くがある [T-0247]", () => {
+    expect(commandDefinitions().map((c) => c.id)).toEqual(["start-new-day", "add-match-today", "record-match", "write-day-analysis", "open-score-graph", "open-dashboard", "copy-day-for-ai"]);
+    expect(commandDefinitions().find((c) => c.id === "open-dashboard")?.name).toBe("ダッシュボードを開く");
+    const ids = commandDefinitions().map((c) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
