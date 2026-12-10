@@ -209,3 +209,7 @@
 .mm-cond-row input.mm-cond-value { width: 6em; }
 .mm-table-filter { margin: 8px 0; }
 .mm-table-count { font-weight: 600; }
+
+/* テンプレート・分析設定 */
+.mm-template-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.mm-template-bar input.mm-template-name { min-width: 12em; }

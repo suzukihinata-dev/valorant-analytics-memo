@@ -109,15 +109,20 @@ export interface ChartModel {
   empty: boolean;
 }
 
+/** ダッシュボードの設定の一部(推移・ヒートマップ・表)。 */
+export type TrendSettings = { metrics: MetricId[]; overlay: boolean; /** 棒か折れ線か。なければ棒(T-0266 で追加) */ kind?: ChartKind };
+export type HeatmapSettings = { metrics: MetricId[]; /** 信頼区間の水準(%)。なければオフ(T-0289 で追加) */ confidence?: number; /** 非表示にした特徴量の組(pairKey)。なければなし(T-0289 で追加) */ hidden?: string[] };
+export type TableSettings = { metrics: MetricId[]; /** 一覧表だけのフィルター(T-0291 で追加) */ filter?: TableFilter };
+/** ページ全体の設定(絞り込み・推移・ヒートマップ・表)。名前を付けて保存する(REQ-122)。 */
+export interface DashboardView { filter: Filter; trend: TrendSettings; heatmap: HeatmapSettings; table: TableSettings }
+export interface NamedView<T> { name: string; value: T }
+
 /** ダッシュボードの状態(REQ-100〜107。T-0243 で追加)。 */
-export interface DashboardState {
-  filter: Filter;
-  /** 棒グラフ: 出す特徴量と、重ね合わせ(1枚にまとめる)かどうか。 */
-  trend: { metrics: MetricId[]; overlay: boolean; /** 棒か折れ線か。なければ棒(T-0266 で追加) */ kind?: ChartKind };
-  /** 相関のヒートマップの特徴量。 */
-  heatmap: { metrics: MetricId[]; /** 信頼区間の水準(%)。なければオフ(T-0289 で追加) */ confidence?: number; /** 非表示にした特徴量の組(pairKey)。なければなし(T-0289 で追加) */ hidden?: string[] };
-  /** 表の特徴量。 */
-  table: { metrics: MetricId[]; /** 一覧表だけのフィルター(T-0291 で追加) */ filter?: TableFilter };
+export interface DashboardState extends DashboardView {
+  /** 推移・ヒートマップのテンプレート(REQ-121。T-0292 で追加)。 */
+  templates?: { trend?: NamedView<TrendSettings>[]; heatmap?: NamedView<HeatmapSettings>[] };
+  /** 名前付きの分析設定(REQ-122。T-0292 で追加)。 */
+  presets?: NamedView<DashboardView>[];
 }
 /** 計算で作る特徴量(名前と式)。計算結果はノートには書かない。 */
 export interface DerivedDef { name: string; formula: string }
