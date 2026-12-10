@@ -88,18 +88,18 @@ describe("PS・trade の入力チェックと貼り付け(REQ-030, 034, 037)", (
 
 describe("不明 `?`(REQ-034, 039)", () => {
   const base = { result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セージ", ps: "57", k: "1", d: "8", a: "7" };
-  it.fails("validateScoreboardInput: `?` の欄は必須でも範囲でも検査しない [T-0200]", () => {
+  it("validateScoreboardInput: `?` の欄は必須でも範囲でも検査しない", () => {
     expect(validateScoreboardInput({ ...base, result: "?", agent: "?", ps: "?", k: "?", score_ally: "?" })).toEqual([]);
     expect(validateScoreboardInput({ ...base, ps: "" }).map((e) => e.field)).toEqual(["ps"]); // 空欄は従来どおりエラー
   });
-  it.fails("toScoreboardValues: `?` の欄は値にせず unknown に入れる [T-0200]", () => {
+  it("toScoreboardValues: `?` の欄は値にせず unknown に入れる", () => {
     const v = toScoreboardValues({ ...base, result: "?", ps: "?", k: "?", score_ally: "?" });
     expect(v.ps).toBeUndefined();
     expect(v.result).toBeUndefined();
     expect(v.unknown).toEqual(expect.arrayContaining(["result", "ps", "k", "score_ally"]));
     expect(v.d).toBe(8);
   });
-  it.fails("scoreboardToInput: 値を文字列に、不明のキーを `?` にする [T-0200]", () => {
+  it("scoreboardToInput: 値を文字列に、不明のキーを `?` にする", () => {
     const i = scoreboardToInput({ custom: { x: 2 }, result: "DEFEAT", score_ally: 8, score_enemy: 13, agent: "セージ", k: 9, d: 19, a: 4, unknown: ["ps"] });
     expect(i).toMatchObject({ result: "DEFEAT", score_ally: "8", score_enemy: "13", agent: "セージ", k: "9", d: "19", a: "4", ps: "?" });
     expect(i.custom).toEqual({ x: "2" });

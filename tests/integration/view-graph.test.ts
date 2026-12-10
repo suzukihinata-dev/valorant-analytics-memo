@@ -53,7 +53,7 @@ describe("PS・trade の表示と集計(REQ-044, 054, 056, 057)", () => {
 });
 
 describe("不明の表示と集計(REQ-047)", () => {
-  it.fails("buildCardModel: 不明のキーを unknown に入れ、値は入れない [T-0200]", () => {
+  it("buildCardModel: 不明のキーを unknown に入れ、値は入れない", () => {
     const m = buildCardModel(parseScoreboard("result: ?\nps: ?\nkda: 1/8/7"));
     expect(m.unknown).toEqual(expect.arrayContaining(["result", "ps"]));
     expect(m.main.ps).toBeUndefined();

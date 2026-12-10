@@ -52,7 +52,7 @@ describe("F4 保存形式と表示", () => {
     expect(main("acs: 40\nkda: 1/8/7")).toContain("ACS");
     expect(main("acs: 40\nkda: 1/8/7")).not.toContain("PS");
   });
-  it.fails("REQ-047 カードは「不明」と表示し、結果が不明なら結果なしの色にする [T-0199]", () => {
+  it("REQ-047 カードは「不明」と表示し、結果が不明なら結果なしの色にする", () => {
     const el = card("result: ?\nps: ?\nkda: 1/8/7");
     expect(el.querySelector(".mm-result-none")).not.toBeNull();
     expect(el.querySelector(".mm-card-main")?.textContent).toContain("不明");

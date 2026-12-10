@@ -40,9 +40,9 @@ describe("renderWizardStep", () => {
     for (const k of ["score_ally", "score_enemy", "ps", "k", "d", "a", "dmg_r"]) {
       const row = q(el, `table.mm-num-table [data-field="${k}"]`)?.closest("tr");
       expect(row?.querySelectorAll("th")).toHaveLength(1);
-      expect(row?.querySelectorAll("td input")).toHaveLength(1);
+      expect(row?.querySelectorAll("td input[data-field]")).toHaveLength(1);
     }
-    expect(el.querySelectorAll("button.mm-result-btn")).toHaveLength(3);
+    expect(el.querySelectorAll("button.mm-result-btn")).toHaveLength(4); // VICTORY・DEFEAT・DRAW・不明
   });
   it("必須の数値欄の項目名に「*」を付け、任意の項目には付けない", () => {
     const { el } = mount(base("result"));
@@ -95,7 +95,7 @@ describe("renderWizardStep", () => {
     const el = document.createElement("div");
     renderWizardStep(el, base("info", { scoreboard: { agent: "旧" } }), T, [], noop, { agents: ["ジェット", "セージ"], maps: [] });
     const sel = q<HTMLSelectElement>(el, 'select[data-field="agent"]');
-    expect(Array.from(sel.options).map((o) => o.value)).toEqual(["", "ジェット", "セージ", "旧"]);
+    expect(Array.from(sel.options).map((o) => o.value)).toEqual(["", "?", "ジェット", "セージ", "旧"]);
     expect(sel.value).toBe("旧");
   });
   it("マップの select の先頭は「未選択」の空の選択肢で、change で scoreboard.map が更新される", () => {
@@ -111,8 +111,8 @@ describe("renderWizardStep", () => {
   });
   it("options を省略しても select は描かれる(選択肢は空の選択肢と現在の値だけ)", () => {
     const { el } = mount(base("info", { scoreboard: { agent: "セージ" } }));
-    expect(Array.from(q<HTMLSelectElement>(el, 'select[data-field="agent"]').options).map((o) => o.value)).toEqual(["", "セージ"]);
-    expect(Array.from(q<HTMLSelectElement>(el, 'select[data-field="map"]').options).map((o) => o.value)).toEqual([""]);
+    expect(Array.from(q<HTMLSelectElement>(el, 'select[data-field="agent"]').options).map((o) => o.value)).toEqual(["", "?", "セージ"]);
+    expect(Array.from(q<HTMLSelectElement>(el, 'select[data-field="map"]').options).map((o) => o.value)).toEqual(["", "?"]);
   });
   it("select のエラー欄に mm-invalid が付き、理由が select の次の要素に出る", () => {
     const { el } = mount(base("info"), [{ field: "agent", message: "エージェントを選んでください" }]);
@@ -122,7 +122,7 @@ describe("renderWizardStep", () => {
   });
   it("result の画面の数値欄の順が PS、キル、…、トレード、ファースト・キル、設置、解除、ACS の順で、econ の欄がない", () => {
     const { el } = mount(base("result"));
-    const keys = Array.from(el.querySelectorAll("table.mm-num-table input")).map((i) => (i as HTMLElement).dataset.field);
+    const keys = Array.from(el.querySelectorAll("table.mm-num-table input[data-field]")).map((i) => (i as HTMLElement).dataset.field);
     expect(keys.slice(0, 11)).toEqual(["score_ally", "score_enemy", "ps", "k", "d", "a", "trade", "fb", "plants", "defuses", "acs"]);
     expect(keys).not.toContain("econ");
   });

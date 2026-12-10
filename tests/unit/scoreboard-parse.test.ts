@@ -78,9 +78,10 @@ describe("parseScoreboard の不明 `?`(T-0202)", () => {
     expect(p.values.ps).toBe(57);
     expect(p.values.unknown ?? []).not.toContain("ps");
   });
-  it("custom.x: ? と知らないキーの ? は unknownLines に元のまま残す", () => {
+  it("custom.x: ? は今までどおり読めない行、知らないキーの ? は unknownLines に元のまま残す", () => {
     const p = parseScoreboard("custom.x: ?\nmemo: ?");
-    expect(p.unknownLines).toEqual(["custom.x: ?", "memo: ?"]);
+    expect(p.unreadable).toEqual([{ line: 1, text: "custom.x: ?" }]);
+    expect(p.unknownLines).toEqual(["memo: ?"]);
     expect(p.values.unknown ?? []).toEqual([]);
   });
   it("不明がなければ unknown は付かない", () => {
