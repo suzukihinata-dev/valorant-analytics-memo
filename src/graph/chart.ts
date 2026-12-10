@@ -5,7 +5,7 @@ import type { ChartModel, MatchPoint, MetricId } from "./types";
 /** グラフの余白と高さ(px)。 */
 export const CHART_LAYOUT = { height: 200, padL: 40, padR: 12, padT: 12, padB: 24 } as const;
 
-export interface ChartOptions { width: number; movingAverage: boolean }
+export interface ChartOptions { width: number; movingAverage: boolean; /** 省略は折れ線(T-0213 で追加) */ kind?: "line" | "bar" }
 
 /** 縦軸の範囲(最小・最大に幅の10%、下端は0未満にしない、全部同じ値なら±1)と3本の目盛り。 */
 export function computeAxis(values: number[]): { min: number; max: number; ticks: number[] } {
@@ -99,7 +99,7 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
     }
   }
   return {
-    width, height, segments, dots,
+    width, height, kind: "line", bars: [], segments, dots,
     yAxis: { min: axis.min, max: axis.max, ticks: axis.ticks.map((t) => ({ y: yAt(t), label: formatTick(t) })) },
     xTicks: xTickLabels(points, width).flatMap((label, i) => (label === null ? [] : [{ x: xAt(i), label }])),
     average: avg === null ? null : { y: yAt(avg), label: `平均 ${formatTick(avg)}` },
