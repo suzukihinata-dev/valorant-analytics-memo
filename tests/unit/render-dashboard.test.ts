@@ -34,7 +34,7 @@ describe("renderDashboard(T-0247)", () => {
   });
   it("絞り込み・まとめ・棒グラフ・ヒートマップ・表の順に描く", () => {
     const order = Array.from(q(mount().el, ".mm-dashboard").children).map((c) => c.className.split(" ")[0]);
-    expect(order).toEqual(["mm-filter", "mm-dash-summary", "mm-dash-trend", "mm-dash-heatmap", "mm-dash-table"]);
+    expect(order).toEqual(["mm-dash-summary", "mm-filter", "mm-dash-trend", "mm-dash-heatmap", "mm-dash-table"]);
   });
   it("期間: すべて・直近N・Dayの範囲の選択と入力で onState に新しい filter を渡す", () => {
     const m = mount();
@@ -115,10 +115,9 @@ describe("renderDashboard(T-0247)", () => {
     expect(c("d", "ps").style.getPropertyValue("--mm-heat")).toBe("1");
     expect(c("k", "ps").title).toBe("PS × キル: r=1.00 (n=4)");
     expect(m.el.querySelectorAll(".mm-dash-heatmap td[data-x]")).toHaveLength(9);
-    const box = q<HTMLInputElement>(m.el, '.mm-dash-heatmap input.mm-heat-metric[value="k"]');
-    expect(box.checked).toBe(true);
-    box.checked = false;
-    fire(box, "change");
+    const box = q<HTMLButtonElement>(m.el, '.mm-dash-heatmap button.mm-heat-metric[data-metric="k"]');
+    expect(box.classList.contains("mm-on")).toBe(true);
+    box.click();
     expect(m.states.at(-1)?.heatmap.metrics).toEqual(["ps", "d"]);
   });
   it("ヒートマップは値が足りない組を「−」で色なしにし、対角線は 1.00。特徴量が2つ未満なら案内", () => {
@@ -170,6 +169,6 @@ describe("renderDashboard(T-0247)", () => {
     expect(m.el.querySelectorAll(".mm-dash-trend .mm-chart-card")).toHaveLength(2);
     expect(Array.from(m.el.querySelectorAll('.mm-dash-table td[data-metric="custom.KA/D"]')).map((c) => c.textContent)).toEqual(["2.00", "3.00", "−"]);
     expect(q<HTMLElement>(m.el, '.mm-dash-heatmap td[data-x="custom.ヘッド"][data-y="k"]').textContent).not.toBeNull();
-    expect(m.el.querySelector('.mm-dash-heatmap input.mm-heat-metric[value="custom.KA/D"]')).not.toBeNull();
+    expect(m.el.querySelector('.mm-dash-heatmap button.mm-heat-metric[data-metric="custom.KA/D"]')).not.toBeNull();
   });
 });

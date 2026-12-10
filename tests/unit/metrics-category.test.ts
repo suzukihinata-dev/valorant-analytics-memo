@@ -61,7 +61,7 @@ describe("ダッシュボードのヒートマップ", () => {
   };
   it("グループ(スコア・勝敗・ピック・ステージ)に分けて選べる", () => {
     const { el } = mount(["win", "agent:セージ"]);
-    const group = (g: string) => Array.from(el.querySelectorAll<HTMLInputElement>(`.mm-dash-heatmap .mm-heat-group[data-group="${g}"] input.mm-heat-metric`)).map((b) => b.value);
+    const group = (g: string) => Array.from(el.querySelectorAll<HTMLButtonElement>(`.mm-dash-heatmap .mm-heat-group[data-group="${g}"] button.mm-heat-metric`)).map((b) => b.dataset.metric);
     expect(group("result")).toEqual(["win"]);
     expect(group("pick")).toEqual(["agent:セージ", "agent:ジェット"]);
     expect(group("stage")).toEqual(["map:アセント", "map:ヘイヴン"]);
@@ -70,9 +70,7 @@ describe("ダッシュボードのヒートマップ", () => {
   it("セルに相関が出て、選択を変えると onState に渡る", () => {
     const { el, states } = mount(["win", "agent:セージ", "map:アセント"]);
     expect(el.querySelector('.mm-dash-heatmap td[data-x="agent:セージ"][data-y="win"]')?.getAttribute("data-r")).toBe("1");
-    const box = el.querySelector('.mm-dash-heatmap input.mm-heat-metric[value="map:ヘイヴン"]') as HTMLInputElement;
-    box.checked = true;
-    box.dispatchEvent(new Event("change"));
+    (el.querySelector('.mm-dash-heatmap button.mm-heat-metric[data-metric="map:ヘイヴン"]') as HTMLButtonElement).click();
     expect(states.at(-1)?.heatmap.metrics).toEqual(["win", "agent:セージ", "map:アセント", "map:ヘイヴン"]);
   });
   it("初期の選択に勝利が入っている", () => {

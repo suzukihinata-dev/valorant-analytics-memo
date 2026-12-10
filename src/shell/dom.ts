@@ -575,6 +575,13 @@ function missingEditor(cur: MissingFilter | undefined, defs: { id: string; label
   return box;
 }
 
+/** セクションの見出し(大きなタイトルと、一言の説明)。 */
+function sectionTitle(title: string, sub: string): HTMLElement {
+  const h = node("div", "mm-section-title");
+  h.append(node("span", "mm-section-name", title), node("span", "mm-section-sub", sub));
+  return h;
+}
+
 /** 色の凡例(色見本と意味を並べる)。緑・赤の意味を画面に書く。 */
 function legend(items: [swatch: "green" | "red" | "gray" | "strong" | "dot" | "none", text: string][]): HTMLElement {
   const box = node("div", "mm-legend");
@@ -1120,16 +1127,17 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   }
   const basis = state.trend.metrics.map((id) => metricLabel(id, custom)).join("・");
   perf.append(node("span", "mm-filter-note", basis === "" ? "判定する特徴量を推移で選んでください" : `判定: ${basis}(平均より標準偏差1つ分以上の差)`));
-  root.append(filterBox);
+  filterBox.prepend(sectionTitle("絞り込み", "分析する試合を選びます。まとめ・推移・ヒートマップに効きます"));
 
   // まとめ
   const summaryEl = summaryBox(filtered, "mm-dash-summary");
+  summaryEl.prepend(sectionTitle("成績のまとめ", "絞り込んだ試合全体の平均です"));
   summaryEl.append(legend([["green", "緑の ▲ = 直近5試合の平均が全体の平均より上"], ["red", "赤の ▼ = 直近5試合の平均が全体の平均より下(6試合以上あるとき)"]]));
-  root.append(summaryEl);
+  root.append(summaryEl, filterBox); // まとめを上、絞り込みをその下に置く
 
   // 特徴量ごとの棒グラフ(並べる・重ね合わせ)
   const trend = node("div", "mm-dash-trend");
-  trend.append(node("div", "mm-chart-title", "特徴量ごとの推移"));
+  trend.append(sectionTitle("特徴量ごとの推移", "試合ごとの値の変化。平均より大きく良かった試合を強調します"));
   const chips = node("div", "mm-chips");
   for (const m of defs) {
     const on = state.trend.metrics.includes(m.id);
@@ -1202,7 +1210,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
 
   // 相関のヒートマップ
   const heat = node("div", "mm-dash-heatmap");
-  heat.append(node("div", "mm-chart-title", "特徴量の相関(ピアソンの r)"));
+  heat.append(sectionTitle("特徴量どうしの相関(ヒートマップ)", "どの特徴量が一緒に動くか(ピアソンの相関係数 r)"));
   // 選択肢: スコア(数値の特徴量)・勝敗・ピック・ステージ。ピックとステージは期間の絞り込み前の試合から自動で出す。
   const heatDefs = [
     ...defs.map((m) => ({ ...m, group: "score" })),
@@ -1218,19 +1226,16 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   for (const [group, title] of [["score", "スコア"], ["result", "勝敗"], ["pick", "ピック"], ["stage", "ステージ"]]) {
     const members = heatDefs.filter((m) => m.group === group);
     if (members.length === 0) continue;
-    const box = node("div", "mm-heat-group mm-radar-controls");
+    const box = node("div", "mm-heat-group");
     box.dataset.group = group;
     box.append(node("span", "mm-heat-group-title", title));
     for (const m of members) {
-      const label = node("label", "mm-check");
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.className = "mm-heat-metric";
-      input.value = m.id;
-      input.checked = state.heatmap.metrics.includes(m.id);
-      input.addEventListener("change", () => emit({ heatmap: { ...state.heatmap, metrics: heatDefs.map((x) => x.id).filter((id) => (id === m.id ? input.checked : state.heatmap.metrics.includes(id))) } }));
-      label.append(input, document.createTextNode(m.label));
-      box.append(label);
+      const on = state.heatmap.metrics.includes(m.id);
+      const chip = node("button", `mm-chip mm-heat-metric${on ? " mm-on" : ""}`, m.label);
+      chip.dataset.metric = m.id;
+      chip.setAttribute("aria-pressed", String(on));
+      chip.addEventListener("click", () => emit({ heatmap: { ...state.heatmap, metrics: heatDefs.map((x) => x.id).filter((id) => (id === m.id ? !on : state.heatmap.metrics.includes(id))) } }));
+      box.append(chip);
     }
     heatChecks.append(box);
   }
@@ -1313,18 +1318,15 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   const tf = state.table.filter;
   const tableRows = applyTableFilter(filtered, tf, state.table.metrics);
   const tableBox = node("div", "mm-dash-table");
-  tableBox.append(node("div", "mm-chart-title", "試合の一覧(平均との差で色分け)"));
-  const tChecks = node("div", "mm-radar-controls");
+  tableBox.append(sectionTitle("試合の一覧", "平均との差で色分けします"));
+  const tChecks = node("div", "mm-chips");
   for (const m of defs) {
-    const label = node("label", "mm-check");
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    box.className = "mm-table-metric";
-    box.value = m.id;
-    box.checked = state.table.metrics.includes(m.id);
-    box.addEventListener("change", () => emit({ table: { metrics: defs.map((x) => x.id).filter((id) => (id === m.id ? box.checked : state.table.metrics.includes(id))) } }));
-    label.append(box, document.createTextNode(m.label));
-    tChecks.append(label);
+    const on = state.table.metrics.includes(m.id);
+    const chip = node("button", `mm-chip mm-table-metric${on ? " mm-on" : ""}`, m.label);
+    chip.dataset.metric = m.id;
+    chip.setAttribute("aria-pressed", String(on));
+    chip.addEventListener("click", () => emit({ table: { ...state.table, metrics: defs.map((x) => x.id).filter((id) => (id === m.id ? !on : state.table.metrics.includes(id))) } }));
+    tChecks.append(chip);
   }
   tableBox.append(tChecks);
   // 表だけのフィルター(結果・成績・条件)。まとめやグラフには効かない(REQ-120)
