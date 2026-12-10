@@ -30,7 +30,7 @@ describe("styles.css", () => {
     expect(css).toMatch(/\.mm-wizard input:not\(\[type="checkbox"\]\)/);
     expect(css).toMatch(/\.mm-wizard input:not\(\[type="checkbox"\]\):focus/);
   });
-  it.fails("styles.css に .mm-radar・.mm-kind があり、棒グラフ用の指定で固定の色を書かない [T-0215]", () => {
+  it("styles.css に .mm-radar・.mm-kind があり、棒グラフ用の指定で固定の色を書かない", () => {
     expect(css).toMatch(/\.mm-radar\s*\{/);
     expect(css).toMatch(/\.mm-kind\s*\{/);
   });

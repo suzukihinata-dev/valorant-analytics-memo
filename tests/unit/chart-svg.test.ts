@@ -42,7 +42,7 @@ describe("renderChartSvg", () => {
 describe("renderChartSvg の棒グラフ(T-0215)", () => {
   const bars = (vals: [number, "VICTORY" | "DEFEAT" | "DRAW" | undefined][]) =>
     renderChartSvg(buildChartModel(vals.map(([acs, r], i) => pt(i + 1, acs, r)), "acs", { width: 600, movingAverage: false, kind: "bar" }));
-  it.fails("棒を rect.mm-bar で描き、結果のクラス・data-path・data-match・title が付く。点は描かない [T-0215]", () => {
+  it("棒を rect.mm-bar で描き、結果のクラス・data-path・data-match・title が付く。点は描かない", () => {
     const s = bars([[10, "VICTORY"], [30, "DEFEAT"], [20, "DRAW"], [5, undefined]]);
     expect(s.match(/<rect class="mm-bar /g)).toHaveLength(4);
     for (const c of ["mm-bar-win", "mm-bar-loss", "mm-bar-draw"]) expect(s).toContain(c);

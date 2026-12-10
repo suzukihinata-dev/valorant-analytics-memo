@@ -81,3 +81,19 @@
 .mm-num-table td .mm-error { order: 3; flex-basis: 100%; }
 .mm-num-table td input:disabled { opacity: 0.5; }
 .mm-wizard .mm-unknown-box { margin: 0; }
+
+/* 指標ごとのグラフ: 折れ線 ⇄ 棒の切り替え */
+.mm-chart-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mm-kind { font-size: var(--font-ui-smaller); padding: 2px 8px; }
+
+/* レーダーチャート */
+.mm-radar { margin: 16px 0; }
+.mm-radar-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 0; }
+.mm-radar-controls .mm-radar-recent { width: 4em; }
+.mm-radar-chart { display: flex; justify-content: center; }
+.mm-radar-chart svg { max-width: 100%; height: auto; }
+.mm-radar-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.mm-radar-legend-item::before { content: ""; display: inline-block; width: 12px; height: 4px; margin-right: 6px; vertical-align: middle; background: currentColor; }
+.mm-radar-legend .mm-radar-all { color: var(--text-muted); }
+.mm-radar-legend .mm-radar-recent { color: var(--text-accent); }
+.mm-radar-legend .mm-radar-match { color: var(--color-orange); }

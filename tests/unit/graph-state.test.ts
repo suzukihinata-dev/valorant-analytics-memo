@@ -43,7 +43,7 @@ describe("loadGraphState / saveGraphState", () => {
 
 describe("graphState の棒・レーダー(T-0215)", () => {
   const WITH: GraphViewState = { ...SAVED, chartKinds: { ps: "bar", kd: "line" }, radar: { metrics: ["ps", "kd", "trade_r"], recent: 3, match: "p.md#2" } };
-  it.fails("chartKinds・radar を保存して復元できる [T-0215]", async () => {
+  it("chartKinds・radar を保存して復元できる", async () => {
     const { store } = memory();
     await saveGraphState(store, WITH);
     expect(await loadGraphState(store)).toEqual(WITH);

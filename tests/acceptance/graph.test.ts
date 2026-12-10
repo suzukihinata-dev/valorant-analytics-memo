@@ -29,7 +29,7 @@ describe("F5 グラフ画面", () => {
     expect(pts).toHaveLength(1);
     expect(metricValue(pts[0], "acs")).toBeNull();
   });
-  it.fails("REQ-053 画面の構成 [T-0212]", () => {
+  it("REQ-053 画面の構成", () => {
     const el = document.createElement("div");
     renderGraphView(el, [pt(1, 1, { acs: 1 })], STATE, [], noop);
     const order = Array.from(el.querySelector(".mm-graph")!.children).map((c) => c.className.split(" ")[0]);
@@ -79,7 +79,7 @@ describe("F5 グラフ画面", () => {
   });
   // 注: 状態の型(chartKinds・radar)は基本設計で決まる。ここでは型に依存しない形で書き、IMP で型付きに直す。
   const withState = (extra: object) => ({ ...STATE, ...extra }) as unknown as GraphViewState;
-  it.fails("REQ-061 棒グラフへの切り替え [T-0212]", () => {
+  it("REQ-061 棒グラフへの切り替え", () => {
     const pts = [pt(1, 1, { ps: 10, result: "VICTORY" }), pt(1, 2, { result: "DEFEAT" }), pt(1, 3, { ps: 30, result: "DEFEAT" })];
     const bar = document.createElement("div");
     renderGraphView(bar, pts, withState({ metrics: ["ps"], chartKinds: { ps: "bar" } }), [], noop);
@@ -100,7 +100,7 @@ describe("F5 グラフ画面", () => {
     (el.querySelector('button.mm-kind[data-metric="ps"]') as HTMLButtonElement).click();
     expect((states.at(-1) as unknown as { chartKinds: Record<string, string> }).chartKinds).toEqual({ ps: "bar" });
   });
-  it.fails("REQ-062 レーダーチャート [T-0212]", () => {
+  it("REQ-062 レーダーチャート", () => {
     const pts = [pt(1, 1, { ps: 100, result: "VICTORY" }), pt(1, 2, { ps: 200, result: "DEFEAT" })];
     const radar = { metrics: ["ps", "kd", "dmg_r"], recent: 1, match: null };
     const el = document.createElement("div");
@@ -132,7 +132,7 @@ describe("F5 グラフ画面", () => {
     m.dispatchEvent(new Event("change"));
     expect((states.at(-1) as unknown as { radar: { match: string } }).radar.match).toBe("試合メモ/Day 1.md#2");
   });
-  it.fails("REQ-063 棒・レーダーの設定の保存 [T-0212]", async () => {
+  it("REQ-063 棒・レーダーの設定の保存", async () => {
     let data: Record<string, unknown> = {};
     const kv = { load: async () => data, save: async (d: Record<string, unknown>) => { data = d; } };
     const saved = withState({ chartKinds: { ps: "bar" }, radar: { metrics: ["ps", "kd", "trade_r"], recent: 3, match: "試合メモ/Day 1.md#2" } });
