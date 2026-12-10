@@ -864,7 +864,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
 
   // 特徴量ごとの棒グラフ(並べる・重ね合わせ)
   const trend = node("div", "mm-dash-trend");
-  trend.append(node("div", "mm-chart-title", "特徴量ごとの推移(棒グラフ)"));
+  trend.append(node("div", "mm-chart-title", "特徴量ごとの推移"));
   const chips = node("div", "mm-chips");
   for (const m of defs) {
     const on = state.trend.metrics.includes(m.id);
@@ -876,13 +876,23 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   trend.append(chips);
   const toggle = node("button", "mm-overlay-toggle", state.trend.overlay ? "並べる" : "重ね合わせ");
   toggle.addEventListener("click", () => emit({ trend: { ...state.trend, overlay: !state.trend.overlay } }));
-  trend.append(toggle);
+  const trendKind = state.trend.kind ?? "bar";
+  const kindBox = node("span", "mm-kind-group");
+  for (const [k, label] of [["bar", "棒グラフ"], ["line", "折れ線グラフ"]] as const) {
+    const b = node("button", `mm-kind-toggle${trendKind === k ? " mm-on" : ""}`, label);
+    b.dataset.kind = k;
+    b.addEventListener("click", () => emit({ trend: { ...state.trend, kind: k } }));
+    kindBox.append(b);
+  }
+  const trendTools = node("div", "mm-trend-tools");
+  trendTools.append(kindBox, toggle);
+  trend.append(trendTools);
   const chartWidth = w === 0 ? 600 : Math.max(300, w - 16);
   if (state.trend.metrics.length === 0) {
     trend.append(node("p", "mm-empty", "特徴量を選んでください"));
   } else if (state.trend.overlay) {
     const box = node("div", "mm-overlay");
-    box.innerHTML = renderOverlaySvg(buildOverlayModel(filtered, state.trend.metrics, { width: chartWidth }, custom));
+    box.innerHTML = renderOverlaySvg(buildOverlayModel(filtered, state.trend.metrics, { width: chartWidth, kind: trendKind, highlight: true }, custom));
     trend.append(box);
   } else {
     const charts = node("div", "mm-charts");
@@ -890,14 +900,14 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
       const card = node("div", "mm-chart-card");
       card.append(node("div", "mm-chart-title", defs.find((m) => m.id === id)?.label ?? id));
       const holder = node("div", "mm-chart");
-      holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: "bar" }));
+      holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: trendKind, highlight: true }));
       card.append(holder);
       charts.append(card);
     }
     trend.append(charts);
   }
   trend.addEventListener("click", (e) => {
-    const c = (e.target as Element).closest?.("rect.mm-bar[data-path], rect.mm-overlay-bar[data-path]") as SVGElement | null;
+    const c = (e.target as Element).closest?.("rect.mm-bar[data-path], rect.mm-overlay-bar[data-path], circle.mm-dot[data-path], circle.mm-overlay-dot[data-path]") as SVGElement | null;
     if (c) handlers.onOpenMatch(c.getAttribute("data-path") ?? "", Number(c.getAttribute("data-match")));
   });
   root.append(trend);

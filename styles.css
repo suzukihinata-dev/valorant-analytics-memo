@@ -161,3 +161,8 @@
 .mm-filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .mm-filter-chips input[type="number"] { width: 4.5em; }
 .mm-filter-note { color: var(--text-faint); font-size: var(--font-ui-smaller); }
+.mm-trend-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.mm-kind-group { display: inline-flex; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s, 6px); overflow: hidden; }
+.mm-kind-group .mm-kind-toggle { border: none; border-radius: 0; box-shadow: none; background: transparent; }
+.mm-kind-group .mm-kind-toggle.mm-on { background: var(--interactive-accent); color: var(--text-on-accent); }
+.mm-dot-out { stroke: var(--text-normal); stroke-width: 2; }

@@ -55,7 +55,7 @@ describe("v0.9.0 ダッシュボードの改善", () => {
     expect(boxes).toEqual(expect.arrayContaining(["win", "agent:セージ", "agent:ジェット", "map:アセント", "map:ヘイヴン"]));
   });
 
-  it.fails("REQ-112 棒と折れ線を切り替えられ、アウトパフォームの点が大きい [T-0266]", () => {
+  it("REQ-112 棒と折れ線を切り替えられ、アウトパフォームの点が大きい", () => {
     const line = mount(five, state({ trend: { metrics: ["ps"], overlay: false, kind: "line" } }));
     const radii = Array.from(line.querySelectorAll(".mm-chart-card circle.mm-dot")).map((c) => Number(c.getAttribute("r")));
     expect(radii).toHaveLength(5);
