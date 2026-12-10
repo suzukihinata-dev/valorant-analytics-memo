@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createInitialState, goBack, goNext } from "../../src/wizard/flow";
-import type { StepId, WizardState } from "../../src/wizard/types";
+import { STEP_ORDER, type StepId, type WizardState } from "../../src/wizard/types";
 
 const OK = { result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セージ", ps: "57", k: "1", d: "8", a: "7" };
 const at = (step: StepId, over: Partial<WizardState> = {}): WizardState => ({ ...createInitialState([], 1), step, ...over });
@@ -52,5 +52,19 @@ describe("goBack", () => {
     const b = goBack(s);
     expect(b.scoreboard).toEqual({ acs: "5" });
     expect(b.fields).toEqual({ good: ["x"] });
+  });
+});
+
+describe("新しい画面の順(T-0226)", () => {
+  const at2 = (step: string) => ({ step, matchNumber: 1, fields: {}, scoreboard: { result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セージ", ps: "57", k: "1", d: "8", a: "7" } }) as unknown as Parameters<typeof goNext>[0];
+  it.fails("STEP_ORDER が info → result → reflection → confirm で、goNext・goBack がそれに従う [T-0226]", () => {
+    expect([...STEP_ORDER]).toEqual(["info", "result", "reflection", "confirm"]);
+    const seen: string[] = [];
+    let s = at2("info");
+    for (let i = 0; i < 4; i++) { seen.push(s.step); s = goNext(s).state; }
+    expect(seen).toEqual(["info", "result", "reflection", "confirm"]);
+    expect(goBack(at2("confirm")).step).toBe("reflection");
+    expect(goBack(at2("reflection")).step).toBe("result");
+    expect(goBack(at2("info")).step).toBe("info");
   });
 });
