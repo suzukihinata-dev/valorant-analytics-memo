@@ -39,7 +39,7 @@ describe("F4 スコアボードの入力", () => {
     expect(css).not.toMatch(/\.mm-num-table[^}]*overflow-x/);
   });
   // 注: 選択肢の渡し方は基本設計(T-0152 系の次の BD)で決まる。ここでは型に依存しない形で書き、IMP で型付きに直す。
-  it.fails("REQ-024 エージェント・マップの選択式 [T-0164]", () => {
+  it("REQ-024 エージェント・マップの選択式", () => {
     const render = renderWizardStep as unknown as (...a: unknown[]) => void;
     const opts = { agents: ["ジェット", "セージ"], maps: ["アセント", "バインド"] };
     const el = document.createElement("div");

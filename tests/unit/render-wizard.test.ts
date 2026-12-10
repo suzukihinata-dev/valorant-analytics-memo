@@ -26,11 +26,11 @@ describe("renderWizardStep", () => {
     expect(q<HTMLInputElement>(el, '[data-field="agent"]').value).toBe("セージ");
     expect(q(el, '[data-field="map"]')).not.toBeNull();
   });
-  it("briefing・analysis・freeform はテンプレートの欄を出す(list は「＋項目を追加」ボタンつき)", () => {
+  it("briefing・analysis・freeform はテンプレートの欄を出す(list も複数行の textarea で、追加ボタンはない)", () => {
     const b = mount(base("briefing", { fields: { focus: ["詰める"] } })).el;
     expect(b.textContent).toContain("この試合で意識すること");
-    expect(q<HTMLInputElement>(b, '[data-field="focus"] input').value).toBe("詰める");
-    expect(b.querySelectorAll("button.mm-add").length).toBe(2);
+    expect(q<HTMLTextAreaElement>(b, '[data-field="focus"] textarea').value).toBe("詰める");
+    expect(b.querySelectorAll("textarea.mm-editor").length).toBe(2);
     expect(q(mount(base("freeform")).el, 'textarea[data-field="free"]')).not.toBeNull();
   });
   it("result の画面は数値欄を table.mm-num-table の行で出し、各入力欄に data-field を付ける", () => {
@@ -73,8 +73,8 @@ describe("renderWizardStep", () => {
     const b = mount(base("briefing", { fields: { focus: ["詰める"] } })).el;
     expect(b.querySelector("button.mm-add")).toBeNull();
     expect(b.querySelector(".mm-list")).toBeNull();
-    expect(q<HTMLTextAreaElement>(b, '[data-field="focus"] textarea').rows).toBeGreaterThanOrEqual(5);
-    expect(q<HTMLTextAreaElement>(mount(base("freeform")).el, '[data-field="free"] textarea, textarea[data-field="free"]').rows).toBeGreaterThanOrEqual(5);
+    expect(Number(q<HTMLTextAreaElement>(b, '[data-field="focus"] textarea').rows)).toBeGreaterThanOrEqual(5);
+    expect(Number(q<HTMLTextAreaElement>(mount(base("freeform")).el, '[data-field="free"] textarea, textarea[data-field="free"]').rows)).toBeGreaterThanOrEqual(5);
   });
   it("list の textarea の値は項目を改行でつないだもので、入力すると空行を捨て行頭の「- 」を取った配列が onChange に渡る", () => {
     const m = mount(base("briefing", { fields: { focus: ["詰める", "引く"] } }));
@@ -150,11 +150,5 @@ describe("renderWizardStep", () => {
     ta.dispatchEvent(new Event("input"));
     expect(m.pastes).toEqual(["VICTORY 13 : 2"]);
   });
-  it("list の「＋項目を追加」で入力行が1行増える", () => {
-    const m = mount(base("briefing", { fields: { focus: ["a"] } }));
-    const before = m.el.querySelectorAll('[data-field="focus"] input').length;
-    q<HTMLButtonElement>(m.el, '[data-field="focus"] button.mm-add').click();
-    expect(m.el.querySelectorAll('[data-field="focus"] input').length).toBe(before + 1);
-    expect(m.changes.at(-1)?.fields.focus).toEqual(["a", ""]);
-  });
+
 });
