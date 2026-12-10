@@ -14,6 +14,10 @@ export interface ScoreboardValues {
   d?: number;
   a?: number;
   econ?: number;
+  /** 1ラウンド目のサイド(T-0341 で追加)。 */
+  start_side?: "attack" | "defense";
+  /** ラウンドごとの勝敗(攻撃/防衛。T-0341 で追加)。 */
+  rounds?: import("./rounds").RoundRecord[];
   fb?: number;
   plants?: number;
   defuses?: number;
