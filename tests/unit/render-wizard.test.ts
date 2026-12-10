@@ -218,12 +218,12 @@ describe("renderWizardStep の手入力の特徴量(T-0247)", () => {
     renderWizardStep(el, base("result", { scoreboard }), T, errors, { ...noop, onChange: (s) => changes.push(s) }, OPTS);
     return { el, changes };
   };
-  it("options.customMetrics の名前ごとに、標準の項目の後ろに行を足す(必須の印なし、「不明」のチェックなし)", () => {
+  it("options.customMetrics の名前ごとに、「追加の指標」の表に行を足す(必須の印なし、「不明」のチェックなし)", () => {
     const { el } = render({});
-    const rows = Array.from(el.querySelectorAll("table.mm-num-table tbody tr"));
+    const rows = Array.from(el.querySelectorAll("table.mm-custom-table tbody tr"));
     const keys = rows.map((r) => r.querySelector("input[data-field]")?.getAttribute("data-field"));
-    expect(keys.slice(-2)).toEqual(["custom.ヘッドショット", "custom.HS2"]);
-    const row = rows[rows.length - 2];
+    expect(keys).toEqual(["custom.ヘッドショット", "custom.HS2"]);
+    const row = rows[0];
     expect(row.querySelector("th")?.textContent).toBe("ヘッドショット");
     expect(row.querySelector('input[type="checkbox"]')).toBeNull();
   });
@@ -247,5 +247,22 @@ describe("renderWizardStep の手入力の特徴量(T-0247)", () => {
   });
   it("customMetrics がなければ今までどおり(特徴量の行なし)", () => {
     expect(mount(base("result")).el.querySelectorAll('input[data-field^="custom."]')).toHaveLength(0);
+  });
+});
+
+describe("追加の指標の入力欄(T-0327)", () => {
+  it("手入力の特徴量(AFK など)は「追加の指標」の見出しで、標準の数値表より上に出る", () => {
+    const el = document.createElement("div");
+    renderWizardStep(el, { step: "result", matchNumber: 1, fields: {}, scoreboard: {} }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} }, { agents: [], maps: [], customMetrics: ["AFK"] });
+    const section = el.querySelector(".mm-custom-section") as HTMLElement;
+    expect(section.querySelector(".mm-custom-title")?.textContent).toBe("追加の指標");
+    expect(section.querySelector('input[data-field="custom.AFK"]')).not.toBeNull();
+    const main = el.querySelector("table.mm-num-table:not(.mm-custom-table)") as HTMLElement;
+    expect(section.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it("追加の指標がなければ見出しも出さない", () => {
+    const el = document.createElement("div");
+    renderWizardStep(el, { step: "result", matchNumber: 1, fields: {}, scoreboard: {} }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
+    expect(el.querySelector(".mm-custom-section")).toBeNull();
   });
 });

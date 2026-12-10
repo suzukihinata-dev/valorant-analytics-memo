@@ -257,3 +257,6 @@
 .mm-modal-wizard .mm-num-table { width: 100%; }
 @media (max-width: 800px) { .mm-modal-wide .mm-day-form { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .mm-dash-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.mm-custom-section { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m, 8px); }
+.mm-custom-title { font-weight: 600; }

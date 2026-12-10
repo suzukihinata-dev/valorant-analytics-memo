@@ -357,10 +357,20 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     const rerr = errorOf("result");
     if (rerr) root.append(node("div", "mm-error", rerr.message));
     root.append(choiceSelect("agent", "エージェント"), choiceSelect("map", "マップ"));
+    // 追加した特徴量(手入力。AFK など)は、長い数値表の下に埋もれないよう、見出しをつけて数値表の上に出す
+    if ((options.customMetrics ?? []).length > 0) {
+      const section = node("div", "mm-custom-section");
+      section.append(node("div", "mm-custom-title", "追加の指標"));
+      const ctable = node("table", "mm-num-table mm-custom-table");
+      const cbody = node("tbody", "");
+      for (const name of options.customMetrics ?? []) cbody.append(customRow(name));
+      ctable.append(cbody);
+      section.append(ctable);
+      root.append(section);
+    }
     const table = node("table", "mm-num-table");
     const tbody = node("tbody", "");
     for (const [k, label] of NUM_FIELDS) tbody.append(numRow(k, label));
-    for (const name of options.customMetrics ?? []) tbody.append(customRow(name));
     table.append(tbody);
     root.append(table);
     root.append(teamEditor());
