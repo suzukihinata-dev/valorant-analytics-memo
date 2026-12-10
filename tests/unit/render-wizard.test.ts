@@ -16,6 +16,7 @@ function mount(state: WizardState, errors: FieldError[] = []) {
   });
   return { el, calls, changes, pastes };
 }
+const noop = { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} };
 const q = <E extends Element>(el: Element, sel: string) => el.querySelector(sel) as E;
 
 describe("renderWizardStep", () => {
@@ -67,6 +68,57 @@ describe("renderWizardStep", () => {
     expect(m.el.querySelectorAll("button.mm-selected")).toHaveLength(1);
     expect(btn("DRAW").classList.contains("mm-selected")).toBe(true);
     expect(btn("DEFEAT").getAttribute("aria-pressed")).toBe("false");
+  });
+  it.fails("箇条書き(list)・テキスト(text)の欄は rows が 5 以上の textarea で、button.mm-add と .mm-list がない [T-0167]", () => {
+    const b = mount(base("briefing", { fields: { focus: ["詰める"] } })).el;
+    expect(b.querySelector("button.mm-add")).toBeNull();
+    expect(b.querySelector(".mm-list")).toBeNull();
+    expect(q<HTMLTextAreaElement>(b, '[data-field="focus"] textarea').rows).toBeGreaterThanOrEqual(5);
+    expect(q<HTMLTextAreaElement>(mount(base("freeform")).el, '[data-field="free"] textarea, textarea[data-field="free"]').rows).toBeGreaterThanOrEqual(5);
+  });
+  it.fails("list の textarea の値は項目を改行でつないだもので、入力すると空行を捨て行頭の「- 」を取った配列が onChange に渡る [T-0167]", () => {
+    const m = mount(base("briefing", { fields: { focus: ["詰める", "引く"] } }));
+    const ta = q<HTMLTextAreaElement>(m.el, '[data-field="focus"] textarea');
+    expect(ta.value).toBe("詰める\n引く");
+    ta.value = "  - 詰める  \n\n* 引く\n";
+    ta.dispatchEvent(new Event("input"));
+    expect(m.changes.at(-1)?.fields.focus).toEqual(["詰める", "引く"]);
+  });
+  it("text の textarea の入力は文字列のまま onChange に渡る", () => {
+    const m = mount(base("freeform"));
+    const ta = q<HTMLTextAreaElement>(m.el, '[data-field="free"] textarea, textarea[data-field="free"]');
+    ta.value = "自由\n記述";
+    ta.dispatchEvent(new Event("input"));
+    expect(m.changes.at(-1)?.fields.free).toBe("自由\n記述");
+  });
+  it.fails("エージェントの select は先頭が空の選択肢で、一覧と一覧にない保存済みの値が選択肢になり、保存済みの値が選ばれる [T-0167]", () => {
+    const el = document.createElement("div");
+    renderWizardStep(el, base("info", { scoreboard: { agent: "旧" } }), T, [], noop, { agents: ["ジェット", "セージ"], maps: [] });
+    const sel = q<HTMLSelectElement>(el, 'select[data-field="agent"]');
+    expect(Array.from(sel.options).map((o) => o.value)).toEqual(["", "ジェット", "セージ", "旧"]);
+    expect(sel.value).toBe("旧");
+  });
+  it.fails("マップの select の先頭は「未選択」の空の選択肢で、change で scoreboard.map が更新される [T-0167]", () => {
+    const el = document.createElement("div");
+    const changes: WizardState[] = [];
+    renderWizardStep(el, base("info"), T, [], { ...noop, onChange: (s) => changes.push(s) }, { agents: [], maps: ["アセント", "バインド"] });
+    const sel = q<HTMLSelectElement>(el, 'select[data-field="map"]');
+    expect(sel.options[0].value).toBe("");
+    expect(sel.options[0].textContent).toBe("未選択");
+    sel.value = "バインド";
+    sel.dispatchEvent(new Event("change"));
+    expect(changes.at(-1)?.scoreboard.map).toBe("バインド");
+  });
+  it.fails("options を省略しても select は描かれる(選択肢は空の選択肢と現在の値だけ) [T-0167]", () => {
+    const { el } = mount(base("info", { scoreboard: { agent: "セージ" } }));
+    expect(Array.from(q<HTMLSelectElement>(el, 'select[data-field="agent"]').options).map((o) => o.value)).toEqual(["", "セージ"]);
+    expect(Array.from(q<HTMLSelectElement>(el, 'select[data-field="map"]').options).map((o) => o.value)).toEqual([""]);
+  });
+  it.fails("select のエラー欄に mm-invalid が付き、理由が select の次の要素に出る [T-0167]", () => {
+    const { el } = mount(base("info"), [{ field: "agent", message: "エージェントを選んでください" }]);
+    const sel = q<HTMLSelectElement>(el, 'select[data-field="agent"]');
+    expect(sel.classList.contains("mm-invalid")).toBe(true);
+    expect(sel.nextElementSibling?.textContent).toBe("エージェントを選んでください");
   });
   it("欄の入力で onChange を新しい state で呼ぶ", () => {
     const m = mount(base("result"));
