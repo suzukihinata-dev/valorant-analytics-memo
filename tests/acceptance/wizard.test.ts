@@ -78,14 +78,14 @@ describe("F3 Markdown を直接書かない入力", () => {
     const el = document.createElement("div");
     renderWizardStep(el, { ...createInitialState([], 1), step: "briefing" }, T, [], handlers);
     expect(el.querySelector("button.mm-add")).toBeNull();
-    expect(el.querySelector('[data-field="focus"] textarea')).not.toBeNull();
-    // 箇条書きの欄は Day のブリーフィング・分析で使う
-    expect(buildDayMarkdown("briefing", { focus: ["詰める", "", "- 引く"] }, T)).toContain("#### このDayで意識すること\n- 詰める\n- 引く");
+    expect(el.querySelector('[data-field="focus"]')).not.toBeNull();
+    // 入力は自由なマークダウンで、箇条書きに変換せずそのままページに書く(Obsidian がレンダリングする)
+    expect(buildDayMarkdown("briefing", { focus: "詰める\n\n- 引く\n## 小見出し" }, T)).toContain("#### このDayで意識すること\n詰める\n\n- 引く\n## 小見出し");
   });
   it("REQ-023 エディター風の入力欄", () => {
     const el = document.createElement("div");
     renderWizardStep(el, { ...createInitialState([], 1), step: "briefing" }, T, [], handlers);
-    const ta = el.querySelector('[data-field="focus"] textarea') as HTMLTextAreaElement;
+    const ta = el.querySelector('textarea[data-field="focus"]') as HTMLTextAreaElement;
     expect(Number(ta.rows)).toBeGreaterThanOrEqual(5);
     expect(css).toMatch(/\.mm-wizard textarea[^}]*border:\s*none/);
     expect(css).toMatch(/\.mm-wizard textarea:focus/);

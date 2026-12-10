@@ -58,12 +58,12 @@ describe("新しいコマンドと保存(T-0226)", () => {
   it("saveDaySection がノートの節を置き換え(なければ追加し)、空のときは何もしない", async () => {
     const files: Record<string, string> = { "試合メモ/Day 1.md": "記入日時: x\n" };
     const S = defaultSettings();
-    await saveDaySection(store(files), "試合メモ/Day 1.md", "briefing", { focus: ["詰める"] }, S);
+    await saveDaySection(store(files), "試合メモ/Day 1.md", "briefing", { focus: "- 詰める" }, S);
     expect(files["試合メモ/Day 1.md"]).toBe("記入日時: x\n\n## ブリーフィング\n#### このDayで意識すること\n- 詰める\n");
-    await saveDaySection(store(files), "試合メモ/Day 1.md", "briefing", { focus: ["引く"] }, S);
+    await saveDaySection(store(files), "試合メモ/Day 1.md", "briefing", { focus: "- 引く" }, S);
     expect(files["試合メモ/Day 1.md"]).toContain("- 引く");
     expect(files["試合メモ/Day 1.md"]).not.toContain("- 詰める");
-    await saveDaySection(store(files), "試合メモ/Day 1.md", "analysis", { good: ["x"] }, S);
+    await saveDaySection(store(files), "試合メモ/Day 1.md", "analysis", { good: "- x" }, S);
     expect(files["試合メモ/Day 1.md"].trimEnd().endsWith("## 分析\n#### 良かった点\n- x")).toBe(true);
     const before = files["試合メモ/Day 1.md"];
     await saveDaySection(store(files), "試合メモ/Day 1.md", "analysis", {}, S);

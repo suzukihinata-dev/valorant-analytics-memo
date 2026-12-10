@@ -26,10 +26,10 @@ describe("renderWizardStep", () => {
     expect(q<HTMLInputElement>(el, '[data-field="agent"]').value).toBe("セージ");
     expect(q(el, '[data-field="map"]')).not.toBeNull();
   });
-  it("briefing・analysis・freeform はテンプレートの欄を出す(list も複数行の textarea で、追加ボタンはない)", () => {
-    const b = mount(base("briefing", { fields: { focus: ["詰める"] } })).el;
+  it("briefing・analysis・freeform はテンプレートの欄を出す(どれも複数行の textarea で、追加ボタンはない)", () => {
+    const b = mount(base("briefing", { fields: { focus: "詰める" } })).el;
     expect(b.textContent).toContain("このDayで意識すること");
-    expect(q<HTMLTextAreaElement>(b, '[data-field="focus"] textarea').value).toBe("詰める");
+    expect(q<HTMLTextAreaElement>(b, 'textarea[data-field="focus"]').value).toBe("詰める");
     expect(b.querySelectorAll("textarea.mm-editor").length).toBe(2);
     expect(q(mount(base("reflection")).el, 'textarea[data-field="review"]')).not.toBeNull();
   });
@@ -70,19 +70,19 @@ describe("renderWizardStep", () => {
     expect(btn("DEFEAT").getAttribute("aria-pressed")).toBe("false");
   });
   it("箇条書き(list)・テキスト(text)の欄は rows が 5 以上の textarea で、button.mm-add と .mm-list がない", () => {
-    const b = mount(base("briefing", { fields: { focus: ["詰める"] } })).el;
+    const b = mount(base("briefing", { fields: { focus: "詰める" } })).el;
     expect(b.querySelector("button.mm-add")).toBeNull();
     expect(b.querySelector(".mm-list")).toBeNull();
-    expect(Number(q<HTMLTextAreaElement>(b, '[data-field="focus"] textarea').rows)).toBeGreaterThanOrEqual(5);
+    expect(Number(q<HTMLTextAreaElement>(b, 'textarea[data-field="focus"]').rows)).toBeGreaterThanOrEqual(5);
     expect(Number(q<HTMLTextAreaElement>(mount(base("reflection")).el, '[data-field="review"] textarea, textarea[data-field="review"]').rows)).toBeGreaterThanOrEqual(5);
   });
-  it("list の textarea の値は項目を改行でつないだもので、入力すると空行を捨て行頭の「- 」を取った配列が onChange に渡る", () => {
+  it("入力は自由なマークダウンで、箇条書きに変換せず文字列のまま onChange に渡る。昔の下書き(配列)は改行でつないで表示する", () => {
     const m = mount(base("briefing", { fields: { focus: ["詰める", "引く"] } }));
-    const ta = q<HTMLTextAreaElement>(m.el, '[data-field="focus"] textarea');
+    const ta = q<HTMLTextAreaElement>(m.el, 'textarea[data-field="focus"]');
     expect(ta.value).toBe("詰める\n引く");
     ta.value = "  - 詰める  \n\n* 引く\n";
     ta.dispatchEvent(new Event("input"));
-    expect(m.changes.at(-1)?.fields.focus).toEqual(["詰める", "引く"]);
+    expect(m.changes.at(-1)?.fields.focus).toBe("  - 詰める  \n\n* 引く\n");
   });
   it("text の textarea の入力は文字列のまま onChange に渡る", () => {
     const m = mount(base("reflection"));
