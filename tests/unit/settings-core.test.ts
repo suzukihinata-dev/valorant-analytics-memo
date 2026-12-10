@@ -50,14 +50,14 @@ describe("loadSettings / saveSettings", () => {
 
 describe("loadSettings のテンプレートの補完(T-0226)", () => {
   const load = (templates: unknown) => loadSettings(memory({ settings: { templates } }).store);
-  it.fails("保存済みのテンプレートを4ステップの順に整え、足りないステップを補い、freeform を取り除き、保存済みの内容を保つ [T-0226]", async () => {
+  it("保存済みのテンプレートを4ステップの順に整え、足りないステップを補い、freeform を取り除き、保存済みの内容を保つ", async () => {
     const saved = [{ step: "freeform", heading: "自由記述", fields: [] }, { step: "info", heading: "試合の情報", fields: [] }, { step: "briefing", heading: "ブリーフィング", fields: [{ id: "x", label: "X", kind: "text" }] }];
     const s = await load(saved);
     expect(s.templates.map((t) => t.step)).toEqual(["info", "briefing", "reflection", "analysis"]);
     expect(s.templates.find((t) => t.step === "briefing")?.fields).toEqual([{ id: "x", label: "X", kind: "text" }]);
     expect(s.templates.find((t) => t.step === "reflection")).toEqual(defaultTemplates().find((t) => t.step === "reflection"));
   });
-  it.fails("旧版の初期の表示名を新しい名前にし、ユーザーが変えた名前は保つ [T-0226]", async () => {
+  it("旧版の初期の表示名を新しい名前にし、ユーザーが変えた名前は保つ", async () => {
     const saved = [
       { step: "info", heading: "試合の情報", fields: [] },
       { step: "briefing", heading: "ブリーフィング", fields: [{ id: "reflection", label: "前回までの反省", kind: "list" }, { id: "focus", label: "この試合で意識すること", kind: "list" }, { id: "mine", label: "自分の欄", kind: "list" }] },

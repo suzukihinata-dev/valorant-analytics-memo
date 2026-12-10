@@ -49,27 +49,27 @@ describe("buildMatchMarkdown", () => {
 describe("新しい構成の Markdown(T-0226)", () => {
   const base2 = (over: Partial<WizardState> = {}): WizardState => ({ ...createInitialState([], 2), scoreboard: { ps: "57" }, ...over });
   const T2 = defaultTemplates();
-  it.fails("buildMatchMarkdown: `## N戦目` / `### 試合結果` / `### 振り返り` の順で出力する [T-0226]", () => {
+  it("buildMatchMarkdown: `## N戦目` / `### 試合結果` / `### 振り返り` の順で出力する", () => {
     const md = buildMatchMarkdown(base2({ fields: { review: "良かった" } }), T2);
     expect(md).toBe("## 2戦目\n### 試合結果\n```scoreboard\nps: 57\n```\n\n### 振り返り\n良かった\n");
   });
-  it.fails("buildMatchMarkdown: 振り返りが空なら `### 振り返り` を出さない [T-0226]", () => {
+  it("buildMatchMarkdown: 振り返りが空なら `### 振り返り` を出さない", () => {
     const md = buildMatchMarkdown(base2({ fields: { review: "  " } }), T2);
     expect(md).not.toContain("### 振り返り");
     expect(md.startsWith("## 2戦目\n### 試合結果\n")).toBe(true);
   });
-  it.fails("buildDayMarkdown: `#### 見出し` と箇条書きを作り、空の欄を出さず、すべて空なら空文字 [T-0226]", () => {
+  it("buildDayMarkdown: `#### 見出し` と箇条書きを作り、空の欄を出さず、すべて空なら空文字", () => {
     expect(buildDayMarkdown("briefing", { reflection: ["a", "", " b "], focus: ["c"] }, T2)).toBe("#### 前回までの反省\n- a\n- b\n\n#### このDayで意識すること\n- c");
     expect(buildDayMarkdown("analysis", { good: ["x"], issues: [""] }, T2)).toBe("#### 良かった点\n- x");
     expect(buildDayMarkdown("analysis", {}, T2)).toBe("");
   });
   const PREV = "## 1戦目\n### 試合結果\n```scoreboard\nps: 1\n```\n\n### 振り返り\n前の振り返り1\n\n## 2戦目\n### 試合結果\n```scoreboard\nps: 2\n```\n\n### 振り返り\n前の振り返り2\n\n## 分析\n前の分析\n";
-  it.fails("buildDayReferences: briefing は前の Day の分析と各試合の振り返り、analysis はこの Day の各試合の振り返り [T-0226]", () => {
+  it("buildDayReferences: briefing は前の Day の分析と各試合の振り返り、analysis はこの Day の各試合の振り返り", () => {
     const b = buildDayReferences("briefing", PREV, null);
     expect(b).toEqual([{ title: "前のDayの分析", text: "前の分析" }, { title: "前のDayの各試合の振り返り", text: "1戦目\n前の振り返り1\n\n2戦目\n前の振り返り2" }]);
     expect(buildDayReferences("analysis", PREV, PREV)).toEqual([{ title: "このDayの各試合の振り返り", text: "1戦目\n前の振り返り1\n\n2戦目\n前の振り返り2" }]);
   });
-  it.fails("buildDayReferences: 空は含めず、旧形式の前の Day は最後の試合の `### 分析` を使う [T-0226]", () => {
+  it("buildDayReferences: 空は含めず、旧形式の前の Day は最後の試合の `### 分析` を使う", () => {
     expect(buildDayReferences("briefing", null, null)).toEqual([]);
     const old = "## 1戦目\n### 分析\n旧分析\n\n```scoreboard\nps: 5\n```\n";
     expect(buildDayReferences("briefing", old, null)).toEqual([{ title: "前のDayの分析", text: "旧分析" }]);

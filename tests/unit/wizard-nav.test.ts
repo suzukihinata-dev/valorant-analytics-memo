@@ -57,7 +57,7 @@ describe("goBack", () => {
 
 describe("新しい画面の順(T-0226)", () => {
   const at2 = (step: string) => ({ step, matchNumber: 1, fields: {}, scoreboard: { result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セージ", ps: "57", k: "1", d: "8", a: "7" } }) as unknown as Parameters<typeof goNext>[0];
-  it.fails("STEP_ORDER が info → result → reflection → confirm で、goNext・goBack がそれに従う [T-0226]", () => {
+  it("STEP_ORDER が info → result → reflection → confirm で、goNext・goBack がそれに従う", () => {
     expect([...STEP_ORDER]).toEqual(["info", "result", "reflection", "confirm"]);
     const seen: string[] = [];
     let s = at2("info");
