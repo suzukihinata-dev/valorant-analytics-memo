@@ -45,10 +45,10 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
     const header = node("div", "mm-card-header");
     if (resultText) header.append(node("span", "mm-result", resultText));
     for (const t of [orUnknown(h.score, "score"), orUnknown(h.agent, "agent"), orUnknown(h.map, "map")]) if (t !== undefined) header.append(node("span", "mm-header-item", t));
-    // この試合の成績(Day の他の試合との比較。アウトパフォーム/アンダーパフォーム/どちらでもない。REQ-124)
+    // この試合の成績(直近10試合との比較。アウトパフォーム/アンダーパフォーム/どちらでもない。REQ-124)
     if (perf !== undefined) {
       const badge = node("span", `mm-perf-badge mm-perf-${perf}`, perf === "out" ? "▲ アウトパフォーム" : perf === "under" ? "▼ アンダーパフォーム" : "－ 平均的");
-      badge.title = "この Day の他の試合の平均と比べた成績(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)";
+      badge.title = "この試合までの直近10試合の平均と比べた成績(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)";
       header.append(badge);
     }
     root.append(header);
@@ -98,15 +98,15 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
   if (compare) el.append(renderCompare(compare));
 }
 
-/** この試合と Day の平均の比較(比較表とレーダー。REQ-048)。 */
+/** この試合と直近10試合の平均の比較(比較表とレーダー。REQ-048)。 */
 function renderCompare(compare: MatchCompare): HTMLElement {
   const box = node("div", "mm-compare");
-  const title = node("div", "mm-chart-title", "この試合と Day の平均");
+  const title = node("div", "mm-chart-title", "この試合と直近10試合の平均");
   box.append(title);
   const table = node("table", "mm-compare-table");
   const head = document.createElement("thead");
   const hr = document.createElement("tr");
-  for (const h of ["指標", "この試合", "Dayの平均", "差"]) hr.append(node("th", "", h));
+  for (const h of ["指標", "この試合", "直近10試合の平均", "差"]) hr.append(node("th", "", h));
   head.append(hr);
   const body = document.createElement("tbody");
   const num = (v: number | null, fallback: string) => (v === null ? fallback : formatTick(v));
@@ -126,7 +126,7 @@ function renderCompare(compare: MatchCompare): HTMLElement {
   }
   table.append(head, body);
   box.append(table);
-  box.append(legend([["green", "緑 = Day の平均より良い"], ["red", "赤 = Day の平均より悪い"], ["strong", "▲ / ▼ = 標準偏差1つ分以上の差"], ["none", "試合の印: ▲ アウトパフォーム(平均より大きく良い指標があり、大きく悪いものがない)/ ▼ アンダーパフォーム(その逆)。デスは少ないほうが良い"]]));
+  box.append(legend([["green", "緑 = 直近10試合の平均より良い"], ["red", "赤 = 直近10試合の平均より悪い"], ["strong", "▲ / ▼ = 標準偏差1つ分以上の差"], ["none", "試合の印: ▲ アウトパフォーム(平均より大きく良い指標があり、大きく悪いものがない)/ ▼ アンダーパフォーム(その逆)。デスは少ないほうが良い"]]));
   const radar = node("div", "mm-compare-radar");
   radar.innerHTML = renderRadarSvg(compare.radar);
   const radarLegend = node("div", "mm-radar-legend");
@@ -534,7 +534,44 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     nav.append(next);
   }
   root.append(nav);
+  attachArrowNavigation(root);
   el.append(root);
+}
+
+/** 文字を入力する欄(チェックボックス・無効の欄を除く)。 */
+const TEXT_INPUTS = 'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not(:disabled)';
+/**
+ * 入力ボックスで ↓(または Enter)を押すと下の入力ボックスへ、↑(または Shift+Enter)で上へ移る(T-0371)。
+ * 行の中に入力欄が複数ある表(メンバー・敵チーム)では、同じ列の次の行へ移る。無効の欄は飛ばす。
+ * 複数行のテキスト欄・選択欄は、矢印キーを奪わない。
+ */
+function attachArrowNavigation(root: HTMLElement): void {
+  root.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Enter") return;
+    if (e.isComposing || (e as KeyboardEvent & { keyCode?: number }).keyCode === 229) return; // 日本語入力の変換の確定の Enter では移らない
+    const t = e.target;
+    if (!(t instanceof HTMLInputElement) || !t.matches(TEXT_INPUTS)) return;
+    // Enter は ↓ と同じ(Shift+Enter は ↑)
+    const dir = e.key === "ArrowUp" || (e.key === "Enter" && e.shiftKey) ? -1 : 1;
+    let next: HTMLInputElement | null = null;
+    const row = t.closest("tr");
+    const rowInputs = row ? Array.from(row.querySelectorAll<HTMLInputElement>(TEXT_INPUTS)) : [];
+    if (row && rowInputs.length > 1) {
+      const col = rowInputs.indexOf(t);
+      for (let r = (dir > 0 ? row.nextElementSibling : row.previousElementSibling) as HTMLElement | null; r; r = (dir > 0 ? r.nextElementSibling : r.previousElementSibling) as HTMLElement | null) {
+        const cands = Array.from(r.querySelectorAll<HTMLInputElement>(TEXT_INPUTS));
+        if (cands.length > col) { next = cands[col]; break; }
+      }
+    } else {
+      // 1行に1つの入力欄(数値表・追加の指標): 見た目の並び(DOM の順)で、1行に複数の入力欄がある表は除く
+      const all = Array.from(root.querySelectorAll<HTMLInputElement>(TEXT_INPUTS)).filter((i) => (i.closest("tr")?.querySelectorAll(TEXT_INPUTS).length ?? 1) <= 1);
+      next = all[all.indexOf(t) + dir] ?? null;
+    }
+    if (next === null) return;
+    e.preventDefault();
+    next.focus();
+    next.select();
+  });
 }
 
 export interface GraphHandlers {
