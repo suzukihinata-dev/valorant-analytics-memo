@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 // 受入テスト: F2/F3 ウィザード入力
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { defaultSettings, resetTemplates, addField } from "../../src/settings/settings";
 import { saveMatch } from "../../src/shell/commands";
@@ -11,6 +13,7 @@ import { STEP_ORDER, type StepId, type WizardState } from "../../src/wizard/type
 import { INPUT, memoryStore, section } from "./helpers";
 
 const T = defaultTemplates();
+const css = readFileSync(join(__dirname, "..", "..", "styles.css"), "utf-8");
 const handlers = { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} };
 
 describe("F2 ウィザード", () => {
@@ -69,13 +72,21 @@ describe("F3 Markdown を直接書かない入力", () => {
       expect(el.textContent).not.toMatch(/Markdown|```/);
     }
   });
-  it("REQ-021 箇条書き欄の追加ボタン", () => {
+  it.fails("REQ-021 箇条書き欄は複数行のテキスト欄 [T-0164]", () => {
     const el = document.createElement("div");
     renderWizardStep(el, { ...createInitialState([], 1), step: "briefing" }, T, [], handlers);
-    const rows = () => el.querySelectorAll('[data-field="focus"] input').length;
-    const before = rows();
-    (el.querySelector('[data-field="focus"] button.mm-add') as HTMLButtonElement).click();
-    expect(rows()).toBe(before + 1);
+    expect(el.querySelector("button.mm-add")).toBeNull();
+    expect(el.querySelector('[data-field="focus"] textarea')).not.toBeNull();
+    const state = { ...createInitialState([], 1), scoreboard: INPUT, fields: { focus: ["詰める", "", "- 引く"] } };
+    expect(buildMatchMarkdown(state, T)).toContain("#### この試合で意識すること\n- 詰める\n- 引く");
+  });
+  it.fails("REQ-023 エディター風の入力欄 [T-0164]", () => {
+    const el = document.createElement("div");
+    renderWizardStep(el, { ...createInitialState([], 1), step: "briefing" }, T, [], handlers);
+    const ta = el.querySelector('[data-field="focus"] textarea') as HTMLTextAreaElement;
+    expect(ta.rows).toBeGreaterThanOrEqual(5);
+    expect(css).toMatch(/\.mm-wizard textarea[^}]*border:\s*none/);
+    expect(css).toMatch(/\.mm-wizard textarea:focus/);
   });
   it("REQ-022 Artifact 版と同じ見出し構成での出力", () => {
     const md = buildMatchMarkdown({ ...createInitialState([], 1), fields: { focus: ["a"], good: ["b"] }, scoreboard: INPUT }, T);

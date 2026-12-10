@@ -38,6 +38,20 @@ describe("F4 スコアボードの入力", () => {
     expect(rows.find((r) => r.querySelector("input")?.getAttribute("data-field") === "acs")?.querySelector("th")?.textContent).toContain("*");
     expect(css).not.toMatch(/\.mm-num-table[^}]*overflow-x/);
   });
+  // 注: 選択肢の渡し方は基本設計(T-0152 系の次の BD)で決まる。ここでは型に依存しない形で書き、IMP で型付きに直す。
+  it.fails("REQ-024 エージェント・マップの選択式 [T-0164]", () => {
+    const render = renderWizardStep as unknown as (...a: unknown[]) => void;
+    const opts = { agents: ["ジェット", "セージ"], maps: ["アセント", "バインド"] };
+    const el = document.createElement("div");
+    render(el, { ...createInitialState([], 1), step: "info", scoreboard: { agent: "旧エージェント" } }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} }, opts);
+    const agent = el.querySelector('select[data-field="agent"]') as HTMLSelectElement;
+    const map = el.querySelector('select[data-field="map"]') as HTMLSelectElement;
+    expect(agent).not.toBeNull();
+    expect(Array.from(agent.options).map((o) => o.value)).toEqual(expect.arrayContaining(["ジェット", "セージ", "旧エージェント"]));
+    expect(agent.value).toBe("旧エージェント");
+    expect(Array.from(map.options).map((o) => o.value)).toContain("");
+    expect(Array.from(map.options).map((o) => o.value)).toEqual(expect.arrayContaining(["アセント", "バインド"]));
+  });
   it("REQ-032 任意項目の空欄は保存しない", () => {
     const body = serializeScoreboard(toScoreboardValues({ ...INPUT, map: "", econ: "", dmg_r: "" }));
     expect(body).not.toMatch(/map|econ|dmg_r/);
