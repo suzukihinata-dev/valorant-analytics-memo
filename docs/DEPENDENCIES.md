@@ -57,7 +57,7 @@ flowchart LR
 
 ## v0.4.0 スコアボード項目の訂正(PS・トレード)
 
-進捗：0 / 2 件完了
+進捗：1 / 2 件完了
 
 ```mermaid
 flowchart LR
@@ -67,8 +67,8 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i184["T-0184 · REQ<br/>スコアボードの列の訂正(PS・トレード)<br/>@suzukihinata-dev"]:::doing
-  i185["T-0185 · BD<br/>スコアボードの列の訂正(PS・トレード)"]:::wait
+  i184["✓ T-0184 · REQ<br/>スコアボードの列の訂正(PS・トレード)"]:::done
+  i185["T-0185 · BD<br/>スコアボードの列の訂正(PS・トレード)"]:::ready
   i184 --> i185
 ```
 
