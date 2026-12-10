@@ -4,7 +4,7 @@ import type { FieldError, StepTemplate, WizardState } from "../wizard/types";
 import { buildMatchMarkdown, type DayReference } from "../wizard/flow";
 import { isRequiredNumField } from "../wizard/validation";
 import { UNKNOWN_MARK } from "../wizard/types";
-import { allMetrics, applyFilter, metricValue, sortPoints, type SortKey } from "../graph/aggregate";
+import { allMetrics, applyFilter, categoryMetrics, metricLabel, metricValue, sortPoints, WIN_METRIC, type SortKey } from "../graph/aggregate";
 import { buildChartModel, buildOverlayModel, formatTick, renderChartSvg, renderOverlaySvg } from "../graph/chart";
 import { applyDerived, formulaNames } from "../graph/formula";
 import { LOWER_IS_BETTER, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
@@ -884,17 +884,31 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   // 相関のヒートマップ
   const heat = node("div", "mm-dash-heatmap");
   heat.append(node("div", "mm-chart-title", "特徴量の相関(ピアソンの r)"));
-  const heatChecks = node("div", "mm-radar-controls");
-  for (const m of defs) {
-    const label = node("label", "mm-check");
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    box.className = "mm-heat-metric";
-    box.value = m.id;
-    box.checked = state.heatmap.metrics.includes(m.id);
-    box.addEventListener("change", () => emit({ heatmap: { metrics: defs.map((x) => x.id).filter((id) => (id === m.id ? box.checked : state.heatmap.metrics.includes(id))) } }));
-    label.append(box, document.createTextNode(m.label));
-    heatChecks.append(label);
+  // 選択肢: スコア(数値の特徴量)・勝敗・ピック・ステージ。ピックとステージは期間の絞り込み前の試合から自動で出す。
+  const heatDefs = [
+    ...defs.map((m) => ({ ...m, group: "score" })),
+    { id: WIN_METRIC, label: metricLabel(WIN_METRIC), group: "result" },
+    ...categoryMetrics(all).map((m) => ({ ...m, group: m.id.startsWith("agent:") ? "pick" : "stage" })),
+  ];
+  const heatChecks = node("div", "mm-heat-groups");
+  for (const [group, title] of [["score", "スコア"], ["result", "勝敗"], ["pick", "ピック"], ["stage", "ステージ"]]) {
+    const members = heatDefs.filter((m) => m.group === group);
+    if (members.length === 0) continue;
+    const box = node("div", "mm-heat-group mm-radar-controls");
+    box.dataset.group = group;
+    box.append(node("span", "mm-heat-group-title", title));
+    for (const m of members) {
+      const label = node("label", "mm-check");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.className = "mm-heat-metric";
+      input.value = m.id;
+      input.checked = state.heatmap.metrics.includes(m.id);
+      input.addEventListener("change", () => emit({ heatmap: { metrics: heatDefs.map((x) => x.id).filter((id) => (id === m.id ? input.checked : state.heatmap.metrics.includes(id))) } }));
+      label.append(input, document.createTextNode(m.label));
+      box.append(label);
+    }
+    heatChecks.append(box);
   }
   heat.append(heatChecks);
   if (state.heatmap.metrics.length < 2) {
