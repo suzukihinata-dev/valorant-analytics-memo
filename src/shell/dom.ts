@@ -45,10 +45,10 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
     const header = node("div", "mm-card-header");
     if (resultText) header.append(node("span", "mm-result", resultText));
     for (const t of [orUnknown(h.score, "score"), orUnknown(h.agent, "agent"), orUnknown(h.map, "map")]) if (t !== undefined) header.append(node("span", "mm-header-item", t));
-    // この試合の成績(Day の他の試合との比較。アウトパフォーム/アンダーパフォーム/どちらでもない。REQ-124)
+    // この試合の成績(直近10試合との比較。アウトパフォーム/アンダーパフォーム/どちらでもない。REQ-124)
     if (perf !== undefined) {
       const badge = node("span", `mm-perf-badge mm-perf-${perf}`, perf === "out" ? "▲ アウトパフォーム" : perf === "under" ? "▼ アンダーパフォーム" : "－ 平均的");
-      badge.title = "この Day の他の試合の平均と比べた成績(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)";
+      badge.title = "この試合までの直近10試合の平均と比べた成績(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)";
       header.append(badge);
     }
     root.append(header);
@@ -98,15 +98,15 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
   if (compare) el.append(renderCompare(compare));
 }
 
-/** この試合と Day の平均の比較(比較表とレーダー。REQ-048)。 */
+/** この試合と直近10試合の平均の比較(比較表とレーダー。REQ-048)。 */
 function renderCompare(compare: MatchCompare): HTMLElement {
   const box = node("div", "mm-compare");
-  const title = node("div", "mm-chart-title", "この試合と Day の平均");
+  const title = node("div", "mm-chart-title", "この試合と直近10試合の平均");
   box.append(title);
   const table = node("table", "mm-compare-table");
   const head = document.createElement("thead");
   const hr = document.createElement("tr");
-  for (const h of ["指標", "この試合", "Dayの平均", "差"]) hr.append(node("th", "", h));
+  for (const h of ["指標", "この試合", "直近10試合の平均", "差"]) hr.append(node("th", "", h));
   head.append(hr);
   const body = document.createElement("tbody");
   const num = (v: number | null, fallback: string) => (v === null ? fallback : formatTick(v));
@@ -126,7 +126,7 @@ function renderCompare(compare: MatchCompare): HTMLElement {
   }
   table.append(head, body);
   box.append(table);
-  box.append(legend([["green", "緑 = Day の平均より良い"], ["red", "赤 = Day の平均より悪い"], ["strong", "▲ / ▼ = 標準偏差1つ分以上の差"], ["none", "試合の印: ▲ アウトパフォーム(平均より大きく良い指標があり、大きく悪いものがない)/ ▼ アンダーパフォーム(その逆)。デスは少ないほうが良い"]]));
+  box.append(legend([["green", "緑 = 直近10試合の平均より良い"], ["red", "赤 = 直近10試合の平均より悪い"], ["strong", "▲ / ▼ = 標準偏差1つ分以上の差"], ["none", "試合の印: ▲ アウトパフォーム(平均より大きく良い指標があり、大きく悪いものがない)/ ▼ アンダーパフォーム(その逆)。デスは少ないほうが良い"]]));
   const radar = node("div", "mm-compare-radar");
   radar.innerHTML = renderRadarSvg(compare.radar);
   const radarLegend = node("div", "mm-radar-legend");
