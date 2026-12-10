@@ -237,3 +237,17 @@
 .mm-row-under:hover td { text-decoration: none; color: var(--text-normal); }
 .mm-sw-tri { width: 0; height: 0; background: none; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 11px solid var(--text-muted); border-radius: 0; }
 .mm-tooltip { position: fixed; z-index: 10000; max-width: 360px; padding: 6px 10px; border-radius: 6px; background: var(--background-primary); color: var(--text-normal); border: 1px solid var(--background-modifier-border); box-shadow: var(--shadow-s); font-size: var(--font-ui-small); line-height: 1.4; pointer-events: none; white-space: pre-wrap; }
+
+/* 記入ウィンドウ(Day のブリーフィング・分析)と試合ウィンドウの大きさ */
+.modal.mm-modal-wide { width: min(1400px, 94vw); max-width: 94vw; height: 88vh; max-height: 94vh; }
+.modal.mm-modal-wide .modal-content { height: 100%; overflow-y: auto; }
+.mm-modal-wide .mm-day-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+.mm-modal-wide .mm-day-reference { max-height: calc(88vh - 120px); padding: 16px 20px; }
+.mm-modal-wide .mm-wizard textarea { min-height: 14em; }
+.mm-day-ref-rendered { white-space: normal; line-height: 1.7; }
+.mm-day-ref-rendered h1, .mm-day-ref-rendered h2, .mm-day-ref-rendered h3, .mm-day-ref-rendered h4 { margin: 0.8em 0 0.4em; }
+.mm-day-ref-rendered ul, .mm-day-ref-rendered ol { margin: 0.4em 0; padding-left: 1.4em; }
+.modal.mm-modal-wizard { width: min(1000px, 94vw); max-width: 94vw; }
+.mm-modal-wizard .mm-team-editor { overflow-x: auto; }
+.mm-modal-wizard .mm-num-table { width: 100%; }
+@media (max-width: 800px) { .mm-modal-wide .mm-day-form { grid-template-columns: 1fr; } }

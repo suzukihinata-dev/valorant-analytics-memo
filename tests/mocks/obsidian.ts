@@ -13,7 +13,8 @@ export class Plugin {
   registerEvent() {}
 }
 export class ItemView { containerEl = document.createElement("div"); contentEl = document.createElement("div"); constructor(public leaf: unknown) {} }
-export class Modal { contentEl = document.createElement("div"); constructor(public app: unknown) {} open() { (this as any).onOpen?.(); } close() { (this as any).onClose?.(); } }
+export class MarkdownRenderer { static calls: string[] = []; static async render(_app: unknown, md: string, el: HTMLElement) { MarkdownRenderer.calls.push(md); el.innerHTML = `<div class="mock-md">${md}</div>`; } }
+export class Modal { contentEl = document.createElement("div"); modalEl = document.createElement("div"); constructor(public app: unknown) {} open() { (this as any).onOpen?.(); } close() { (this as any).onClose?.(); } }
 export class PluginSettingTab { containerEl = document.createElement("div"); constructor(public app: unknown, public plugin: unknown) {} }
 export class Notice { static messages: string[] = []; constructor(m: string) { Notice.messages.push(m); } }
 export class WorkspaceLeaf {}

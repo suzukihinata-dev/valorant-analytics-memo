@@ -1,4 +1,4 @@
-import { ItemView, Modal, Notice, Plugin, PluginSettingTab, type App, type MarkdownPostProcessorContext, type WorkspaceLeaf } from "obsidian";
+import { ItemView, MarkdownRenderer, Modal, Notice, Plugin, PluginSettingTab, type App, type MarkdownPostProcessorContext, type WorkspaceLeaf } from "obsidian";
 import { copyDayForAi, currentDay } from "./ai/copy";
 import { replaceScoreboardBlock, replaceTeamBlock, splitMatches } from "./core/note";
 import { parseScoreboard, serializeScoreboard } from "./core/scoreboard";
@@ -148,6 +148,7 @@ class DayModal extends Modal {
   }
 
   async onOpen(): Promise<void> {
+    this.modalEl.classList.add("mm-modal-wide"); // 前回の分析を見ながら書けるよう、ウィンドウを大きくする
     const store = this.plugin.store;
     const here = await store.read(this.path);
     const dayOf = (p: string) => Number(/^Day (\d+)\.md$/.exec(p.split("/").pop() ?? "")?.[1] ?? NaN);
@@ -158,6 +159,7 @@ class DayModal extends Modal {
     renderDayForm(this.contentEl, this.kind, this.plugin.settings.templates, this.fields, references, {
       onChange: (f) => { this.fields = f; },
       onSave: () => void this.save(),
+      renderMarkdown: (el, text) => { void MarkdownRenderer.render(this.app, text, el, this.path, this.plugin); },
     });
   }
 
@@ -183,6 +185,7 @@ class WizardModal extends Modal {
   }
 
   async onOpen(): Promise<void> {
+    this.modalEl.classList.add("mm-modal-wizard"); // 表が見切れないよう、ウィンドウを広げる
     const matches = (await loadMatches(this.plugin.store, this.plugin.settings.folder)).map((m) => m.match);
     if (this.target.kind === "block") {
       this.state = { step: "result", matchNumber: this.target.matchNumber, fields: {}, scoreboard: this.target.input, team: this.target.team };

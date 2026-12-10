@@ -969,7 +969,12 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
   el.append(root);
 }
 
-export interface DayFormHandlers { onChange(fields: WizardState["fields"]): void; onSave(): void }
+export interface DayFormHandlers {
+  onChange(fields: WizardState["fields"]): void;
+  onSave(): void;
+  /** 参考の本文をマークダウンとして描く(Obsidian の MarkdownRenderer。なければテキストのまま。T-0305 で追加)。 */
+  renderMarkdown?(el: HTMLElement, text: string): void;
+}
 /** Day のブリーフィング・分析の入力画面(隣に参考の欄)。 */
 export function renderDayForm(el: HTMLElement, kind: "briefing" | "analysis", templates: StepTemplate[], fields: WizardState["fields"], references: DayReference[], handlers: DayFormHandlers): void {
   el.replaceChildren();
@@ -978,7 +983,12 @@ export function renderDayForm(el: HTMLElement, kind: "briefing" | "analysis", te
   if (references.length === 0) ref.append(node("p", "mm-day-ref-empty", "参考にできる記録はまだありません"));
   for (const r of references) {
     const item = node("div", "mm-day-ref-item");
-    item.append(node("div", "mm-label", r.title), node("div", "mm-day-ref-text", r.text));
+    const text = node("div", "mm-day-ref-text", handlers.renderMarkdown ? "" : r.text);
+    if (handlers.renderMarkdown) {
+      text.classList.add("mm-day-ref-rendered");
+      handlers.renderMarkdown(text, r.text);
+    }
+    item.append(node("div", "mm-label", r.title), text);
     ref.append(item);
   }
   const body = node("div", "mm-day-fields");
