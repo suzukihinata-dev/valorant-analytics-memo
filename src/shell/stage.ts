@@ -1,4 +1,5 @@
 /** ステージのキャンバスとベストプラクティスのノートの用意(Vault とネットワークは StageEnv 越し)。T-0345 */
+import { buildExcalidrawMd, buildMapScene, mergeAutoElements, parseExcalidrawMd } from "../canvas/excalidraw";
 import { buildMapCanvas, mergeAutoNodes, type CanvasData } from "../canvas/builder";
 import { parseMaps } from "../canvas/mapdata";
 import { selectReferences } from "../canvas/reference";
@@ -23,7 +24,7 @@ export const MAPS_API = "https://valorant-api.com/v1/maps?language=ja-JP";
 const dir = (f: string) => (f === "" || f.endsWith("/") ? f : `${f}/`);
 export function stagePaths(s: PluginSettings, map: string) {
   const c = dir(s.canvasFolder);
-  return { canvas: `${c}${map}.canvas`, spots: `${c}${map}/定点.md`, tactics: `${c}${map}/基本戦術.md`, pngBg: `${c}画像/${map}-背景付き.png`, svg: `${c}画像/${map}-骨組み.svg` };
+  return { canvas: `${c}${map}.canvas`, excalidraw: `${c}${map}.excalidraw.md`, spots: `${c}${map}/定点.md`, tactics: `${c}${map}/基本戦術.md`, pngBg: `${c}画像/${map}-背景付き.png`, svg: `${c}画像/${map}-骨組み.svg` };
 }
 export function bestPracticePaths(s: PluginSettings, map: string, agent: string) {
   const b = dir(s.bestPracticeFolder);
@@ -105,6 +106,7 @@ export async function ensureStageCanvas(env: StageEnv, s: PluginSettings, map: s
   const p = stagePaths(s, map);
   await ensureBestPracticeNotes(env, s, map, undefined);
   await ensureMapImages(env, s, map, warnings);
+  if (s.stageFormat === "excalidraw") return { path: await ensureStageExcalidraw(env, s, map, points, warnings), warnings };
   const images = { ...((await env.exists(p.pngBg)) ? { png: p.pngBg } : {}), ...((await env.exists(p.svg)) ? { svg: p.svg } : {}) };
   const fresh: CanvasData = buildMapCanvas({
     map, images, spotsPath: p.spots, tacticsPath: p.tactics, commonPath: bestPracticePaths(s, map, "").common,
@@ -126,4 +128,32 @@ export async function ensureStageCanvas(env: StageEnv, s: PluginSettings, map: s
   }
   await env.writeText(p.canvas, JSON.stringify(result, null, "\t"));
   return { path: p.canvas, warnings };
+}
+
+/**
+ * ステージの Excalidraw 描画(.excalidraw.md)を用意する(T-0365)。
+ * なければ、マップ画像の上に骨組み(編集できる点と地点名)を置いて作る。あれば、参考になる戦いだけを更新し、あなたが描いたものは残す。
+ */
+async function ensureStageExcalidraw(env: StageEnv, s: PluginSettings, map: string, points: MatchPoint[], warnings: string[]): Promise<string> {
+  const p = stagePaths(s, map);
+  const image = (await env.exists(p.pngBg)) ? p.pngBg : undefined;
+  const exists = await env.exists(p.excalidraw);
+  let info;
+  if (!exists && image) {
+    try { info = parseMaps(await env.fetchJson(MAPS_API)).find((m) => m.name === map); } catch { /* 骨組みなしで作る */ }
+  }
+  const fresh = buildMapScene({
+    map, info, image, spotsPath: p.spots, tacticsPath: p.tactics, commonPath: bestPracticePaths(s, map, "").common,
+    refs: selectReferences(points, map, { afkMetric: s.afkMetric }),
+  });
+  if (!exists) {
+    const i = p.excalidraw.lastIndexOf("/");
+    if (i > 0) await env.ensureFolder(p.excalidraw.slice(0, i));
+    await env.writeText(p.excalidraw, buildExcalidrawMd(fresh));
+    return p.excalidraw;
+  }
+  const existing = parseExcalidrawMd(await env.readText(p.excalidraw));
+  if (existing === null) warnings.push("既存の描画を読み取れなかったので、参考になる戦いは更新しませんでした");
+  else await env.writeText(p.excalidraw, buildExcalidrawMd(mergeAutoElements(existing, fresh)));
+  return p.excalidraw;
 }
