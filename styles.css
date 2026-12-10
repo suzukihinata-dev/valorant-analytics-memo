@@ -166,3 +166,17 @@
 .mm-kind-group .mm-kind-toggle { border: none; border-radius: 0; box-shadow: none; background: transparent; }
 .mm-kind-group .mm-kind-toggle.mm-on { background: var(--interactive-accent); color: var(--text-on-accent); }
 .mm-dot-out { stroke: var(--text-normal); stroke-width: 2; }
+
+/* 他のメンバーのスコアボード */
+.mm-team-editor { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+.mm-team-title { font-weight: 600; }
+.mm-team-hint { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.mm-team-table { border-collapse: collapse; width: 100%; }
+.mm-team-table th { font-weight: normal; color: var(--text-muted); font-size: var(--font-ui-smaller); text-align: left; padding: 2px 4px; white-space: nowrap; }
+.mm-team-table td { padding: 2px 4px; }
+.mm-team-table input.mm-team-num { width: 3.6em; }
+.mm-team-table input.mm-team-name { width: 8em; }
+.mm-team-add { align-self: flex-start; }
+.mm-team { border-collapse: collapse; margin: 8px 0; }
+.mm-team th { font-weight: normal; color: var(--text-muted); padding: 4px 10px; text-align: left; white-space: nowrap; }
+.mm-team td { padding: 4px 10px; border-top: 1px solid var(--background-modifier-border); }

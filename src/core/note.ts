@@ -1,5 +1,6 @@
 /** ノート内の試合の切り出しと、1試合だけの安全な書き換え(REQ-022, 050, 091, 093)。 */
 import { parseDayNumber } from "./day";
+import { findTeamBlock } from "./team";
 import type { MatchSection, NoteStore } from "./types";
 
 /** ノート本文を `## N戦目` 単位に分ける。各セクションの最初の scoreboard ブロックだけを対象にする。 */
@@ -32,11 +33,13 @@ export function splitMatches(noteText: string): MatchSection[] {
     const end = idx + 1 < heads.length ? heads[idx + 1] : lines.length;
     const sec = lines.slice(h, end);
     const blk = findScoreboardBlock(sec);
+    const team = findTeamBlock(sec);
     out.push({
       matchNumber: Number(m[1]),
       headingLine: h,
       text: sec.join("\n"),
       scoreboardBody: blk ? sec.slice(blk.start + 1, blk.end).join("\n") : undefined,
+      teamBody: team ? sec.slice(team.start + 1, team.end).join("\n") : undefined,
     });
   });
   return out;
@@ -69,6 +72,34 @@ export function replaceScoreboardBlock(noteText: string, matchNumber: number, ne
     let p = to;
     while (p > from + 1 && lines[p - 1].trim() === "") p--;
     lines.splice(p, 0, cr, "```scoreboard" + cr, ...bodyLines, "```" + cr);
+  }
+  return lines.join("\n");
+}
+
+/** N戦目の team ブロック(他のメンバーのスコアボード)を、書き換える・足す・消す(body が null)。ほかの部分は 1 文字も変えない。 */
+export function replaceTeamBlock(noteText: string, matchNumber: number, body: string | null): string {
+  const lines = noteText.split("\n");
+  const heads = level2Headings(lines);
+  const idx = heads.findIndex((h) => new RegExp(`^## ${matchNumber}戦目\\s*$`).test(lines[h]));
+  if (idx < 0) throw new Error(`${matchNumber}戦目が見つかりません`);
+  const from = heads[idx];
+  const to = idx + 1 < heads.length ? heads[idx + 1] : lines.length;
+  const cr = noteText.includes("\r\n") ? "\r" : "";
+  const sec = lines.slice(from, to);
+  const team = findTeamBlock(sec);
+  if (team) {
+    if (body === null) lines.splice(from + team.start, team.end - team.start + 1);
+    else lines.splice(from + team.start + 1, team.end - team.start - 1, ...body.split(/\r?\n/).map((l) => l + cr));
+  } else if (body !== null) {
+    const bodyLines = body.split(/\r?\n/).map((l) => l + cr);
+    const blk = findScoreboardBlock(sec);
+    if (blk) {
+      lines.splice(from + blk.end + 1, 0, "```team" + cr, ...bodyLines, "```" + cr);
+    } else {
+      let p = to;
+      while (p > from + 1 && lines[p - 1].trim() === "") p--;
+      lines.splice(p, 0, "```team" + cr, ...bodyLines, "```" + cr);
+    }
   }
   return lines.join("\n");
 }
@@ -151,8 +182,9 @@ export function getMatchReflections(text: string): { matchNumber: number; text: 
   return out;
 }
 /** 新しい構成の試合: `## N戦目` / `### 試合結果`(scoreboard ブロック)/ `### 振り返り`(空なら出さない)。 */
-export function renderMatchBlock(matchNumber: number, scoreboardBody: string, reflectionMarkdown: string): string {
+export function renderMatchBlock(matchNumber: number, scoreboardBody: string, reflectionMarkdown: string, teamBody = ""): string {
   const lines = [`## ${matchNumber}戦目`, "### 試合結果", "```scoreboard", scoreboardBody, "```"];
+  if (teamBody.trim() !== "") lines.push("```team", teamBody, "```");
   if (reflectionMarkdown.trim() !== "") lines.push("", "### 振り返り", reflectionMarkdown.trim());
   return lines.join("\n") + "\n";
 }

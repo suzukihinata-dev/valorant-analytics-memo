@@ -1,14 +1,15 @@
 import { ItemView, Modal, Notice, Plugin, PluginSettingTab, type App, type MarkdownPostProcessorContext, type WorkspaceLeaf } from "obsidian";
 import { copyDayForAi, currentDay } from "./ai/copy";
-import { replaceScoreboardBlock, splitMatches } from "./core/note";
+import { replaceScoreboardBlock, replaceTeamBlock, splitMatches } from "./core/note";
 import { parseScoreboard, serializeScoreboard } from "./core/scoreboard";
+import { parseTeam, serializeTeam, teamToInput, toTeamMembers, type TeamMemberInput } from "./core/team";
 import type { NoteStore, ScoreboardValues } from "./core/types";
 import { collectPoints } from "./graph/aggregate";
 import { applyDerived } from "./graph/formula";
 import { createDebouncer, isTargetPath, loadDashboardState, loadGraphState, saveDashboardState, saveGraphState } from "./graph/refresh";
 import { loadSettings, saveSettings, type PluginSettings } from "./settings/settings";
 import { commandDefinitions, currentDayPath, saveDaySection, saveMatch, startNewDay } from "./shell/commands";
-import { renderCard, renderDashboard, renderDayForm, renderGraphView, renderSettings, renderWizardStep } from "./shell/dom";
+import { renderCard, renderDashboard, renderDayForm, renderGraphView, renderSettings, renderTeamTable, renderWizardStep } from "./shell/dom";
 import { createVaultNoteStore, type VaultLike } from "./shell/vault-store";
 import { buildCardModel, buildMatchCompare } from "./view/card";
 import { createDraftManager } from "./wizard/draft";
@@ -35,6 +36,7 @@ export default class MatchMemoPlugin extends Plugin {
     this.registerView(GRAPH_VIEW_TYPE, (leaf) => new GraphView(leaf, this));
     this.registerView(DASHBOARD_VIEW_TYPE, (leaf) => new DashboardView(leaf, this));
     this.registerMarkdownCodeBlockProcessor("scoreboard", (source, el, ctx) => this.renderBlock(source, el, ctx));
+    this.registerMarkdownCodeBlockProcessor("team", (source, el) => { renderTeamTable(el, parseTeam(source).members); }); // 他のメンバーのスコアボード(REQ-115)
 
     const actions: Record<string, () => Promise<void>> = {
       "start-new-day": () => this.startDay(),
@@ -121,7 +123,8 @@ export default class MatchMemoPlugin extends Plugin {
       const owner = [...sections].reverse().find((s) => s.headingLine <= line);
       if (!owner) throw new Error("この scoreboard が属する N戦目が見つかりません");
       const input: ScoreboardInput = scoreboardToInput(parsed.values);
-      new WizardModal(this.app, this, { kind: "block", path: ctx.sourcePath, matchNumber: owner.matchNumber, input, unknownLines: parsed.unknownLines }).open();
+      const team = parseTeam(owner.teamBody ?? "");
+      new WizardModal(this.app, this, { kind: "block", path: ctx.sourcePath, matchNumber: owner.matchNumber, input, unknownLines: parsed.unknownLines, team: teamToInput(team.members), teamUnreadable: team.unreadable.map((u) => u.text) }).open();
     });
     renderCard(el, buildCardModel(parsed), onEdit);
     // この試合と Day の平均の比較(Day に2試合以上あるとき。REQ-048)
@@ -169,7 +172,7 @@ class DayModal extends Modal {
 
 type WizardTarget =
   | { kind: "new"; path: string }
-  | { kind: "block"; path: string; matchNumber: number; input: ScoreboardInput; unknownLines: string[] };
+  | { kind: "block"; path: string; matchNumber: number; input: ScoreboardInput; unknownLines: string[]; team: TeamMemberInput[]; teamUnreadable: string[] };
 
 class WizardModal extends Modal {
   private state!: WizardState;
@@ -182,7 +185,7 @@ class WizardModal extends Modal {
   async onOpen(): Promise<void> {
     const matches = (await loadMatches(this.plugin.store, this.plugin.settings.folder)).map((m) => m.match);
     if (this.target.kind === "block") {
-      this.state = { step: "result", matchNumber: this.target.matchNumber, fields: {}, scoreboard: this.target.input };
+      this.state = { step: "result", matchNumber: this.target.matchNumber, fields: {}, scoreboard: this.target.input, team: this.target.team };
     } else {
       const draft = await createDraftManager(this.plugin.kv).load();
       const here = matches.length; // 1つ前までの試合から、前回値を初期値にする
@@ -231,7 +234,10 @@ class WizardModal extends Modal {
       if (this.target.kind === "block") {
         const body = serializeScoreboard(toScoreboardValues(this.state.scoreboard) as ScoreboardValues, this.target.unknownLines);
         const n = this.target.matchNumber;
-        await this.plugin.store.process(this.target.path, (t) => replaceScoreboardBlock(t, n, body));
+        // 他のメンバーのブロックも書き換える(読めなかった行は残す。メンバーも読めない行もなければブロックを消す)
+        const teamLines = [serializeTeam(toTeamMembers(this.state.team ?? [])), ...this.target.teamUnreadable].filter((l) => l !== "");
+        const teamBody = teamLines.length === 0 ? null : teamLines.join("\n");
+        await this.plugin.store.process(this.target.path, (t) => replaceTeamBlock(replaceScoreboardBlock(t, n, body), n, teamBody));
       } else {
         await saveMatch(this.plugin.store, this.target.path, this.state, this.plugin.settings, "append");
         await createDraftManager(this.plugin.kv).clear();

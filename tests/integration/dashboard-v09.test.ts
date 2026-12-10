@@ -25,7 +25,7 @@ describe("v0.9.0 結合", () => {
     const kept = fn(stats, "applyDashboardFilter")(pts, { range: { kind: "all" }, agents: [], maps: [], performance: "out" }, ["ps"]) as MatchPoint[];
     expect(kept).toEqual([pts[4]]);
   });
-  it.fails("team ブロックがノートの読み書きでつながる [T-0267]", () => {
+  it("team ブロックがノートの読み書きでつながる", () => {
     const members = [{ name: "Ann", ps: 80, k: 20, d: 10, a: 5 }];
     const body = fn(team, "serializeTeam")(members) as string;
     expect((fn(team, "parseTeam")(body) as { members: unknown[] }).members).toEqual(members);

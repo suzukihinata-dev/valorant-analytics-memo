@@ -16,9 +16,16 @@ describe("main.ts", () => {
     expect(p.calls.commands.map((c: any) => c.id)).toEqual(commandDefinitions().map((c) => c.id));
     for (const c of p.calls.commands) expect(typeof (c.callback ?? c.checkCallback)).toBe("function");
   });
+  it("team のコードブロックプロセッサが、他のメンバーのスコアボードを表にする", async () => {
+    const p = await loaded();
+    const team = p.calls.processors.find((x: any) => x.lang === "team");
+    const el = document.createElement("div");
+    await team.fn("- name: Ann | ps: 80 | kda: 20/10/5", el, { sourcePath: "試合メモ/Day 1.md", getSectionInfo: () => null });
+    expect(el.querySelectorAll("table.mm-team tbody tr")).toHaveLength(1);
+  });
   it("scoreboard のコードブロックプロセッサを登録する", async () => {
     const p = await loaded();
-    expect(p.calls.processors.map((x: any) => x.lang)).toEqual(["scoreboard"]);
+    expect(p.calls.processors.map((x: any) => x.lang)).toEqual(["scoreboard", "team"]);
     const el = document.createElement("div");
     await p.calls.processors[0].fn("result: VICTORY\nscore: 13-2", el, { sourcePath: "試合メモ/Day 1.md", getSectionInfo: () => null });
     expect(el.querySelector(".mm-result-win")).not.toBeNull();
