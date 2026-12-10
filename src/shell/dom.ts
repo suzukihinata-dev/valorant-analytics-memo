@@ -540,37 +540,51 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
 
 /** 文字を入力する欄(チェックボックス・無効の欄を除く)。 */
 const TEXT_INPUTS = 'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not(:disabled)';
+/** Enter で移れる欄(文字を入力する欄と、選択欄)。 */
+const CONTROLS = `${TEXT_INPUTS}, select:not(:disabled)`;
 /**
- * 入力ボックスで ↓(または Enter)を押すと下の入力ボックスへ、↑(または Shift+Enter)で上へ移る(T-0371)。
- * 行の中に入力欄が複数ある表(メンバー・敵チーム)では、同じ列の次の行へ移る。無効の欄は飛ばす。
- * 複数行のテキスト欄・選択欄は、矢印キーを奪わない。
+ * 入力ボックスで ↓ を押すと下の入力ボックスへ、↑ で上へ移る(T-0371)。Enter は ↓、Shift+Enter は ↑ と同じ。
+ * 行の中に欄が複数ある表(メンバー・敵チーム)では、↓/↑ は同じ列の次/前の行へ、Enter は次の欄(右隣。行末では次の行の先頭)、Shift+Enter は前の欄へ移る(T-0378)。
+ * 無効の欄は飛ばす。複数行のテキスト欄は、矢印キー・Enter を奪わない。選択欄は、表の中の Enter だけで移れる。
  */
 function attachArrowNavigation(root: HTMLElement): void {
+  const adjacent = (r: Element, dir: number) => (dir > 0 ? r.nextElementSibling : r.previousElementSibling) as HTMLElement | null;
   root.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Enter") return;
     if (e.isComposing || (e as KeyboardEvent & { keyCode?: number }).keyCode === 229) return; // 日本語入力の変換の確定の Enter では移らない
     const t = e.target;
-    if (!(t instanceof HTMLInputElement) || !t.matches(TEXT_INPUTS)) return;
-    // Enter は ↓ と同じ(Shift+Enter は ↑)
+    const isInput = t instanceof HTMLInputElement && t.matches(TEXT_INPUTS);
+    const isSelect = t instanceof HTMLSelectElement && !t.disabled && e.key === "Enter";
+    if (!isInput && !isSelect) return;
     const dir = e.key === "ArrowUp" || (e.key === "Enter" && e.shiftKey) ? -1 : 1;
-    let next: HTMLInputElement | null = null;
-    const row = t.closest("tr");
-    const rowInputs = row ? Array.from(row.querySelectorAll<HTMLInputElement>(TEXT_INPUTS)) : [];
-    if (row && rowInputs.length > 1) {
-      const col = rowInputs.indexOf(t);
-      for (let r = (dir > 0 ? row.nextElementSibling : row.previousElementSibling) as HTMLElement | null; r; r = (dir > 0 ? r.nextElementSibling : r.previousElementSibling) as HTMLElement | null) {
+    const row = (t as HTMLElement).closest("tr");
+    const controls = row ? Array.from(row.querySelectorAll<HTMLElement>(CONTROLS)) : [];
+    const multi = row !== null && controls.length > 1;
+    let next: HTMLElement | null = null;
+    if (multi && e.key === "Enter") {
+      // 次の欄(右隣)。行末なら、次(前)の行の先頭(末尾)の欄
+      next = controls[controls.indexOf(t as HTMLElement) + dir] ?? null;
+      for (let r = adjacent(row, dir); next === null && r; r = adjacent(r, dir)) {
+        const c = Array.from(r.querySelectorAll<HTMLElement>(CONTROLS));
+        if (c.length > 0) next = dir > 0 ? c[0] : c[c.length - 1];
+      }
+    } else if (multi && isInput) {
+      // ↓/↑: 同じ列の次(前)の行
+      const rowInputs = Array.from(row.querySelectorAll<HTMLInputElement>(TEXT_INPUTS));
+      const col = rowInputs.indexOf(t as HTMLInputElement);
+      for (let r = adjacent(row, dir); r; r = adjacent(r, dir)) {
         const cands = Array.from(r.querySelectorAll<HTMLInputElement>(TEXT_INPUTS));
         if (cands.length > col) { next = cands[col]; break; }
       }
-    } else {
+    } else if (isInput) {
       // 1行に1つの入力欄(数値表・追加の指標): 見た目の並び(DOM の順)で、1行に複数の入力欄がある表は除く
       const all = Array.from(root.querySelectorAll<HTMLInputElement>(TEXT_INPUTS)).filter((i) => (i.closest("tr")?.querySelectorAll(TEXT_INPUTS).length ?? 1) <= 1);
-      next = all[all.indexOf(t) + dir] ?? null;
+      next = all[all.indexOf(t as HTMLInputElement) + dir] ?? null;
     }
     if (next === null) return;
     e.preventDefault();
     next.focus();
-    next.select();
+    if (next instanceof HTMLInputElement) next.select();
   });
 }
 

@@ -84,15 +84,50 @@ describe("↓/↑ で入力ボックスを移る", () => {
     field(el, "k").dispatchEvent(back);
     expect(active()).toBe("ps");
   });
-  it("Enter: 表(メンバー)では同じ列の次の行へ。最後の入力ボックスでは何もしない", () => {
-    const el = mount({}, { team: [{}, {}] });
-    field(el, "team.0.ps").focus();
-    press(field(el, "team.0.ps"), "Enter");
+  it("Enter: 表(メンバー・敵チーム)では次の欄(右隣)へ。行末では次の行の先頭の欄へ。Shift+Enter は前の欄へ", () => {
+    const el = mount({}, { team: [{}, {}], enemy: [{}, {}] });
+    const order = ["team.0.ps", "team.0.k", "team.0.d", "team.0.a", "team.0.trade", "team.0.fb", "team.0.plants", "team.0.defuses"];
+    field(el, order[0]).focus();
+    for (let i = 0; i < order.length - 1; i++) {
+      press(field(el, order[i]), "Enter");
+      expect(active()).toBe(order[i + 1]);
+    }
+    // 行末の次は、次の行の先頭(エージェントの選択欄)
+    press(field(el, "team.0.defuses"), "Enter");
+    expect(document.activeElement?.getAttribute("data-field")).toBe("team.1.agent");
+    // 選択欄でも Enter で次の欄へ
+    press(document.activeElement as HTMLElement, "Enter");
     expect(active()).toBe("team.1.ps");
-    const inputs = Array.from(el.querySelectorAll<HTMLInputElement>("input[data-field]:not(:disabled)"));
-    const last = inputs[inputs.length - 1];
+    // Shift+Enter は前の欄へ(先頭の欄からは前の行の末尾へ)
+    const back = (target: Element) => target.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true, cancelable: true }));
+    back(field(el, "team.1.ps"));
+    expect(document.activeElement?.getAttribute("data-field")).toBe("team.1.agent");
+    back(document.activeElement as HTMLElement);
+    expect(active()).toBe("team.0.defuses");
+    // 敵チーム: PS → K → D → A → 次の敵の PS
+    field(el, "enemy.0.ps").focus();
+    for (const f of ["enemy.0.k", "enemy.0.d", "enemy.0.a", "enemy.1.ps"]) {
+      press(document.activeElement as HTMLElement, "Enter");
+      expect(active()).toBe(f);
+    }
+  });
+  it("Enter: 表の最後の欄では何もしない(既定の動作も止めない)", () => {
+    const el = mount({}, { enemy: [{}, {}] });
+    const last = field(el, "enemy.1.a");
     last.focus();
     expect(press(last, "Enter").defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(last);
+  });
+  it("↓/↑ は、表の中では今までどおり同じ列の次/前の行(Enter とは別)", () => {
+    const el = mount({}, { team: [{}, {}] });
+    field(el, "team.0.k").focus();
+    press(field(el, "team.0.k"), "ArrowDown");
+    expect(active()).toBe("team.1.k");
+  });
+  it("表の外の選択欄(エージェント・マップ)では、Enter を奪わない", () => {
+    const el = mount();
+    const sel = el.querySelector("select") as HTMLSelectElement;
+    expect(press(sel, "Enter").defaultPrevented).toBe(false);
   });
   it("日本語入力の変換中(確定の Enter)では移らない", () => {
     const el = mount();
