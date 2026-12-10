@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { buildChartModel, buildOverlayModel, renderChartSvg, renderOverlaySvg } from "../../src/graph/chart";
 import { defaultDashboard } from "../../src/graph/refresh";
 import { attachFastTooltip } from "../../src/shell/tooltip";
-import { renderDashboard } from "../../src/shell/dom";
+import { renderDashboard, renderGraphView } from "../../src/shell/dom";
 import { styles } from "./styles-helper";
 import type { DashboardState, MatchPoint } from "../../src/graph/types";
 
@@ -52,20 +52,36 @@ const mount = (st: DashboardState = ST()) => {
   renderDashboard(el, pts, st, { customMetrics: [], derived: [] }, { onState() {}, onOpenMatch() {}, onRecord() {} });
   return el;
 };
-describe("表のアンダーパフォームは取り消し線", () => {
-  it("表の特徴量で判定し、アンダーパフォームの行に mm-row-under を付ける", () => {
-    const rows = Array.from(mount().querySelectorAll(".mm-dash-table tbody tr"));
-    expect(rows.map((r) => r.classList.contains("mm-row-under"))).toEqual([false, false, false, false, false, false, true, false]);
+describe("表のアンダーパフォームの要素だけ取り消し線", () => {
+  it("平均より標準偏差1つ分以上悪い要素(セル)にだけ mm-cell-under を付ける。行全体には付けない", () => {
+    const el = mount();
+    const cells = Array.from(el.querySelectorAll('.mm-dash-table tbody td[data-metric="ps"]'));
+    expect(cells.map((c) => c.classList.contains("mm-cell-under"))).toEqual([false, false, false, false, false, false, true, false]);
+    expect(el.querySelectorAll(".mm-dash-table tr.mm-row-under")).toHaveLength(0);
+    // 同じ行のほかの要素(結果・スコア・得失点差)には付かない
+    const row = el.querySelectorAll(".mm-dash-table tbody tr")[6];
+    expect(Array.from(row.children).filter((c) => c.classList.contains("mm-cell-under"))).toHaveLength(1);
   });
-  it("CSS: 取り消し線を引き、ホバーした行では消す", () => {
+  it("デス数は多いほど悪い要素になる", () => {
+    const ds = [4, 4, 4, 4, 4, 4, 20, 4].map((d, i) => pt(i + 1, { d }));
+    const el = document.createElement("div");
+    renderDashboard(el, ds, ST({ table: { metrics: ["d"] } }), { customMetrics: [], derived: [] }, { onState() {}, onOpenMatch() {}, onRecord() {} });
+    expect(Array.from(el.querySelectorAll('.mm-dash-table tbody td[data-metric="d"]')).map((c) => c.classList.contains("mm-cell-under"))[6]).toBe(true);
+  });
+  it("CSS: 取り消し線を引き、ホバーしたときは消す", () => {
     const css = styles();
-    expect(css).toMatch(/\.mm-row-under td\s*\{[^}]*text-decoration:\s*line-through/);
-    expect(css).toMatch(/\.mm-row-under:hover td\s*\{[^}]*text-decoration:\s*none/);
+    expect(css).toMatch(/\.mm-table td\.mm-cell-under\s*\{[^}]*text-decoration:\s*line-through/);
+    expect(css).toMatch(/\.mm-table tr:hover td\.mm-cell-under[^{]*\{[^}]*text-decoration:\s*none/);
   });
   it("凡例に、取り消し線と逆三角の意味を書く", () => {
     const el = mount();
     expect(el.querySelector(".mm-dash-table .mm-legend")?.textContent).toContain("取り消し線");
     expect(el.querySelector(".mm-dash-trend .mm-legend")?.textContent).toContain("逆三角");
+  });
+  it("スコアの推移の画面の表も同じ(要素だけ)", () => {
+    const g = document.createElement("div");
+    renderGraphView(g, pts, { filter: { range: { kind: "all" }, agents: [], maps: [] }, metrics: ["ps"], movingAverage: false }, [], { onState() {}, onOpenMatch() {}, onRecord() {} });
+    expect(g.querySelectorAll('table.mm-table td[data-metric="ps"].mm-cell-under')).toHaveLength(1);
   });
 });
 

@@ -6,11 +6,11 @@ import type { ScoreboardValues } from "../../src/core/types";
 
 const pt = (day: number, n: number, v: Partial<ScoreboardValues>): MatchPoint => ({ day, matchNumber: n, path: `試合メモ/Day ${day}.md`, label: `D${day}-${n}`, values: { custom: {}, ...v } });
 const P = [
-  pt(1, 1, { result: "VICTORY", score_ally: 13, score_enemy: 2, agent: "セージ", map: "アセント", acs: 200, k: 10, d: 5, dmg_r: 90 }),
-  pt(1, 2, { result: "DEFEAT", score_ally: 5, score_enemy: 13, agent: "ジェット", map: "バインド", acs: 100, k: 5, d: 10 }),
-  pt(2, 1, { result: "VICTORY", score_ally: 13, score_enemy: 9, agent: "セージ", map: "アセント", acs: 150, k: 8, d: 4 }),
+  pt(1, 1, { result: "VICTORY", score_ally: 13, score_enemy: 2, agent: "セージ", map: "アセント", ps: 200, k: 10, d: 5, dmg_r: 90 }),
+  pt(1, 2, { result: "DEFEAT", score_ally: 5, score_enemy: 13, agent: "ジェット", map: "バインド", ps: 100, k: 5, d: 10 }),
+  pt(2, 1, { result: "VICTORY", score_ally: 13, score_enemy: 9, agent: "セージ", map: "アセント", ps: 150, k: 8, d: 4 }),
 ];
-const STATE: GraphViewState = { filter: { range: { kind: "all" }, agents: [], maps: [] }, metrics: ["acs", "dmg_r", "ability_r"], movingAverage: false };
+const STATE: GraphViewState = { filter: { range: { kind: "all" }, agents: [], maps: [] }, metrics: ["ps", "dmg_r", "ability_r"], movingAverage: false };
 function mount(points = P, state = STATE, width = 0) {
   const states: GraphViewState[] = [];
   const opened: [string, number][] = [];
@@ -44,15 +44,15 @@ describe("renderGraphView", () => {
   });
   it("指標のチップを全指標分出し、押すと表示・非表示が切り替わる(onState)", () => {
     const m = mount();
-    expect(m.el.querySelectorAll("button.mm-chip").length).toBeGreaterThanOrEqual(18);
-    expect(q(m.el, 'button.mm-chip[data-metric="acs"]').classList.contains("mm-on")).toBe(true);
-    q<HTMLButtonElement>(m.el, 'button.mm-chip[data-metric="acs"]').click();
+    expect(m.el.querySelectorAll("button.mm-chip").length).toBeGreaterThanOrEqual(16);
+    expect(q(m.el, 'button.mm-chip[data-metric="ps"]').classList.contains("mm-on")).toBe(true);
+    q<HTMLButtonElement>(m.el, 'button.mm-chip[data-metric="ps"]').click();
     expect(m.states.at(-1)?.metrics).toEqual(["dmg_r", "ability_r"]);
     q<HTMLButtonElement>(m.el, 'button.mm-chip[data-metric="k"]').click();
     expect(m.states.at(-1)?.metrics).toContain("k");
   });
   it("まとめの数字(試合数、勝率、平均PS、平均K/D)を出す", () => {
-    const t = q(mount(P.map((p) => ({ ...p, values: { ...p.values, ps: p.values.acs } }))).el, ".mm-summary").textContent ?? "";
+    const t = q(mount(P.map((p) => ({ ...p, values: { ...p.values } }))).el, ".mm-summary").textContent ?? "";
     for (const w of ["3", "2勝 1敗 0分", "67%", "150"]) expect(t).toContain(w);
   });
   it("選んだ指標ごとにグラフ(SVG)を1枚出す", () => {
@@ -72,10 +72,10 @@ describe("renderGraphView", () => {
   });
   it("一覧表の列の見出しで並べ替わる", () => {
     const m = mount();
-    q<HTMLElement>(m.el, 'th[data-sort="acs"]').click();
+    q<HTMLElement>(m.el, 'th[data-sort="ps"]').click();
     const first = () => m.el.querySelector("table.mm-table tbody tr")?.textContent ?? "";
-    expect(first()).toContain("D1-2"); // ACS 昇順(100)
-    q<HTMLElement>(m.el, 'th[data-sort="acs"]').click();
+    expect(first()).toContain("D1-2"); // PS 昇順(100)
+    q<HTMLElement>(m.el, 'th[data-sort="ps"]').click();
     expect(first()).toContain("D1-1"); // 降順(200)
   });
   it("点を押すと onOpenMatch を呼ぶ", () => {
@@ -91,16 +91,16 @@ describe("renderGraphView", () => {
 });
 
 describe("renderGraphView の PS(T-0188)", () => {
-  const PS = [pt(1, 1, { result: "VICTORY", score_ally: 13, score_enemy: 2, agent: "セージ", ps: 80, acs: 200, k: 10, d: 5 }), pt(1, 2, { result: "DEFEAT", score_ally: 5, score_enemy: 13, agent: "ジェット", ps: 120, acs: 100, k: 5, d: 10 })];
+  const PS = [pt(1, 1, { result: "VICTORY", score_ally: 13, score_enemy: 2, agent: "セージ", ps: 80, k: 10, d: 5 }), pt(1, 2, { result: "DEFEAT", score_ally: 5, score_enemy: 13, agent: "ジェット", ps: 120, k: 5, d: 10 })];
   it("まとめに「平均PS」が出て、値は PS の平均", () => {
     const t = q(mount(PS).el, ".mm-summary").textContent ?? "";
     expect(t).toContain("平均PS");
     expect(t).toContain("100");
-    expect(t).toContain("平均ACS"); // REQ-114: ACS の値がある試合があれば平均ACSも出す(値がなければ出さない)
+    expect(t).not.toContain("平均ACS"); // 今の Valorant は試合後に ACS を表示しないので出さない
   });
-  it("一覧表に PS の列(th[data-sort=\"ps\"])があり、押すと PS で並べ替わる(ACS の列も残る)", () => {
+  it("一覧表に PS の列(th[data-sort=\"ps\"])があり、押すと PS で並べ替わる(ACS の列はない)", () => {
     const m = mount(PS);
-    expect(q(m.el, 'th[data-sort="acs"]')).not.toBeNull();
+    expect(q(m.el, 'th[data-sort="ps"]')).not.toBeNull();
     q<HTMLElement>(m.el, 'th[data-sort="ps"]').click(); // 1回目は昇順(PS の小さい順)
     expect(q(m.el, "table.mm-table tbody tr").textContent).toContain("D1-1");
     q<HTMLElement>(m.el, 'th[data-sort="ps"]').click();
@@ -211,7 +211,7 @@ describe("renderGraphView の一覧表の色分け(T-0247)", () => {
     expect(diffs.filter((c) => c.classList.contains("mm-diff-neg"))).toHaveLength(1);
     expect(diffs.filter((c) => c.classList.contains("mm-diff-pos"))).toHaveLength(4);
   });
-  it("数値のセル(PS・ACS・ダメージ/R・アビリティ/R)に good・bad・strong を付ける", () => {
+  it("数値のセル(PS・ダメージ/R・アビリティ/R)に good・bad・strong を付ける", () => {
     const m = mount(SC, { ...STATE, metrics: ["ps"] });
     const ps = cells(m.el, 'td[data-metric="ps"]');
     expect(ps).toHaveLength(5);
@@ -219,7 +219,6 @@ describe("renderGraphView の一覧表の色分け(T-0247)", () => {
     const best = ps.filter((c) => c.classList.contains("mm-good"));
     expect(best).toHaveLength(1);
     expect(best[0].classList.contains("mm-strong")).toBe(true);
-    expect(cells(m.el, 'td[data-metric="acs"]').every((c) => !/mm-good|mm-bad/.test(c.className))).toBe(true); // 値なし
   });
   it("得失点差の見出しで並べ替えられる", () => {
     const m = mount(SC, { ...STATE, metrics: ["ps"] });

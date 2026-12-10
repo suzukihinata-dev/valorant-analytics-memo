@@ -12,7 +12,7 @@ const render = (body: string, onEdit = () => {}) => {
 
 describe("renderCard", () => {
   it("header・main・grid の3段を描く", () => {
-    const el = render("result: VICTORY\nscore: 13-2\nagent: セージ\nmap: アセント\nacs: 57\nkda: 1/8/7\ndmg_r: 38.9");
+    const el = render("result: VICTORY\nscore: 13-2\nagent: セージ\nmap: アセント\nps: 57\nkda: 1/8/7\ndmg_r: 38.9");
     expect(el.querySelector(".mm-card-header")?.textContent).toContain("13-2");
     expect(el.querySelector(".mm-card-header")?.textContent).toContain("セージ");
     expect(el.querySelector(".mm-card-main")?.textContent).toContain("1/8/7");
@@ -52,9 +52,9 @@ describe("renderCard", () => {
 
 describe("renderCard の PS(T-0188)", () => {
   const labels = (body: string) => Array.from(render(body).querySelectorAll(".mm-card-main .mm-stat-label")).map((e) => e.textContent);
-  it("中の段の並びが PS、ACS、K/D/A、K/D の順で、PS がなければ ACS から", () => {
-    expect(labels("ps: 57\nacs: 40\nkda: 1/8/7")).toEqual(["PS", "ACS", "K/D/A", "K/D"]);
-    expect(labels("acs: 40\nkda: 1/8/7")).toEqual(["ACS", "K/D/A", "K/D"]);
+  it("中の段の並びが PS、K/D/A、K/D の順で、ACS は(値があっても)出さない", () => {
+    expect(labels("ps: 57\nacs: 40\nkda: 1/8/7")).toEqual(["PS", "K/D/A", "K/D"]);
+    expect(labels("acs: 40\nkda: 1/8/7")).toEqual(["K/D/A", "K/D"]);
   });
 });
 

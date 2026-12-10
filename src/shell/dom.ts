@@ -9,7 +9,7 @@ import { UNKNOWN_MARK } from "../wizard/types";
 import { allMetrics, applyFilter, categoryMetrics, metricLabel, metricValue, sortPoints, WIN_METRIC, type SortKey } from "../graph/aggregate";
 import { buildChartModel, buildOverlayModel, formatTick, renderChartSvg, renderOverlaySvg } from "../graph/chart";
 import { applyDerived, formulaNames } from "../graph/formula";
-import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, applyTableFilter, performanceOf, isSignificant, pairKey, relatedOpacity, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
+import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, applyTableFilter, isUnderperform, isSignificant, pairKey, relatedOpacity, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
 import { buildRadarModel, defaultRadar, renderRadarSvg } from "../graph/radar";
 import { computeSummary } from "../graph/summary";
 import { addDerived, removeDerived, renameCustom, updateDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
@@ -55,10 +55,8 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
   const m = card.main;
   const mainItems: [string, string][] = [];
   const ps = orUnknown(m.ps === undefined ? undefined : String(m.ps), "ps");
-  const acs = orUnknown(m.acs === undefined ? undefined : String(m.acs), "acs");
   const kda = orUnknown(m.kda, "kda");
   if (ps !== undefined) mainItems.push(["PS", ps]);
-  if (acs !== undefined) mainItems.push(["ACS", acs]);
   if (kda !== undefined) mainItems.push(["K/D/A", kda]);
   if (m.kd !== undefined) mainItems.push(["K/D", String(m.kd)]);
   if (mainItems.length > 0) {
@@ -419,9 +417,11 @@ function styleToneCell(td: HTMLElement, c: CellClass): void {
   if (c.tone === "bad") td.classList.add("mm-bad");
   if (c.strong) td.classList.add("mm-strong");
 }
-/** 今の Valorant は試合後に ACS を表示しないので、ACS の値がある昔のデータがあるときだけ、特徴量の選択肢・表の列に出す。 */
-const hasAcs = (points: MatchPoint[]): boolean => points.some((p) => p.values.acs !== undefined);
-const visibleMetrics = (points: MatchPoint[], custom: string[]) => allMetrics(custom).filter((m) => m.id !== "acs" || hasAcs(points));
+/** 今の Valorant は試合後に ACS を表示しないので、データの有無にかかわらず、特徴量の選択肢・表の列・まとめ・カードには出さない(ノートの値は消さない)。 */
+const HIDDEN_METRICS = ["acs", "econ"]; // 今の Valorant は ACS・エコレーティングを試合後に表示しない
+const visibleMetrics = (_points: MatchPoint[], custom: string[]) => allMetrics(custom).filter((m) => !HIDDEN_METRICS.includes(m.id));
+/** 保存した設定に ACS・エコレーティングが残っていても、画面には出さない(ノートの値は消さない)。 */
+const withoutAcs = (ids: string[]): string[] => ids.filter((id) => !HIDDEN_METRICS.includes(id));
 const TABLE_COLUMNS: { key: SortKey; label: string; metric?: string; cell: (p: MatchPoint) => string }[] = [
   { key: "match", label: "Dayと試合", cell: (p) => p.label },
   { key: "result", label: "結果", cell: (p) => p.values.result ?? missing(p, ["result"]) },
@@ -456,7 +456,6 @@ function summaryBox(filtered: MatchPoint[], cls: string): HTMLElement {
     tile("試合数", String(sum.count), `${sum.wins}勝 ${sum.losses}敗 ${sum.draws}分`),
     tile("平均PS", avg(sum.avgPs), "", sum.recentDiff?.ps),
   );
-  if (sum.avgAcs !== null) summary.append(tile("平均ACS", avg(sum.avgAcs), "", sum.recentDiff?.acs)); // ACS は任意の項目なので、値がある試合があるときだけ
   summary.append(tile("平均K/D", avg(sum.avgKd), "", sum.recentDiff?.kd));
   summary.style.setProperty("--mm-tiles", String(summary.querySelectorAll(".mm-stat-tile").length)); // タイルの数で横幅いっぱいに等分する
   return summary;
@@ -633,7 +632,8 @@ export function keepScroll(el: HTMLElement, draw: () => void): void {
 export function renderGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewState, customMetrics: string[], handlers: GraphHandlers): void {
   keepScroll(el, () => drawGraphView(el, points, state, customMetrics, handlers));
 }
-function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewState, customMetrics: string[], handlers: GraphHandlers): void {
+function drawGraphView(el: HTMLElement, points: MatchPoint[], stateIn: GraphViewState, customMetrics: string[], handlers: GraphHandlers): void {
+  const state: GraphViewState = { ...stateIn, metrics: withoutAcs(stateIn.metrics), ...(stateIn.radar ? { radar: { ...stateIn.radar, metrics: withoutAcs(stateIn.radar.metrics) } } : {}) };
   hideTooltip();
   attachFastTooltip(el);
   el.replaceChildren();
@@ -790,7 +790,7 @@ function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewSt
   const thead = document.createElement("thead");
   const headRow = document.createElement("tr");
   const tbody = document.createElement("tbody");
-  const columns = TABLE_COLUMNS.filter((c) => c.key !== "acs" || hasAcs(points)); // ACS の列は、昔の ACS のデータがあるときだけ
+  const columns = TABLE_COLUMNS.filter((c) => c.key !== "acs");
   const stats = Object.fromEntries(columns.flatMap((c) => (c.metric ? [[c.metric, metricStats(filtered, c.metric)]] : [])));
   const fill = () => {
     tbody.replaceChildren();
@@ -803,6 +803,7 @@ function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewSt
         if (c.metric) {
           td.dataset.metric = c.metric;
           styleToneCell(td, classifyCell(metricValue(p, c.metric), stats[c.metric], LOWER_IS_BETTER.includes(c.metric)));
+          if (isUnderperform(metricValue(p, c.metric), stats[c.metric], LOWER_IS_BETTER.includes(c.metric))) td.classList.add("mm-cell-under");
         }
         tr.append(td);
       }
@@ -1068,7 +1069,8 @@ export interface DashboardHandlers {
 export function renderDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardState, ctx: DashboardContext, handlers: DashboardHandlers): void {
   keepScroll(el, () => drawDashboard(el, points, state, ctx, handlers));
 }
-function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardState, ctx: DashboardContext, handlers: DashboardHandlers): void {
+function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: DashboardState, ctx: DashboardContext, handlers: DashboardHandlers): void {
+  const state: DashboardState = { ...stateIn, trend: { ...stateIn.trend, metrics: withoutAcs(stateIn.trend.metrics) }, heatmap: { ...stateIn.heatmap, metrics: withoutAcs(stateIn.heatmap.metrics) }, table: { ...stateIn.table, metrics: withoutAcs(stateIn.table.metrics) } };
   hideTooltip();
   attachFastTooltip(el);
   el.replaceChildren();
@@ -1439,7 +1441,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   tfRow("missing", "欠損値").append(missingEditor(tf?.missing, condDefs, (next) => setTf({ missing: next })));
   tfRow("cond", "条件").append(conditionEditor(tf?.conditions ?? [], condDefs, (next) => setTf({ conditions: next })));
   tableBox.append(tfBox);
-  tableBox.append(legend([["green", "緑 = 期間内の平均より良い"], ["red", "赤 = 期間内の平均より悪い"], ["strong", "太字 = 平均より標準偏差1つ分以上良い(アウトパフォーム)"], ["none", "取り消し線 = アンダーパフォームの試合(カーソルを載せると線が消えて読めます)"], ["none", "デスなどは少ないほうが良い。得失点差は緑 = プラス、赤 = マイナス"]]));
+  tableBox.append(legend([["green", "緑 = 期間内の平均より良い"], ["red", "赤 = 期間内の平均より悪い"], ["strong", "太字 = 平均より標準偏差1つ分以上良い(アウトパフォーム)"], ["none", "取り消し線 = アンダーパフォームの要素(平均より標準偏差1つ分以上悪い値。カーソルを載せると線が消えて読めます)"], ["none", "デスなどは少ないほうが良い。得失点差は緑 = プラス、赤 = マイナス"]]));
   const table = node("table", "mm-table");
   const thead = document.createElement("thead");
   const hr = document.createElement("tr");
@@ -1451,10 +1453,8 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
     const v = metricValue(p, id);
     return v !== null ? formatTick(v) : p.values.unknown?.includes(id) ? "不明" : "−";
   };
-  const tablePerf = performanceOf(filtered, state.table.metrics); // アンダーパフォームの行は取り消し線で表示する
   for (const p of tableRows) {
     const tr = document.createElement("tr");
-    if (tablePerf.get(p) === "under") tr.classList.add("mm-row-under");
     tr.addEventListener("click", () => handlers.onOpenMatch(p.path, p.matchNumber));
     tr.append(node("td", "", p.label), node("td", "", p.values.result ?? missing(p, ["result"])));
     tr.append(node("td", "", p.values.score_ally !== undefined && p.values.score_enemy !== undefined ? `${p.values.score_ally}-${p.values.score_enemy}` : missing(p, ["score_ally", "score_enemy"])));
@@ -1466,6 +1466,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
       const td = node("td", "", fmt(p, id));
       td.dataset.metric = id;
       styleToneCell(td, classifyCell(metricValue(p, id), stats[id], LOWER_IS_BETTER.includes(id)));
+      if (isUnderperform(metricValue(p, id), stats[id], LOWER_IS_BETTER.includes(id))) td.classList.add("mm-cell-under"); // 平均より大きく悪い要素だけ取り消し線
       tr.append(td);
     }
     tbody.append(tr);

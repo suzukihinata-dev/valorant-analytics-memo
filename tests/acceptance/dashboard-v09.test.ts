@@ -86,9 +86,9 @@ describe("v0.9.0 ダッシュボードの改善", () => {
   });
 
   it("REQ-114 まとめが大きなタイルで出る", () => {
-    const el = mount(five.map((p) => ({ ...p, values: { ...p.values, acs: 200, k: 10, d: 5 } })));
+    const el = mount(five.map((p) => ({ ...p, values: { ...p.values, k: 10, d: 5 } })));
     const tiles = el.querySelectorAll(".mm-dash-summary .mm-stat-tile");
-    expect(tiles).toHaveLength(5);
+    expect(tiles).toHaveLength(4);
     expect(Array.from(tiles).map((t) => t.querySelector(".mm-stat-label")?.textContent).join(",")).toContain("勝率");
     expect(tiles[0].querySelector(".mm-stat-value")?.textContent).not.toBe("");
   });
