@@ -165,3 +165,47 @@ describe("renderWizardStep", () => {
   });
 
 });
+
+describe("renderWizardStep の不明(T-0202)", () => {
+  const sc = (over: Record<string, string>) => base("result", { scoreboard: over });
+  it.fails("結果に4つ目のボタン「不明」があり、押すと scoreboard.result が \"?\" で、選択表示になる [T-0202]", () => {
+    const m = mount(sc({}));
+    const b = q<HTMLButtonElement>(m.el, 'button.mm-result-btn[data-value="?"]');
+    expect(b.textContent).toBe("不明");
+    b.click();
+    expect(m.changes.at(-1)?.scoreboard.result).toBe("?");
+    expect(b.classList.contains("mm-selected")).toBe(true);
+    expect(m.el.querySelectorAll("button.mm-result-btn")).toHaveLength(4);
+  });
+  it.fails("数値欄の「不明」のチェックを入れると入力欄が無効になり値が \"?\" に、外すと有効になり \"\" に戻る [T-0202]", () => {
+    const m = mount(sc({ ps: "57" }));
+    const box = q<HTMLInputElement>(m.el, 'input[type="checkbox"][data-unknown="ps"]');
+    const input = q<HTMLInputElement>(m.el, 'input[data-field="ps"]');
+    box.checked = true;
+    box.dispatchEvent(new Event("change"));
+    expect(m.changes.at(-1)?.scoreboard.ps).toBe("?");
+    expect(input.disabled).toBe(true);
+    box.checked = false;
+    box.dispatchEvent(new Event("change"));
+    expect(m.changes.at(-1)?.scoreboard.ps).toBe("");
+    expect(input.disabled).toBe(false);
+  });
+  it.fails("値が \"?\" の欄は、チェック済み・無効で描かれる [T-0202]", () => {
+    const m = mount(sc({ ps: "?", k: "3" }));
+    expect(q<HTMLInputElement>(m.el, 'input[data-unknown="ps"]').checked).toBe(true);
+    expect(q<HTMLInputElement>(m.el, 'input[data-field="ps"]').disabled).toBe(true);
+    expect(q<HTMLInputElement>(m.el, 'input[data-unknown="k"]').checked).toBe(false);
+  });
+
+  it.fails("エージェントの select に「不明」(value=\"?\")があり、選ぶと scoreboard.agent が \"?\" で、一覧にない値として足されない [T-0202]", () => {
+    const el = document.createElement("div");
+    const changes: WizardState[] = [];
+    renderWizardStep(el, base("info", { scoreboard: { agent: "?" } }), T, [], { ...noop, onChange: (s) => changes.push(s) }, { agents: ["セージ"], maps: [] });
+    const sel = q<HTMLSelectElement>(el, 'select[data-field="agent"]');
+    expect(Array.from(sel.options).map((o) => o.value)).toEqual(["", "?", "セージ"]);
+    expect(sel.value).toBe("?");
+    sel.value = "セージ";
+    sel.dispatchEvent(new Event("change"));
+    expect(changes.at(-1)?.scoreboard.agent).toBe("セージ");
+  });
+});
