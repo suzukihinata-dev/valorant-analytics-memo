@@ -12,7 +12,7 @@ import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, applyTableFil
 import { buildRadarModel, defaultRadar, renderRadarSvg } from "../graph/radar";
 import { computeSummary } from "../graph/summary";
 import { addDerived, removeDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
-import type { Condition, DashboardState, DerivedDef, Filter, GraphViewState, MatchPoint } from "../graph/types";
+import type { Condition, DashboardState, DashboardView, NamedView, DerivedDef, Filter, GraphViewState, MatchPoint } from "../graph/types";
 
 export interface WizardHandlers {
   onChange(state: WizardState): void;
@@ -501,6 +501,38 @@ function conditionEditor(conds: Condition[], defs: { id: string; label: string }
   return box;
 }
 
+/** 名前を付けて保存・呼び出し・削除するバー(ビューのテンプレートと分析設定。REQ-121, 122)。 */
+function templateBar(kind: string, title: string, names: string[], on: { apply(name: string): void; remove(name: string): void; save(name: string): void }): HTMLElement {
+  const bar = node("div", "mm-template-bar");
+  bar.dataset.kind = kind;
+  bar.append(node("span", "mm-filter-label", title));
+  const sel = document.createElement("select");
+  sel.className = "mm-template-select";
+  for (const [v, label] of [["", "保存済みを選ぶ"], ...names.map((n) => [n, n])]) {
+    const o = document.createElement("option");
+    o.value = v;
+    o.textContent = label;
+    sel.append(o);
+  }
+  const apply = node("button", "mm-template-apply", "呼び出す");
+  apply.addEventListener("click", () => { if (sel.value !== "") on.apply(sel.value); });
+  const del = node("button", "mm-template-delete", "削除");
+  del.addEventListener("click", () => { if (sel.value !== "") on.remove(sel.value); });
+  const name = document.createElement("input");
+  name.className = "mm-template-name";
+  name.placeholder = "名前を付けて保存";
+  const save = node("button", "mm-template-save", "保存");
+  save.addEventListener("click", () => { if (name.value.trim() !== "") on.save(name.value.trim()); });
+  bar.append(sel, apply, del, name, save);
+  return bar;
+}
+const cloneJson = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+/** 同じ名前があれば置き換え、なければ末尾に足す。 */
+const upsertNamed = <T,>(list: NamedView<T>[] | undefined, name: string, value: T): NamedView<T>[] => {
+  const item = { name, value: cloneJson(value) };
+  return (list ?? []).some((x) => x.name === name) ? (list ?? []).map((x) => (x.name === name ? item : x)) : [...(list ?? []), item];
+};
+
 /** 色の凡例(色見本と意味を並べる)。緑・赤の意味を画面に書く。 */
 function legend(items: [swatch: "green" | "red" | "gray" | "strong" | "dot" | "none", text: string][]): HTMLElement {
   const box = node("div", "mm-legend");
@@ -934,6 +966,13 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   const defs = allMetrics(custom);
   const emit = (next: Partial<DashboardState>) => handlers.onState({ ...state, ...next });
   const w = el.clientWidth;
+  // テンプレート(推移・ヒートマップ)と分析設定(ページ全体)。空になったらキーごと消す
+  const setTemplates = (kind: "trend" | "heatmap", list: NamedView<never>[]) => {
+    const next = { ...(state.templates ?? {}), [kind]: list.length > 0 ? list : undefined };
+    if (list.length === 0) delete (next as Record<string, unknown>)[kind];
+    emit({ templates: Object.keys(next).length > 0 ? (next as DashboardState["templates"]) : undefined } as Partial<DashboardState>);
+  };
+  const setPresets = (list: NamedView<DashboardView>[]) => emit({ presets: list.length > 0 ? list : undefined });
 
   // 絞り込み(期間・ピック・ステージ・成績)。ラベル付きの行に、押して切り替えるチップを並べる(REQ-113)
   const filterBox = node("div", "mm-filter mm-filter-panel");
@@ -943,6 +982,11 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   const days = all.map((p) => p.day);
   const dayMin = days.length === 0 ? 1 : Math.min(...days);
   const dayMax = days.length === 0 ? 1 : Math.max(...days);
+  filterBox.append(templateBar("preset", "分析設定", (state.presets ?? []).map((p) => p.name), {
+    apply: (name) => { const p = state.presets?.find((x) => x.name === name); if (p) emit(cloneJson(p.value)); },
+    remove: (name) => setPresets((state.presets ?? []).filter((x) => x.name !== name)),
+    save: (name) => setPresets(upsertNamed(state.presets, name, { filter: state.filter, trend: state.trend, heatmap: state.heatmap, table: state.table })),
+  }));
   const head = node("div", "mm-filter-head");
   head.append(node("span", "mm-filter-count", `${filtered.length} / 全${all.length}試合`));
   const reset = node("button", "mm-filter-reset", "条件をリセット");
@@ -1054,6 +1098,11 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   const trendTools = node("div", "mm-trend-tools");
   trendTools.append(kindBox, toggle);
   trend.append(trendTools);
+  trend.append(templateBar("trend", "テンプレート", (state.templates?.trend ?? []).map((t) => t.name), {
+    apply: (name) => { const t = state.templates?.trend?.find((x) => x.name === name); if (t) emit({ trend: cloneJson(t.value) }); },
+    remove: (name) => setTemplates("trend", (state.templates?.trend ?? []).filter((x) => x.name !== name) as NamedView<never>[]),
+    save: (name) => setTemplates("trend", upsertNamed(state.templates?.trend, name, state.trend) as NamedView<never>[]),
+  }));
   trend.append(legend(state.trend.overlay
     ? [["dot", "大きい点・枠線の棒 = アウトパフォーム(その特徴量が平均より標準偏差1つ分以上良い試合)"], ["none", "色は特徴量ごと。高さは期間内の最大値を100%にそろえています"]]
     : [["green", "緑 = 勝ち"], ["red", "赤 = 負け"], ["gray", "灰 = 引き分け・結果なし"], ["dot", "大きい点・枠線の棒 = アウトパフォーム(平均より標準偏差1つ分以上良い試合。デス数は少ないほど良い)"]]));
@@ -1106,6 +1155,11 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
     { id: WIN_METRIC, label: metricLabel(WIN_METRIC), group: "result" },
     ...categoryMetrics(all).map((m) => ({ ...m, group: m.id.startsWith("agent:") ? "pick" : "stage" })),
   ];
+  heat.append(templateBar("heatmap", "テンプレート", (state.templates?.heatmap ?? []).map((t) => t.name), {
+    apply: (name) => { const t = state.templates?.heatmap?.find((x) => x.name === name); if (t) emit({ heatmap: cloneJson(t.value) }); },
+    remove: (name) => setTemplates("heatmap", (state.templates?.heatmap ?? []).filter((x) => x.name !== name) as NamedView<never>[]),
+    save: (name) => setTemplates("heatmap", upsertNamed(state.templates?.heatmap, name, state.heatmap) as NamedView<never>[]),
+  }));
   const heatChecks = node("div", "mm-heat-groups");
   for (const [group, title] of [["score", "スコア"], ["result", "勝敗"], ["pick", "ピック"], ["stage", "ステージ"]]) {
     const members = heatDefs.filter((m) => m.group === group);
