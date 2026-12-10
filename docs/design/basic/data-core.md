@@ -64,3 +64,7 @@ Obsidian の `Vault`・`TFile` は `NoteStore` の実装(別モジュール)に�
 | Day(#5) | `day.ts` |
 | scoreboard | `scoreboard.ts` |
 | ノート | `note.ts`、`NoteStore` の使い方 |
+
+## 9. v0.9.0 の追加(REQ-115。#269)
+- `team.ts`(新規): 他のメンバーのスコアボード `TeamMember`、`parseTeam`・`serializeTeam`・`findTeamBlock`・`validateTeamInput`・`toTeamMembers`・`teamToInput`。ブロックは `### 試合結果` の中、scoreboard ブロックの次の ` ```team `(1人1行、`- name: … | agent: … | ps: … | kda: k/d/a | …`、`?` は不明)。
+- `note.ts`: `MatchSection.teamBody`、`renderMatchBlock` の team 引数、`replaceTeamBlock`。
