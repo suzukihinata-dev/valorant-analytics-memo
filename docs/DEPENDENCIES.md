@@ -182,7 +182,7 @@ flowchart LR
 
 ## v0.9.0 ダッシュボードの改善とメンバーのスコアボード
 
-進捗：0 / 1 件完了
+進捗：0 / 7 件完了
 
 ```mermaid
 flowchart LR
@@ -193,6 +193,18 @@ flowchart LR
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i261["T-0261 · REQ<br/>ダッシュボードの改善とメンバーのスコアボード(REQ-…"]:::ready
+  i262["T-0262 · IMP<br/>スクロール位置の保持(REQ-110)"]:::wait
+  i263["T-0263 · IMP<br/>ヒートマップに勝利・ピック・ステージ(REQ-111)"]:::wait
+  i264["T-0264 · IMP<br/>まとめボードの拡大(REQ-114)"]:::wait
+  i265["T-0265 · IMP<br/>絞り込みUIの改善(REQ-113)"]:::wait
+  i266["T-0266 · IMP<br/>棒/折れ線の切り替えとアウトパフォームの拡大(REQ-…"]:::wait
+  i267["T-0267 · IMP<br/>他のメンバーのスコアボード(REQ-115)"]:::wait
+  i261 -.-> i262
+  i261 -.-> i263
+  i261 -.-> i264
+  i261 -.-> i265
+  i261 -.-> i266
+  i261 -.-> i267
 ```
 
 ## 要件を確定させる
