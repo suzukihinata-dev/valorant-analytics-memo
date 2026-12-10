@@ -145,15 +145,15 @@ describe("F5 グラフ画面", () => {
     expect(loaded.radar).toBeUndefined();
   });
   it("REQ-057 操作(吹き出し・ジャンプ・並べ替え)", () => {
-    const pts = [pt(2, 3, { acs: 57, agent: "セージ", result: "VICTORY", score_ally: 13, score_enemy: 2 }), pt(2, 4, { acs: 10 })];
-    expect(buildChartModel(pts, "acs", OPT).dots[0].tooltip).toBe("Day2 3戦目 / セージ / VICTORY 13-2 / ACS 57");
-    expect(sortPoints(pts, "acs", false)[0].matchNumber).toBe(3);
+    const pts = [pt(2, 3, { ps: 57, agent: "セージ", result: "VICTORY", score_ally: 13, score_enemy: 2 }), pt(2, 4, { ps: 10 })];
+    expect(buildChartModel(pts, "ps", OPT).dots[0].tooltip).toBe("Day2 3戦目 / セージ / VICTORY 13-2 / PS 57");
+    expect(sortPoints(pts, "ps", false)[0].matchNumber).toBe(3);
     const opened: [string, number][] = [];
     const el = document.createElement("div");
     renderGraphView(el, pts, STATE, [], { ...noop, onOpenMatch: (p, n) => opened.push([p, n]) });
     (el.querySelector("table.mm-table tbody tr") as HTMLElement).click();
     expect(opened).toEqual([["試合メモ/Day 2.md", 4]]); // 新しい試合が上
-    (el.querySelector('th[data-sort="acs"]') as HTMLElement).click();
+    (el.querySelector('th[data-sort="ps"]') as HTMLElement).click();
     expect(el.querySelector("table.mm-table tbody tr")?.textContent).toContain("D2-4");
   });
   it("REQ-058 自動再描画", () => {

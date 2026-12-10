@@ -22,9 +22,9 @@ describe("buildChartModel", () => {
     const m = buildChartModel([pt(1, 1, { acs: 1, result: "VICTORY" }), pt(1, 2, { acs: 2, result: "DEFEAT" }), pt(1, 3, { acs: 3, result: "DRAW" })], "acs", opt);
     expect(m.dots.map((d) => d.result)).toEqual(["VICTORY", "DEFEAT", "DRAW"]);
   });
-  it("tooltip は `Day2 3戦目 / セージ / VICTORY 13-2 / ACS 57` の形", () => {
-    const m = buildChartModel([pt(2, 3, { acs: 57, agent: "セージ", result: "VICTORY", score_ally: 13, score_enemy: 2 })], "acs", opt);
-    expect(m.dots[0].tooltip).toBe("Day2 3戦目 / セージ / VICTORY 13-2 / ACS 57");
+  it("tooltip は `Day2 3戦目 / セージ / VICTORY 13-2 / PS 57` の形", () => {
+    const m = buildChartModel([pt(2, 3, { ps: 57, agent: "セージ", result: "VICTORY", score_ally: 13, score_enemy: 2 })], "ps", opt);
+    expect(m.dots[0].tooltip).toBe("Day2 3戦目 / セージ / VICTORY 13-2 / PS 57");
     expect(m.dots[0]).toMatchObject({ path: "Day 2.md", matchNumber: 3, label: "D2-3" });
   });
   it("平均線の y とラベル `平均 値`", () => {
@@ -68,9 +68,9 @@ describe("buildChartModel の吹き出しの PS(T-0188)", () => {
     expect(tip({ ps: 57 })).toBe("Day2 3戦目 / セージ / VICTORY 13-2 / PS 57");
     expect(tip({ ps: 57, acs: 40 })).toBe("Day2 3戦目 / セージ / VICTORY 13-2 / PS 57");
   });
-  it("ps がなく acs だけなら ACS を出す(今の動作)", () => {
+  it("ps がなければ指標は出さない(ACS は今の Valorant に表示がないので出さない)", () => {
     const m = buildChartModel([pt(2, 3, { agent: "セージ", result: "VICTORY", score_ally: 13, score_enemy: 2, acs: 40 })], "acs", opt);
-    expect(m.dots[0].tooltip).toBe("Day2 3戦目 / セージ / VICTORY 13-2 / ACS 40");
+    expect(m.dots[0].tooltip).toBe("Day2 3戦目 / セージ / VICTORY 13-2");
   });
 });
 

@@ -45,11 +45,11 @@ describe("F4 保存形式と表示", () => {
     expect(order.indexOf("mm-card-main")).toBeLessThan(order.indexOf("mm-card-grid"));
     expect(el.textContent).not.toContain("result:");
   });
-  it("REQ-044 カードの中の段は PS(ps がなく acs だけのときは ACS)を先頭に出す", () => {
+  it("REQ-044 カードの中の段は PS を先頭に出し、ACS は(値があっても)出さない", () => {
     const main = (body: string) => card(body).querySelector(".mm-card-main")?.textContent ?? "";
     expect(main("ps: 57\nacs: 40\nkda: 1/8/7")).toMatch(/^.*PS.*57/s);
-    expect(main("ps: 57\nacs: 40\nkda: 1/8/7").indexOf("PS")).toBeLessThan(main("ps: 57\nacs: 40\nkda: 1/8/7").indexOf("ACS"));
-    expect(main("acs: 40\nkda: 1/8/7")).toContain("ACS");
+    expect(main("ps: 57\nacs: 40\nkda: 1/8/7")).not.toContain("ACS");
+    expect(main("acs: 40\nkda: 1/8/7")).not.toContain("ACS");
     expect(main("acs: 40\nkda: 1/8/7")).not.toContain("PS");
   });
   it("REQ-047 カードは「不明」と表示し、結果が不明なら結果なしの色にする", () => {
