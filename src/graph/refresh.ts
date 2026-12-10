@@ -1,7 +1,7 @@
 /** 更新の間引きと、画面の状態の保存(REQ-054, 058)。 */
 import { defaultMetrics } from "./aggregate";
 import type { KeyValueStore } from "../wizard/types";
-import type { GraphViewState } from "./types";
+import type { DashboardState, GraphViewState } from "./types";
 
 export interface Debounced { call(): void; cancel(): void }
 /** 最後の呼び出しから ms 待って1回だけ fn を呼ぶ(既定 500ms)。 */
@@ -66,4 +66,16 @@ export async function loadGraphState(store: KeyValueStore): Promise<GraphViewSta
 }
 export async function saveGraphState(store: KeyValueStore, state: GraphViewState): Promise<void> {
   await store.save({ ...(await store.load()), [STATE_KEY]: JSON.parse(JSON.stringify(state)) });
+}
+
+/** ダッシュボードの初期の状態(REQ-107)。T-0243 のスタブ。 */
+export function defaultDashboard(): DashboardState {
+  throw new Error("not implemented");
+}
+/** 保存したダッシュボードの状態を読む。壊れた項目は初期値で補う。T-0243 のスタブ。 */
+export async function loadDashboardState(_store: KeyValueStore): Promise<DashboardState> {
+  throw new Error("not implemented");
+}
+export async function saveDashboardState(_store: KeyValueStore, _state: DashboardState): Promise<void> {
+  throw new Error("not implemented");
 }

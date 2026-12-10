@@ -9,7 +9,7 @@ import { buildChartModel, formatTick, renderChartSvg } from "../graph/chart";
 import { buildRadarModel, defaultRadar, renderRadarSvg } from "../graph/radar";
 import { computeSummary } from "../graph/summary";
 import { addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
-import type { GraphViewState, MatchPoint } from "../graph/types";
+import type { DashboardState, DerivedDef, GraphViewState, MatchPoint } from "../graph/types";
 
 export interface WizardHandlers {
   onChange(state: WizardState): void;
@@ -156,7 +156,7 @@ function renderFieldBoxes(container: HTMLElement, tpl: StepTemplate | undefined,
 
 /** ウィザードの現在の画面を描く(errors があれば該当欄を赤枠にして理由を欄の下に出す)。 */
 /** ウィザードの選択式の欄(エージェント・マップ)の選択肢(T-0165)。 */
-export interface ChoiceOptions { agents: string[]; maps: string[] }
+export interface ChoiceOptions { agents: string[]; maps: string[]; /** 手入力の特徴量の名前(入力表に custom.<名前> の行を出す。T-0243) */ customMetrics?: string[] }
 
 export function renderWizardStep(el: HTMLElement, state: WizardState, templates: StepTemplate[], errors: FieldError[], handlers: WizardHandlers, options: ChoiceOptions = { agents: [], maps: [] }): void {
   let cur = state;
@@ -652,4 +652,15 @@ export function renderDayForm(el: HTMLElement, kind: "briefing" | "analysis", te
   body.append(save);
   root.append(ref, body);
   el.append(root);
+}
+
+export interface DashboardContext { customMetrics: string[]; derived: DerivedDef[] }
+export interface DashboardHandlers {
+  onState(next: DashboardState): void;
+  onOpenMatch(path: string, matchNumber: number): void;
+  onRecord(): void;
+}
+/** ダッシュボード画面(絞り込み・まとめ・棒グラフ・ヒートマップ・色分けの表)を描く。T-0243 のスタブ。 */
+export function renderDashboard(_el: HTMLElement, _points: MatchPoint[], _state: DashboardState, _ctx: DashboardContext, _handlers: DashboardHandlers): void {
+  throw new Error("not implemented");
 }

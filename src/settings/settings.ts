@@ -2,6 +2,7 @@
 import { DEFAULT_FOLDER } from "../core/day";
 import { defaultInstruction } from "../ai/prompt";
 import { defaultTemplates } from "../wizard/flow";
+import type { DerivedDef } from "../graph/types";
 import type { StepId, StepTemplate, KeyValueStore } from "../wizard/types";
 
 export interface PluginSettings {
@@ -14,10 +15,12 @@ export interface PluginSettings {
   agents: string[];
   /** ウィザードのマップの選択肢 */
   maps: string[];
+  /** 計算で作る特徴量(名前と式。T-0243 で追加) */
+  derivedMetrics: DerivedDef[];
 }
 
 export function defaultSettings(): PluginSettings {
-  return { folder: DEFAULT_FOLDER, customMetrics: [], templates: defaultTemplates(), instruction: defaultInstruction(), movingAverage: false, agents: defaultAgents(), maps: defaultMaps() };
+  return { folder: DEFAULT_FOLDER, customMetrics: [], templates: defaultTemplates(), instruction: defaultInstruction(), movingAverage: false, agents: defaultAgents(), maps: defaultMaps(), derivedMetrics: [] };
 }
 
 const KEY = "settings";
@@ -47,6 +50,7 @@ export async function loadSettings(store: KeyValueStore): Promise<PluginSettings
     movingAverage: typeof o.movingAverage === "boolean" ? o.movingAverage : base.movingAverage,
     agents: isStrings(o.agents) ? [...o.agents] : base.agents,
     maps: isStrings(o.maps) ? [...o.maps] : base.maps,
+    derivedMetrics: base.derivedMetrics,
   };
 }
 export async function saveSettings(store: KeyValueStore, settings: PluginSettings): Promise<void> {
@@ -124,4 +128,13 @@ export function resetOptions(s: PluginSettings, key: OptionKey): PluginSettings 
 /** 一覧に現在の値がなければ末尾に足した新しい配列を返す(保存済みの値を消さないため)。 */
 export function optionsWithCurrent(options: string[], current: string | undefined): string[] {
   return current !== undefined && current !== "" && !options.includes(current) ? [...options, current] : [...options];
+}
+
+/** 計算で作る特徴量を足す。式・名前の誤り(式が読めない、未知の名前、名前の重複)は error に理由を入れ、設定は変えない。T-0243 のスタブ。 */
+export function addDerived(_s: PluginSettings, _name: string, _formula: string): { settings: PluginSettings; error: string | null } {
+  throw new Error("not implemented");
+}
+/** 計算で作る特徴量を消す(元は変更しない)。T-0243 のスタブ。 */
+export function removeDerived(_s: PluginSettings, _name: string): PluginSettings {
+  throw new Error("not implemented");
 }
