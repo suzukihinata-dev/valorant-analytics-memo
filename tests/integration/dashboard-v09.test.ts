@@ -11,7 +11,7 @@ const fn = (m: unknown, name: string): Fn => (m as Record<string, Fn>)[name];
 const pt = (n: number, v: object): MatchPoint => ({ day: 1, matchNumber: n, path: "試合メモ/Day 1.md", label: `D1-${n}`, values: { custom: {}, ...v } as MatchPoint["values"] });
 
 describe("v0.9.0 結合", () => {
-  it.fails("指標(勝利・ピック・ステージ)が metricValue と相関行列でつながる [T-0263]", () => {
+  it("指標(勝利・ピック・ステージ)が metricValue と相関行列でつながる", () => {
     const pts = [pt(1, { result: "VICTORY", agent: "セージ" }), pt(2, { result: "VICTORY", agent: "セージ" }), pt(3, { result: "DEFEAT", agent: "ジェット" }), pt(4, { result: "DEFEAT", agent: "ジェット" })];
     const cm = stats.correlationMatrix(pts, ["win", "agent:セージ"]);
     expect(cm.r[0][1]).toBeCloseTo(1, 5);

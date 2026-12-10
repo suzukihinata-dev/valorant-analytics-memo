@@ -142,3 +142,6 @@
 .mm-derived-formula-text { color: var(--text-muted); font-family: var(--font-monospace); }
 .mm-derived-error { color: var(--text-error); }
 .mm-derived-hint { color: var(--text-faint); font-size: var(--font-ui-smaller); }
+.mm-heat-groups { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; }
+.mm-heat-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.mm-heat-group-title { min-width: 5em; font-size: 0.85em; color: var(--text-muted); }

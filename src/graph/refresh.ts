@@ -82,7 +82,7 @@ export function defaultDashboard(): DashboardState {
   return {
     filter: { range: { kind: "all" }, agents: [], maps: [] },
     trend: { metrics: ["ps", "kd", "dmg_r", "ability_r"], overlay: false },
-    heatmap: { metrics: ["ps", "k", "d", "a", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"] },
+    heatmap: { metrics: ["ps", "k", "d", "a", "kd", "dmg_r", "ability_r", "trade_r", "assist_r", "win"] },
     table: { metrics: ["ps", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"] },
   };
 }

@@ -1,5 +1,5 @@
 /** 特徴量の統計・相関・色分け(REQ-103, 106)。基本設計: docs/design/basic/view-graph.md */
-import { allMetrics, metricValue } from "./aggregate";
+import { metricLabel, metricValue } from "./aggregate";
 import type { MatchPoint, MetricId } from "./types";
 
 export interface MetricStats {
@@ -49,7 +49,6 @@ function pearson(xs: number[], ys: number[]): number | null {
 
 /** 指標の組ごとの相関行列。 */
 export function correlationMatrix(points: MatchPoint[], metrics: MetricId[], custom: string[] = []): CorrelationMatrix {
-  const defs = allMetrics(custom);
   const cols = metrics.map((id) => points.map((p) => metricValue(p, id)));
   const size = metrics.length;
   const r: (number | null)[][] = Array.from({ length: size }, () => Array<number | null>(size).fill(null));
@@ -67,7 +66,7 @@ export function correlationMatrix(points: MatchPoint[], metrics: MetricId[], cus
       n[i][j] = n[j][i] = xs.length;
     }
   }
-  return { metrics: metrics.map((id) => ({ id, label: defs.find((m) => m.id === id)?.label ?? id })), r, n };
+  return { metrics: metrics.map((id) => ({ id, label: metricLabel(id, custom) })), r, n };
 }
 
 export interface CellClass { tone: "good" | "bad" | "neutral"; strong: boolean }

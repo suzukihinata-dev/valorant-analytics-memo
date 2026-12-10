@@ -78,7 +78,7 @@ describe("ダッシュボードの状態(T-0245)", () => {
     expect(d).toEqual({
       filter: { range: { kind: "all" }, agents: [], maps: [] },
       trend: { metrics: ["ps", "kd", "dmg_r", "ability_r"], overlay: false },
-      heatmap: { metrics: ["ps", "k", "d", "a", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"] },
+      heatmap: { metrics: ["ps", "k", "d", "a", "kd", "dmg_r", "ability_r", "trade_r", "assist_r", "win"] },
       table: { metrics: ["ps", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"] },
     });
     expect(defaultDashboard()).not.toBe(d);

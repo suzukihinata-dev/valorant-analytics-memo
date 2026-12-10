@@ -38,7 +38,7 @@ describe("v0.9.0 ダッシュボードの改善", () => {
     expect(el.scrollTop).toBe(240);
   });
 
-  it.fails("REQ-111 ヒートマップで勝利・ピック・ステージとの相関を見られる [T-0263]", () => {
+  it("REQ-111 ヒートマップで勝利・ピック・ステージとの相関を見られる", () => {
     const pts = [
       pt(1, { result: "VICTORY", agent: "セージ", map: "アセント", ps: 100 }), pt(2, { result: "VICTORY", agent: "セージ", map: "アセント", ps: 90 }),
       pt(3, { result: "DEFEAT", agent: "ジェット", map: "ヘイヴン", ps: 40 }), pt(4, { result: "DEFEAT", agent: "ジェット", map: "ヘイヴン", ps: 50 }),
