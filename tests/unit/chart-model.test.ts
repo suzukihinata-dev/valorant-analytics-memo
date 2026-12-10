@@ -73,3 +73,37 @@ describe("buildChartModel の吹き出しの PS(T-0188)", () => {
     expect(m.dots[0].tooltip).toBe("Day2 3戦目 / セージ / VICTORY 13-2 / ACS 40");
   });
 });
+
+describe("buildChartModel の棒グラフ(T-0215)", () => {
+  const bar = (vals: (number | undefined)[], extra: Partial<{ movingAverage: boolean }> = {}) =>
+    buildChartModel(vals.map((ps, i) => pt(1, i + 1, { ps })), "ps", { width: 600, movingAverage: false, ...extra, kind: "bar" });
+  it.fails("kind: bar で値のある試合の数だけ bars を作り、値のない試合には作らない [T-0215]", () => {
+    const m = bar([10, undefined, 30]);
+    expect(m.bars.map((b) => b.matchNumber)).toEqual([1, 3]);
+  });
+  it.fails("棒のモデルは segments・dots が空で、movingAverage は null、kind は bar [T-0215]", () => {
+    const m = bar([1, 2, 3, 4, 5, 6], { movingAverage: true });
+    expect([m.kind, m.segments, m.dots, m.movingAverage]).toEqual(["bar", [], [], null]);
+  });
+  it.fails("縦軸の下端は0(値がすべて0以上のとき)で、負の値があれば下端が負になる [T-0215]", () => {
+    expect(bar([10, 30]).yAxis.min).toBe(0);
+    expect(bar([-10, 30]).yAxis.min).toBeLessThan(0);
+  });
+  it.fails("棒の height は値に比例し、値が大きい棒の y が小さい [T-0215]", () => {
+    const [a, b] = bar([10, 30]).bars;
+    expect(b.height / a.height).toBeCloseTo(3, 1);
+    expect(b.y).toBeLessThan(a.y);
+    expect(a.y + a.height).toBeCloseTo(b.y + b.height, 5); // 0 の線がそろう
+  });
+  it.fails("値が1つだけでも棒を1本描き、x は中央に寄る [T-0215]", () => {
+    const m = bar([5]);
+    expect(m.bars).toHaveLength(1);
+    expect(m.bars[0].x + m.bars[0].width / 2).toBeCloseTo(m.width / 2 + (CHART_LAYOUT.padL - CHART_LAYOUT.padR) / 2, 0);
+  });
+  it.fails("値が1つもなければ bars は空で empty が true [T-0215]", () => {
+    const m = bar([undefined, undefined]);
+    expect(m.bars).toEqual([]);
+    expect(m.empty).toBe(true);
+    expect(m.kind).toBe("bar");
+  });
+});
