@@ -34,6 +34,10 @@ describe("styles.css", () => {
     expect(css).toMatch(/\.mm-radar\s*\{/);
     expect(css).toMatch(/\.mm-kind\s*\{/);
   });
+  it.fails(".mm-day-form・.mm-day-reference・.mm-compare があり、狭い画面では1列になる [T-0228]", () => {
+    for (const c of ["mm-day-form", "mm-day-reference", "mm-compare"]) expect(css).toContain(`.${c}`);
+    expect(css).toMatch(/@media \(max-width: 600px\)[^@]*\.mm-day-form[^}]*grid-template-columns:\s*1fr\s*;/);
+  });
   it("色は Obsidian の CSS 変数(var(--...))だけで、固定の色を書かない", () => {
     expect(css).toContain("var(--");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
