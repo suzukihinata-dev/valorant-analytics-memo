@@ -108,3 +108,25 @@ export function applyDashboardFilter(points: MatchPoint[], filter: Filter, metri
   const perf = performanceOf(base, metrics);
   return base.filter((p) => perf.get(p) === want);
 }
+
+/** 信頼区間の水準(%)。 */
+export const CONFIDENCE_LEVELS: readonly number[] = [80, 90, 95, 99];
+const Z_CRIT: Record<number, number> = { 80: 1.2816, 90: 1.6449, 95: 1.96, 99: 2.5758 };
+/** 相関係数 r の n% 信頼区間(フィッシャーの z 変換。標準誤差 1/√(n-3))。n が4未満は null、r=±1 は幅0(REQ-116)。 */
+export function correlationInterval(r: number, n: number, level: number): { lo: number; hi: number } | null {
+  if (n < 4) return null;
+  if (Math.abs(r) >= 1) return { lo: r, hi: r };
+  const z = Math.atanh(r);
+  const w = (Z_CRIT[level] ?? Z_CRIT[95]) / Math.sqrt(n - 3);
+  return { lo: Math.tanh(z - w), hi: Math.tanh(z + w) };
+}
+/** 区間が0をまたがない(下限が正、または上限が負)とき真。r が出せない・n が4未満は偽。 */
+export function isSignificant(r: number | null, n: number, level: number): boolean {
+  if (r === null) return false;
+  const ci = correlationInterval(r, n, level);
+  return ci !== null && (ci.lo > 0 || ci.hi < 0);
+}
+/** 特徴量の組のキー(順序によらない。ヒートマップの非表示の管理に使う。REQ-117)。 */
+export function pairKey(a: string, b: string): string {
+  return a <= b ? `${a}\t${b}` : `${b}\t${a}`;
+}

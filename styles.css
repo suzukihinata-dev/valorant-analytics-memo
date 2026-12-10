@@ -196,3 +196,9 @@
 .mm-perf-out { background: var(--color-green); }
 .mm-perf-under { background: var(--color-red); }
 .mm-compare-table td.mm-bad-strong { font-weight: 700; }
+
+/* ヒートマップの信頼区間・非表示 */
+.mm-heat-conf, .mm-heat-hidden-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.mm-heatmap td.mm-cell-clickable { cursor: pointer; }
+.mm-heatmap td.mm-heat-dim { background: var(--background-secondary); }
+.mm-heatmap td.mm-heat-off { color: var(--text-faint); background: var(--background-secondary); }

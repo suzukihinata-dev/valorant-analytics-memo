@@ -8,7 +8,7 @@ import { UNKNOWN_MARK } from "../wizard/types";
 import { allMetrics, applyFilter, categoryMetrics, metricLabel, metricValue, sortPoints, WIN_METRIC, type SortKey } from "../graph/aggregate";
 import { buildChartModel, buildOverlayModel, formatTick, renderChartSvg, renderOverlaySvg } from "../graph/chart";
 import { applyDerived, formulaNames } from "../graph/formula";
-import { LOWER_IS_BETTER, applyDashboardFilter, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
+import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, isSignificant, pairKey, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
 import { buildRadarModel, defaultRadar, renderRadarSvg } from "../graph/radar";
 import { computeSummary } from "../graph/summary";
 import { addDerived, removeDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
@@ -1042,13 +1042,33 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
       input.className = "mm-heat-metric";
       input.value = m.id;
       input.checked = state.heatmap.metrics.includes(m.id);
-      input.addEventListener("change", () => emit({ heatmap: { metrics: heatDefs.map((x) => x.id).filter((id) => (id === m.id ? input.checked : state.heatmap.metrics.includes(id))) } }));
+      input.addEventListener("change", () => emit({ heatmap: { ...state.heatmap, metrics: heatDefs.map((x) => x.id).filter((id) => (id === m.id ? input.checked : state.heatmap.metrics.includes(id))) } }));
       label.append(input, document.createTextNode(m.label));
       box.append(label);
     }
     heatChecks.append(box);
   }
   heat.append(heatChecks);
+  // 信頼区間: 相関の n% 信頼区間が0をまたぐセルを薄くする(REQ-116)
+  const confRow = node("div", "mm-heat-conf");
+  confRow.append(node("span", "mm-filter-label", "信頼区間"));
+  for (const level of [0, ...CONFIDENCE_LEVELS]) {
+    const on = (state.heatmap.confidence ?? 0) === level;
+    const chip = node("button", `mm-chip${on ? " mm-on" : ""}`, level === 0 ? "オフ" : `${level}%`);
+    chip.dataset.conf = String(level);
+    chip.addEventListener("click", () => {
+      const { confidence: _drop, ...rest } = state.heatmap;
+      emit({ heatmap: level === 0 ? rest : { ...rest, confidence: level } });
+    });
+    confRow.append(chip);
+  }
+  confRow.append(node("span", "mm-filter-note", "オンにすると、相関が0と区別できないセル(区間が0をまたぐ・4試合未満)を薄くします"));
+  heat.append(confRow);
+  const hiddenSet = new Set(state.heatmap.hidden ?? []);
+  const setHidden = (list: string[]) => {
+    const { hidden: _drop, ...rest } = state.heatmap;
+    emit({ heatmap: list.length > 0 ? { ...rest, hidden: list } : rest });
+  };
   heat.append(legend([["green", "緑 = 正の相関(一方が高いともう一方も高い)"], ["red", "赤 = 負の相関(一方が高いともう一方は低い)"], ["none", "色が濃いほど関係が強い。「−」= 同時にデータのある試合が3試合未満で計算できない"]]));
   if (state.heatmap.metrics.length < 2) {
     heat.append(node("p", "mm-empty", "特徴量を2つ以上選んでください"));
@@ -1064,17 +1084,42 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
       tr.append(node("th", "", rowM.label));
       cm.metrics.forEach((colM, j) => {
         const v = cm.r[i][j];
-        const td = node("td", v === null ? "" : v > 0 ? "mm-heat-pos" : v < 0 ? "mm-heat-neg" : "", v === null ? "−" : v.toFixed(2));
+        const key = pairKey(rowM.id, colM.id);
+        const userHidden = i !== j && hiddenSet.has(key);
+        const ciHidden = !userHidden && i !== j && state.heatmap.confidence !== undefined && !isSignificant(v, cm.n[i][j], state.heatmap.confidence);
+        const td = userHidden ? node("td", "mm-heat-off", "×") : ciHidden ? node("td", "mm-heat-dim", "") : node("td", v === null ? "" : v > 0 ? "mm-heat-pos" : v < 0 ? "mm-heat-neg" : "", v === null ? "−" : v.toFixed(2));
+        if (userHidden) td.dataset.hidden = "user";
+        else if (ciHidden) td.dataset.hidden = "ci";
+        if (i !== j) {
+          td.classList.add("mm-cell-clickable");
+          td.addEventListener("click", () => setHidden(hiddenSet.has(key) ? [...hiddenSet].filter((k) => k !== key) : [...hiddenSet, key]));
+        }
         td.dataset.x = colM.id;
         td.dataset.y = rowM.id;
         td.dataset.r = v === null ? "" : String(Number(v.toFixed(4)));
         td.title = `${rowM.label} × ${colM.label}: r=${v === null ? "−" : v.toFixed(2)} (n=${cm.n[i][j]})`;
-        if (v !== null) td.style.setProperty("--mm-heat", String(Math.abs(Number(v.toFixed(4)))));
+        if (v !== null && !userHidden && !ciHidden) td.style.setProperty("--mm-heat", String(Math.abs(Number(v.toFixed(4)))));
         tr.append(td);
       });
       table.append(tr);
     });
     heat.append(table);
+    if (hiddenSet.size > 0) {
+      const list = node("div", "mm-heat-hidden-list");
+      list.append(node("span", "mm-filter-label", "非表示のセル"));
+      for (const key of hiddenSet) {
+        const order = state.heatmap.metrics;
+        const [a, b] = key.split("\t").sort((x, y) => (order.indexOf(x) < 0 ? 1e9 : order.indexOf(x)) - (order.indexOf(y) < 0 ? 1e9 : order.indexOf(y))); // 選んでいる特徴量の並びに合わせる
+        const btn = node("button", "mm-chip mm-hidden-pair", `${metricLabel(a, custom)} × ${metricLabel(b, custom)}`);
+        btn.title = "押すと表示に戻します";
+        btn.addEventListener("click", () => setHidden([...hiddenSet].filter((k) => k !== key)));
+        list.append(btn);
+      }
+      const reset = node("button", "mm-hidden-reset", "すべて戻す");
+      reset.addEventListener("click", () => setHidden([]));
+      list.append(reset);
+      heat.append(list);
+    }
   }
   root.append(heat);
 

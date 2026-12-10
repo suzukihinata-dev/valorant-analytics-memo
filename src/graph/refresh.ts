@@ -1,5 +1,6 @@
 /** 更新の間引きと、画面の状態の保存(REQ-054, 058)。 */
 import { defaultMetrics } from "./aggregate";
+import { CONFIDENCE_LEVELS } from "./stats";
 import type { KeyValueStore } from "../wizard/types";
 import type { DashboardState, Filter, GraphViewState } from "./types";
 
@@ -100,7 +101,13 @@ export async function loadDashboardState(store: KeyValueStore): Promise<Dashboar
   return {
     filter: ((f) => (f ? { ...f, performance: f.performance ?? "all" } : d.filter))(parseFilter(o.filter)),
     trend: trend && isStrings(trend.metrics) && typeof trend.overlay === "boolean" ? { metrics: [...trend.metrics], overlay: trend.overlay, ...(trend.kind === "bar" || trend.kind === "line" ? { kind: trend.kind } : {}) } : d.trend,
-    heatmap: heat && isStrings(heat.metrics) ? { metrics: [...heat.metrics] } : d.heatmap,
+    heatmap: heat && isStrings(heat.metrics)
+      ? {
+        metrics: [...heat.metrics],
+        ...(typeof heat.confidence === "number" && CONFIDENCE_LEVELS.includes(heat.confidence) ? { confidence: heat.confidence } : {}),
+        ...(isStrings(heat.hidden) && heat.hidden.length > 0 ? { hidden: [...heat.hidden] } : {}),
+      }
+      : d.heatmap,
     table: table && isStrings(table.metrics) ? { metrics: [...table.metrics] } : d.table,
   };
 }
