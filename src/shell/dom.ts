@@ -443,6 +443,18 @@ function summaryBox(filtered: MatchPoint[], cls: string): HTMLElement {
   return summary;
 }
 
+/** 色の凡例(色見本と意味を並べる)。緑・赤の意味を画面に書く。 */
+function legend(items: [swatch: "green" | "red" | "gray" | "strong" | "dot" | "none", text: string][]): HTMLElement {
+  const box = node("div", "mm-legend");
+  for (const [sw, text] of items) {
+    const item = node("span", "mm-legend-item");
+    if (sw !== "none") item.append(node("span", `mm-legend-swatch mm-sw-${sw}`, sw === "strong" ? "太" : ""));
+    item.append(document.createTextNode(text));
+    box.append(item);
+  }
+  return box;
+}
+
 /** 他のメンバーのスコアボードの表(閲覧モード。メンバーがいなければ何も描かない。REQ-115)。 */
 export function renderTeamTable(el: HTMLElement, members: TeamMember[]): void {
   if (members.length === 0) return;
@@ -938,7 +950,9 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   root.append(filterBox);
 
   // まとめ
-  root.append(summaryBox(filtered, "mm-dash-summary"));
+  const summaryEl = summaryBox(filtered, "mm-dash-summary");
+  summaryEl.append(legend([["green", "緑の ▲ = 直近5試合の平均が全体の平均より上"], ["red", "赤の ▼ = 直近5試合の平均が全体の平均より下(6試合以上あるとき)"]]));
+  root.append(summaryEl);
 
   // 特徴量ごとの棒グラフ(並べる・重ね合わせ)
   const trend = node("div", "mm-dash-trend");
@@ -965,6 +979,9 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   const trendTools = node("div", "mm-trend-tools");
   trendTools.append(kindBox, toggle);
   trend.append(trendTools);
+  trend.append(legend(state.trend.overlay
+    ? [["dot", "大きい点・枠線の棒 = アウトパフォーム(その特徴量が平均より標準偏差1つ分以上良い試合)"], ["none", "色は特徴量ごと。高さは期間内の最大値を100%にそろえています"]]
+    : [["green", "緑 = 勝ち"], ["red", "赤 = 負け"], ["gray", "灰 = 引き分け・結果なし"], ["dot", "大きい点・枠線の棒 = アウトパフォーム(平均より標準偏差1つ分以上良い試合。デス数は少ないほど良い)"]]));
   const chartWidth = w === 0 ? 600 : Math.max(300, w - 16);
   if (state.trend.metrics.length === 0) {
     trend.append(node("p", "mm-empty", "特徴量を選んでください"));
@@ -1020,6 +1037,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
     heatChecks.append(box);
   }
   heat.append(heatChecks);
+  heat.append(legend([["green", "緑 = 正の相関(一方が高いともう一方も高い)"], ["red", "赤 = 負の相関(一方が高いともう一方は低い)"], ["none", "色が濃いほど関係が強い。「−」= 同時にデータのある試合が3試合未満で計算できない"]]));
   if (state.heatmap.metrics.length < 2) {
     heat.append(node("p", "mm-empty", "特徴量を2つ以上選んでください"));
   } else {
@@ -1064,6 +1082,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
     tChecks.append(label);
   }
   tableBox.append(tChecks);
+  tableBox.append(legend([["green", "緑 = 期間内の平均より良い"], ["red", "赤 = 期間内の平均より悪い"], ["strong", "太字 = 平均より標準偏差1つ分以上良い(アウトパフォーム)"], ["none", "デスなどは少ないほうが良い。得失点差は緑 = プラス、赤 = マイナス"]]));
   const table = node("table", "mm-table");
   const thead = document.createElement("thead");
   const hr = document.createElement("tr");
