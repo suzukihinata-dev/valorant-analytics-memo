@@ -543,6 +543,14 @@ function missingEditor(cur: MissingFilter | undefined, defs: { id: string; label
     box.append(node("div", "mm-filter-note", cur.mode === "with"
       ? "選んだ特徴量のどれかが欠損(未入力・不明)の試合だけを残します"
       : "選んだ特徴量は欠損を許さず、欠損のある試合を除きます。選ばなかった特徴量の欠損は許容します(特徴量を選んでください)"));
+    // まとめて選ぶ・解除する
+    const bulk = node("div", "mm-filter-chips");
+    const all = node("button", "mm-bulk mm-missing-all", "すべて選択");
+    all.addEventListener("click", () => onChange({ mode: cur.mode, metrics: defs.map((d) => d.id) }));
+    const none = node("button", "mm-bulk mm-missing-none", "すべて解除");
+    none.addEventListener("click", () => onChange({ mode: cur.mode, metrics: [] }));
+    bulk.append(all, none);
+    box.append(bulk);
     const chips = node("div", "mm-filter-chips");
     for (const m of defs) {
       const on = cur.metrics.includes(m.id);
