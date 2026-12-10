@@ -16,12 +16,21 @@ export interface MatchPoint {
 export type RangeFilter = { kind: "all" } | { kind: "recent"; count: number } | { kind: "day"; day: number } | { kind: "days"; from: number; to: number };
 /** 成績の絞り込み(ダッシュボード。REQ-113): すべて/アウトパフォームのみ/アンダーパフォームのみ。 */
 export type PerformanceFilter = "all" | "out" | "under";
+/** 特徴量の条件(どの特徴量でも指定できる。値のない試合は ≠ なら残し、ほかは外す。T-0291 で追加)。 */
+export type ConditionOp = ">=" | "<=" | "=" | "!=";
+export interface Condition { metric: MetricId; op: ConditionOp; value: number }
+/** 試合の一覧表だけのフィルター(T-0291 で追加)。 */
+export interface TableFilter { results?: MatchResult[]; performance?: PerformanceFilter; conditions?: Condition[] }
 export interface Filter {
   range: RangeFilter;
   agents: string[];
   maps: string[];
   /** ダッシュボードだけが使う。なければ all(T-0265 で追加)。 */
   performance?: PerformanceFilter;
+  /** 結果(複数)。なければすべて(T-0291 で追加)。 */
+  results?: MatchResult[];
+  /** 特徴量の条件(すべてを満たす試合だけ。T-0291 で追加)。 */
+  conditions?: Condition[];
 }
 
 /** 指標ごとのグラフの種類(REQ-061)。 */
@@ -108,7 +117,7 @@ export interface DashboardState {
   /** 相関のヒートマップの特徴量。 */
   heatmap: { metrics: MetricId[]; /** 信頼区間の水準(%)。なければオフ(T-0289 で追加) */ confidence?: number; /** 非表示にした特徴量の組(pairKey)。なければなし(T-0289 で追加) */ hidden?: string[] };
   /** 表の特徴量。 */
-  table: { metrics: MetricId[] };
+  table: { metrics: MetricId[]; /** 一覧表だけのフィルター(T-0291 で追加) */ filter?: TableFilter };
 }
 /** 計算で作る特徴量(名前と式)。計算結果はノートには書かない。 */
 export interface DerivedDef { name: string; formula: string }

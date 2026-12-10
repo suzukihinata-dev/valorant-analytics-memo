@@ -202,3 +202,10 @@
 .mm-heatmap td.mm-cell-clickable { cursor: pointer; }
 .mm-heatmap td.mm-heat-dim { background: var(--background-secondary); }
 .mm-heatmap td.mm-heat-off { color: var(--text-faint); background: var(--background-secondary); }
+
+/* 条件フィルター */
+.mm-cond-editor { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.mm-cond-row { display: flex; align-items: center; gap: 6px; }
+.mm-cond-row input.mm-cond-value { width: 6em; }
+.mm-table-filter { margin: 8px 0; }
+.mm-table-count { font-weight: 600; }

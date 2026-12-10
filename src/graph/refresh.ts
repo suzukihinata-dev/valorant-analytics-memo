@@ -2,7 +2,8 @@
 import { defaultMetrics } from "./aggregate";
 import { CONFIDENCE_LEVELS } from "./stats";
 import type { KeyValueStore } from "../wizard/types";
-import type { DashboardState, Filter, GraphViewState } from "./types";
+import type { MatchResult } from "../core/types";
+import type { Condition, DashboardState, Filter, GraphViewState, TableFilter } from "./types";
 
 export interface Debounced { call(): void; cancel(): void }
 /** 最後の呼び出しから ms 待って1回だけ fn を呼ぶ(既定 500ms)。 */
@@ -50,7 +51,36 @@ function parseFilter(v: unknown): Filter | null {
   else return null;
   const filter: Filter = { range, agents: [...f.agents], maps: [...f.maps] };
   if (f.performance === "out" || f.performance === "under") filter.performance = f.performance;
+  const results = parseResults(f.results);
+  if (results) filter.results = results;
+  const conditions = parseConditions(f.conditions);
+  if (conditions) filter.conditions = conditions;
   return filter;
+}
+const RESULTS = ["VICTORY", "DEFEAT", "DRAW"];
+function parseResults(v: unknown): MatchResult[] | undefined {
+  return isStrings(v) && v.length > 0 && v.every((x) => RESULTS.includes(x)) ? ([...v] as MatchResult[]) : undefined;
+}
+function parseConditions(v: unknown): Condition[] | undefined {
+  if (!Array.isArray(v) || v.length === 0) return undefined;
+  const out: Condition[] = [];
+  for (const c of v) {
+    const o = c as Record<string, unknown>;
+    if (typeof o !== "object" || o === null || typeof o.metric !== "string" || typeof o.value !== "number" || !Number.isFinite(o.value) || ![">=", "<=", "=", "!="].includes(o.op as string)) return undefined;
+    out.push({ metric: o.metric, op: o.op as Condition["op"], value: o.value });
+  }
+  return out;
+}
+function parseTableFilter(v: unknown): TableFilter | undefined {
+  if (typeof v !== "object" || v === null) return undefined;
+  const o = v as Record<string, unknown>;
+  const f: TableFilter = {};
+  const results = parseResults(o.results);
+  if (results) f.results = results;
+  if (o.performance === "out" || o.performance === "under") f.performance = o.performance;
+  const conditions = parseConditions(o.conditions);
+  if (conditions) f.conditions = conditions;
+  return Object.keys(f).length > 0 ? f : undefined;
 }
 
 function parseState(v: unknown): GraphViewState | null {
@@ -108,7 +138,7 @@ export async function loadDashboardState(store: KeyValueStore): Promise<Dashboar
         ...(isStrings(heat.hidden) && heat.hidden.length > 0 ? { hidden: [...heat.hidden] } : {}),
       }
       : d.heatmap,
-    table: table && isStrings(table.metrics) ? { metrics: [...table.metrics] } : d.table,
+    table: table && isStrings(table.metrics) ? { metrics: [...table.metrics], ...(parseTableFilter(table.filter) ? { filter: parseTableFilter(table.filter) } : {}) } : d.table,
   };
 }
 export async function saveDashboardState(store: KeyValueStore, state: DashboardState): Promise<void> {
