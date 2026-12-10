@@ -106,7 +106,7 @@ export interface DashboardState {
   /** 棒グラフ: 出す特徴量と、重ね合わせ(1枚にまとめる)かどうか。 */
   trend: { metrics: MetricId[]; overlay: boolean; /** 棒か折れ線か。なければ棒(T-0266 で追加) */ kind?: ChartKind };
   /** 相関のヒートマップの特徴量。 */
-  heatmap: { metrics: MetricId[] };
+  heatmap: { metrics: MetricId[]; /** 信頼区間の水準(%)。なければオフ(T-0289 で追加) */ confidence?: number; /** 非表示にした特徴量の組(pairKey)。なければなし(T-0289 で追加) */ hidden?: string[] };
   /** 表の特徴量。 */
   table: { metrics: MetricId[] };
 }
