@@ -96,7 +96,7 @@ describe("renderGraphView の PS(T-0188)", () => {
     const t = q(mount(PS).el, ".mm-summary").textContent ?? "";
     expect(t).toContain("平均PS");
     expect(t).toContain("100");
-    expect(t).not.toContain("平均ACS");
+    expect(t).toContain("平均ACS"); // REQ-114: ACS の値がある試合があれば平均ACSも出す(値がなければ出さない)
   });
   it("一覧表に PS の列(th[data-sort=\"ps\"])があり、押すと PS で並べ替わる(ACS の列も残る)", () => {
     const m = mount(PS);
