@@ -57,3 +57,26 @@ describe("isRequiredNumField", () => {
     for (const k of ["econ", "dmg_r", "defuse_r", "unknown"]) expect(isRequiredNumField(k)).toBe(false);
   });
 });
+
+describe("ps・acs・trade の入力チェック(T-0187)", () => {
+  const ok = { ...OK, ps: "57" };
+  const f = (i: Record<string, string>) => validateScoreboardInput(i).map((e) => e.field).sort();
+  it.fails("ps が空ならエラー、acs が空でもエラーにならない [T-0187]", () => {
+    expect(f({ ...ok, ps: " " })).toEqual(["ps"]);
+    expect(f({ ...ok, acs: "" })).toEqual([]);
+  });
+  it.fails("ps(0〜500)、acs(0〜999)、trade(0〜99)の範囲を検査する [T-0187]", () => {
+    expect(f({ ...ok, ps: "500", acs: "999", trade: "99" })).toEqual([]);
+    expect(f({ ...ok, ps: "501" })).toEqual(["ps"]);
+    expect(f({ ...ok, acs: "1000" })).toEqual(["acs"]);
+    expect(f({ ...ok, trade: "100" })).toEqual(["trade"]);
+  });
+  it("trade は任意で、空欄ならエラーにならない", () => {
+    expect(f({ ...ok, trade: "" })).toEqual([]);
+  });
+  it.fails("isRequiredNumField: ps は true、acs・trade は false [T-0187]", () => {
+    expect(isRequiredNumField("ps")).toBe(true);
+    expect(isRequiredNumField("acs")).toBe(false);
+    expect(isRequiredNumField("trade")).toBe(false);
+  });
+});
