@@ -72,7 +72,10 @@ const NUM_FIELDS: [string, string][] = [
 ];
 
 /** ウィザードの現在の画面を描く(errors があれば該当欄を赤枠にして理由を欄の下に出す)。 */
-export function renderWizardStep(el: HTMLElement, state: WizardState, templates: StepTemplate[], errors: FieldError[], handlers: WizardHandlers): void {
+/** ウィザードの選択式の欄(エージェント・マップ)の選択肢(T-0165)。 */
+export interface ChoiceOptions { agents: string[]; maps: string[] }
+
+export function renderWizardStep(el: HTMLElement, state: WizardState, templates: StepTemplate[], errors: FieldError[], handlers: WizardHandlers, _options?: ChoiceOptions): void {
   let cur = state;
   const update = (next: WizardState) => {
     cur = next;

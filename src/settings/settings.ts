@@ -10,10 +10,14 @@ export interface PluginSettings {
   templates: StepTemplate[];
   instruction: string;
   movingAverage: boolean;
+  /** ウィザードのエージェントの選択肢(T-0165 のスタブ。IMP で初期値を入れる) */
+  agents: string[];
+  /** ウィザードのマップの選択肢(同上) */
+  maps: string[];
 }
 
 export function defaultSettings(): PluginSettings {
-  return { folder: DEFAULT_FOLDER, customMetrics: [], templates: defaultTemplates(), instruction: defaultInstruction(), movingAverage: false };
+  return { folder: DEFAULT_FOLDER, customMetrics: [], templates: defaultTemplates(), instruction: defaultInstruction(), movingAverage: false, agents: [], maps: [] };
 }
 
 const KEY = "settings";
@@ -32,6 +36,8 @@ export async function loadSettings(store: KeyValueStore): Promise<PluginSettings
     templates: isTemplates(o.templates) ? (JSON.parse(JSON.stringify(o.templates)) as StepTemplate[]) : base.templates,
     instruction: typeof o.instruction === "string" ? o.instruction : base.instruction,
     movingAverage: typeof o.movingAverage === "boolean" ? o.movingAverage : base.movingAverage,
+    agents: base.agents,
+    maps: base.maps,
   };
 }
 export async function saveSettings(store: KeyValueStore, settings: PluginSettings): Promise<void> {
@@ -67,4 +73,35 @@ export function moveField(s: PluginSettings, step: StepId, fieldId: string, toIn
 /** 各ステップの入力欄を初期値(仮のテンプレート)に戻す。 */
 export function resetTemplates(s: PluginSettings): PluginSettings {
   return { ...s, templates: defaultTemplates() };
+}
+
+/** 選択肢の一覧のキー。 */
+export type OptionKey = "agents" | "maps";
+/** エージェントの標準の一覧(T-0165 のスタブ)。 */
+export function defaultAgents(): string[] {
+  throw new Error("not implemented");
+}
+/** マップの標準の一覧(T-0165 のスタブ)。 */
+export function defaultMaps(): string[] {
+  throw new Error("not implemented");
+}
+/** 一覧に名前を足す。空・重複は足さない(元は変更しない。T-0165 のスタブ)。 */
+export function addOption(_s: PluginSettings, _key: OptionKey, _name: string): PluginSettings {
+  throw new Error("not implemented");
+}
+/** 一覧から名前を消す(T-0165 のスタブ)。 */
+export function removeOption(_s: PluginSettings, _key: OptionKey, _name: string): PluginSettings {
+  throw new Error("not implemented");
+}
+/** 一覧の名前を指定の位置へ動かす(T-0165 のスタブ)。 */
+export function moveOption(_s: PluginSettings, _key: OptionKey, _name: string, _toIndex: number): PluginSettings {
+  throw new Error("not implemented");
+}
+/** 一覧を標準に戻す(T-0165 のスタブ)。 */
+export function resetOptions(_s: PluginSettings, _key: OptionKey): PluginSettings {
+  throw new Error("not implemented");
+}
+/** 一覧に現在の値がなければ、末尾に足した一覧を返す(保存済みの値を消さないため。T-0165 のスタブ)。 */
+export function optionsWithCurrent(_options: string[], _current: string | undefined): string[] {
+  throw new Error("not implemented");
 }
