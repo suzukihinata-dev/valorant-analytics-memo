@@ -1,0 +1,83 @@
+// @vitest-environment happy-dom
+// 入力ボックスで ↓/↑ を押すと、下/上の入力ボックスへ移動する(T-0371)
+import { afterEach, describe, expect, it } from "vitest";
+import { renderWizardStep } from "../../src/shell/dom";
+import { defaultTemplates } from "../../src/wizard/flow";
+import type { WizardState } from "../../src/wizard/types";
+
+function mount(scoreboard: Record<string, string> = {}, extra: Partial<WizardState> = {}) {
+  const el = document.createElement("div");
+  document.body.append(el);
+  renderWizardStep(el, { step: "result", matchNumber: 1, fields: {}, scoreboard, ...extra }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} }, { agents: ["セージ"], maps: [], customMetrics: ["HS"] });
+  return el;
+}
+const field = (el: Element, f: string) => el.querySelector(`input[data-field="${f}"]`) as HTMLInputElement;
+const press = (target: Element, key: string) => {
+  const e = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+  target.dispatchEvent(e);
+  return e;
+};
+const active = () => (document.activeElement as HTMLElement | null)?.getAttribute("data-field");
+
+describe("↓/↑ で入力ボックスを移る", () => {
+  afterEach(() => { document.body.replaceChildren(); });
+  it("数値表: ↓ で下の入力ボックス、↑ で上の入力ボックスへ(既定の動作は止める)", () => {
+    const el = mount();
+    field(el, "ps").focus();
+    const down = press(field(el, "ps"), "ArrowDown");
+    expect(active()).toBe("k");
+    expect(down.defaultPrevented).toBe(true);
+    press(field(el, "k"), "ArrowDown");
+    expect(active()).toBe("d");
+    press(field(el, "d"), "ArrowUp");
+    expect(active()).toBe("k");
+  });
+  it("無効の欄(「不明」にした欄)は飛ばす", () => {
+    const el = mount({ k: "?" });
+    field(el, "ps").focus();
+    press(field(el, "ps"), "ArrowDown");
+    expect(active()).toBe("d");
+  });
+  it("表の最後の入力ボックスの下には何もないので、何も起きない(既定の動作も止めない)", () => {
+    const el = mount();
+    const inputs = Array.from(el.querySelectorAll<HTMLInputElement>("input[data-field]:not(:disabled)"));
+    const last = inputs[inputs.length - 1];
+    last.focus();
+    const e = press(last, "ArrowDown");
+    expect(e.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(last);
+  });
+  it("追加の指標(AFK など)の入力欄にも移れる", () => {
+    const el = mount();
+    field(el, "custom.HS").focus();
+    press(field(el, "custom.HS"), "ArrowDown");
+    expect(active()).toBe("score_ally"); // 追加の指標の次は、数値表の先頭
+  });
+  it("メンバー・敵チームの表: 同じ列の次の行へ移る。行がなければ止まる", () => {
+    const el = mount({}, { team: [{}, {}], enemy: [{}, {}] });
+    field(el, "team.0.ps").focus();
+    press(field(el, "team.0.ps"), "ArrowDown");
+    expect(active()).toBe("team.1.ps");
+    press(field(el, "team.1.k"), "ArrowUp");
+    expect(active()).toBe("team.0.k");
+    field(el, "enemy.0.d").focus();
+    press(field(el, "enemy.0.d"), "ArrowDown");
+    expect(active()).toBe("enemy.1.d");
+  });
+  it("複数行のテキスト欄(textarea)・選択欄(select)・チェックボックスでは、矢印キーを奪わない", () => {
+    const el = mount();
+    const sel = el.querySelector("select") as HTMLSelectElement;
+    sel.focus();
+    expect(press(sel, "ArrowDown").defaultPrevented).toBe(false);
+    const box = el.querySelector('input[type="checkbox"]') as HTMLInputElement;
+    expect(press(box, "ArrowDown").defaultPrevented).toBe(false);
+    const ta = el.querySelector("textarea") as HTMLTextAreaElement;
+    expect(press(ta, "ArrowDown").defaultPrevented).toBe(false);
+  });
+  it("矢印以外のキーは何もしない", () => {
+    const el = mount();
+    field(el, "ps").focus();
+    expect(press(field(el, "ps"), "Enter").defaultPrevented).toBe(false);
+    expect(active()).toBe("ps");
+  });
+});
