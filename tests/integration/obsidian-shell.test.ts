@@ -86,6 +86,15 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     expect(el.querySelector('[data-field="acs"].mm-invalid')).not.toBeNull();
     expect(el.textContent).toContain("ACSを入力してください");
   });
+  it.fails("renderWizardStep: 数値欄はテーブルの行になり、検査エラーの理由は同じ行に出る [T-0152]", () => {
+    const el = document.createElement("div");
+    renderWizardStep(el, { ...STATE, step: "result" }, [], [{ field: "acs", message: "ACSを入力してください" }], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
+    const row = el.querySelector('table.mm-num-table input[data-field="acs"]')?.closest("tr");
+    expect(row).not.toBeNull();
+    expect(row!.querySelector("th")?.textContent).toContain("ACS");
+    expect(row!.textContent).toContain("ACSを入力してください");
+    expect(row!.querySelector("input.mm-invalid")).not.toBeNull();
+  });
   it("renderGraphView: 試合が0件のときは案内と「試合を記録」ボタンを出す", () => {
     const el = document.createElement("div");
     let recorded = false;
