@@ -117,3 +117,28 @@
 .mm-compare-table th:first-child { text-align: left; font-weight: normal; color: var(--text-muted); }
 .mm-compare-radar { display: flex; flex-direction: column; align-items: center; }
 .mm-compare-radar svg { max-width: 100%; height: auto; }
+
+/* ダッシュボード */
+.mm-dashboard { display: flex; flex-direction: column; gap: 24px; }
+.mm-dash-summary { display: flex; flex-wrap: wrap; gap: 16px; }
+.mm-dash-trend .mm-overlay svg, .mm-dash-trend .mm-chart svg { max-width: 100%; height: auto; }
+.mm-overlay-toggle { margin: 8px 0; }
+.mm-dash-heatmap, .mm-dash-table { overflow-x: auto; }
+.mm-heatmap { border-collapse: collapse; margin-top: 8px; }
+.mm-heatmap th { font-weight: normal; color: var(--text-muted); padding: 4px 8px; text-align: left; white-space: nowrap; }
+.mm-heatmap td { text-align: center; min-width: 3.2em; padding: 6px 4px; border: 1px solid var(--background-modifier-border); }
+.mm-heat-pos { background-color: color-mix(in srgb, var(--color-green) calc(var(--mm-heat, 0) * 100%), transparent); }
+.mm-heat-neg { background-color: color-mix(in srgb, var(--color-red) calc(var(--mm-heat, 0) * 100%), transparent); }
+
+/* 表の色分け: 平均との差(緑=上回り、赤=下回り、太字=標準偏差1つ分以上の大きな上回り)と得失点差 */
+.mm-good { color: var(--color-green); }
+.mm-bad { color: var(--color-red); }
+.mm-strong { font-weight: 700; }
+.mm-diff-pos { color: var(--color-green); }
+.mm-diff-neg { color: var(--color-red); }
+
+/* 設定: 計算で作る特徴量 */
+.mm-derived-row { display: flex; gap: 8px; align-items: center; }
+.mm-derived-formula-text { color: var(--text-muted); font-family: var(--font-monospace); }
+.mm-derived-error { color: var(--text-error); }
+.mm-derived-hint { color: var(--text-faint); font-size: var(--font-ui-smaller); }

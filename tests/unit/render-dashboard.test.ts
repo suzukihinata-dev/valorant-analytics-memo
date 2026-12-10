@@ -151,7 +151,7 @@ describe("renderDashboard(T-0247)", () => {
     expect(cls(m, "d")[0]).toContain("mm-bad");
     const miss = mount([pt(1, 1, { ps: 100 }), pt(1, 2, { unknown: ["ps"] }), pt(1, 3, {}), pt(1, 4, { ps: 300 })]);
     const cells = Array.from(miss.el.querySelectorAll('.mm-dash-table tbody td[data-metric="ps"]'));
-    expect(cells.map((c) => c.textContent)).toEqual(["100", "不明", "−", "300"]);
+    expect(cells.map((c) => c.textContent)).toEqual(["100.0", "不明", "−", "300.0"]);
     expect(cells[1].className).not.toMatch(/mm-good|mm-bad/);
     expect(cells[2].className).not.toMatch(/mm-good|mm-bad/);
   });
