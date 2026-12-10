@@ -86,7 +86,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     expect(el.querySelector('[data-field="acs"].mm-invalid')).not.toBeNull();
     expect(el.textContent).toContain("ACSを入力してください");
   });
-  it.fails("renderWizardStep: 数値欄はテーブルの行になり、検査エラーの理由は同じ行に出る [T-0152]", () => {
+  it("renderWizardStep: 数値欄はテーブルの行になり、検査エラーの理由は同じ行に出る", () => {
     const el = document.createElement("div");
     renderWizardStep(el, { ...STATE, step: "result" }, [], [{ field: "acs", message: "ACSを入力してください" }], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
     const row = el.querySelector('table.mm-num-table input[data-field="acs"]')?.closest("tr");

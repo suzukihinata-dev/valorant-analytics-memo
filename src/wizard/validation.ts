@@ -89,7 +89,7 @@ export function checkConsistency(values: ScoreboardValues): Warning[] {
   return [];
 }
 
-/** 数値欄のキーが必須かどうか(T-0154 のスタブ。IMP で実装する)。 */
-export function isRequiredNumField(_key: string): boolean {
-  throw new Error("not implemented");
+/** 数値欄のキーが必須かどうか。未知のキーは false。 */
+export function isRequiredNumField(key: string): boolean {
+  return NUM_RULES.find((r) => r.key === key)?.required ?? false;
 }

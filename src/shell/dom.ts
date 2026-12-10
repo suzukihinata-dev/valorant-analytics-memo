@@ -2,6 +2,7 @@
 import { resultClass, type CardModel } from "../view/card";
 import type { FieldError, StepTemplate, WizardState } from "../wizard/types";
 import { buildMatchMarkdown } from "../wizard/flow";
+import { isRequiredNumField } from "../wizard/validation";
 import { allMetrics, applyFilter, sortPoints, type SortKey } from "../graph/aggregate";
 import { buildChartModel, formatTick, renderChartSvg } from "../graph/chart";
 import { computeSummary } from "../graph/summary";
@@ -93,6 +94,24 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     return wrap;
   };
 
+  const numRow = (key: string, label: string): HTMLElement => {
+    const row = node("tr", "");
+    row.append(node("th", "mm-num-label", isRequiredNumField(key) ? `${label} *` : label));
+    const cell = node("td", "");
+    const input = document.createElement("input");
+    input.dataset.field = key;
+    input.value = (cur.scoreboard[key] as string | undefined) ?? "";
+    input.addEventListener("input", () => setScore(key, input.value));
+    cell.append(input);
+    const err = errorOf(key);
+    if (err) {
+      input.classList.add("mm-invalid");
+      cell.append(node("div", "mm-error", err.message));
+    }
+    row.append(cell);
+    return row;
+  };
+
   el.replaceChildren();
   const root = node("div", "mm-wizard");
   root.dataset.step = state.step;
@@ -116,9 +135,11 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     const rerr = errorOf("result");
     if (rerr) root.append(node("div", "mm-error", rerr.message));
     root.append(scoreInput("agent", "エージェント"), scoreInput("map", "マップ"));
-    const grid = node("div", "mm-grid");
-    for (const [k, label] of NUM_FIELDS) grid.append(scoreInput(k, label));
-    root.append(grid);
+    const table = node("table", "mm-num-table");
+    const tbody = node("tbody", "");
+    for (const [k, label] of NUM_FIELDS) tbody.append(numRow(k, label));
+    table.append(tbody);
+    root.append(table);
   } else if (state.step === "confirm") {
     root.append(node("pre", "mm-preview", buildMatchMarkdown(cur, templates)));
     const save = node("button", "mm-save", "保存");

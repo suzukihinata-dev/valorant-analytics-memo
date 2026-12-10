@@ -18,7 +18,10 @@
 .mm-wizard { display: flex; flex-direction: column; gap: 8px; }
 .mm-field { display: flex; flex-direction: column; gap: 2px; }
 .mm-label, .mm-setting-label { color: var(--text-muted); font-size: var(--font-ui-smaller); }
-.mm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.mm-num-table { width: 100%; border-collapse: collapse; }
+.mm-num-table th { width: 40%; text-align: left; font-weight: normal; color: var(--text-muted); padding: 4px 8px 4px 0; }
+.mm-num-table td { padding: 4px 0; }
+.mm-num-table input { width: 100%; box-sizing: border-box; }
 .mm-invalid { border-color: var(--text-error); box-shadow: 0 0 0 1px var(--text-error); }
 .mm-error { color: var(--text-error); font-size: var(--font-ui-smaller); }
 .mm-hl { background-color: var(--background-modifier-success); transition: background-color 0.3s; }
@@ -51,7 +54,7 @@
 .mm-field-row, .mm-metric-row { display: flex; gap: 4px; align-items: center; }
 .mm-setting-step-title { font-weight: 600; }
 
-/* スマホ(狭い画面)では数値欄を2列にする */
+/* スマホ(狭い画面)ではカードの下の段を2列にする(数値欄のテーブルは幅によらず同じ構成) */
 @media (max-width: 600px) {
-  .mm-grid, .mm-card-grid { grid-template-columns: repeat(2, 1fr); }
+  .mm-card-grid { grid-template-columns: repeat(2, 1fr); }
 }
