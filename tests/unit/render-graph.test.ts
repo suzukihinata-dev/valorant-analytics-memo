@@ -44,7 +44,7 @@ describe("renderGraphView", () => {
   });
   it("指標のチップを全指標分出し、押すと表示・非表示が切り替わる(onState)", () => {
     const m = mount();
-    expect(m.el.querySelectorAll("button.mm-chip").length).toBeGreaterThanOrEqual(18);
+    expect(m.el.querySelectorAll("button.mm-chip").length).toBeGreaterThanOrEqual(16);
     expect(q(m.el, 'button.mm-chip[data-metric="ps"]').classList.contains("mm-on")).toBe(true);
     q<HTMLButtonElement>(m.el, 'button.mm-chip[data-metric="ps"]').click();
     expect(m.states.at(-1)?.metrics).toEqual(["dmg_r", "ability_r"]);

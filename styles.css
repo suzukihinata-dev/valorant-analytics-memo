@@ -233,8 +233,8 @@
 .mm-dash-summary .mm-stat-tile { padding: 28px 16px; }
 
 /* アンダーパフォーム・吹き出し */
-.mm-table tr.mm-row-under td, .mm-row-under td { text-decoration: line-through; color: var(--text-muted); }
-.mm-row-under:hover td { text-decoration: none; color: var(--text-normal); }
+.mm-table td.mm-cell-under { text-decoration: line-through; color: var(--text-muted); }
+.mm-table tr:hover td.mm-cell-under, .mm-table td.mm-cell-under:hover { text-decoration: none; color: var(--text-normal); }
 .mm-sw-tri { width: 0; height: 0; background: none; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 11px solid var(--text-muted); border-radius: 0; }
 .mm-tooltip { position: fixed; z-index: 10000; max-width: 360px; padding: 6px 10px; border-radius: 6px; background: var(--background-primary); color: var(--text-normal); border: 1px solid var(--background-modifier-border); box-shadow: var(--shadow-s); font-size: var(--font-ui-small); line-height: 1.4; pointer-events: none; white-space: pre-wrap; }
 
