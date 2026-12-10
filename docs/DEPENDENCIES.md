@@ -214,3 +214,21 @@ flowchart LR
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
+
+## Backlog（Milestone 未設定）
+
+どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
+
+```mermaid
+flowchart LR
+  classDef done fill:#dafbe1,stroke:#1a7f37,color:#0f3d1c
+  classDef doing fill:#fff8c5,stroke:#9a6700,color:#3d2e00
+  classDef wait fill:#f6f8fa,stroke:#8c959f,stroke-dasharray:4 3,color:#57606a
+  classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
+  classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
+  classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
+  i289["T-0289 · IMP<br/>ヒートマップの有意な相関だけの表示とセルの非表示"]:::ready
+  i290["T-0290 · IMP<br/>グラフのアウトパフォームの二重丸とホバーでの関連の強調"]:::ready
+  i291["T-0291 · IMP<br/>フィルターの拡張(勝敗・特徴量の条件)と試合の一覧表の…"]:::ready
+  i292["T-0292 · IMP<br/>ビューのテンプレートと名前付きの分析設定"]:::ready
+```
