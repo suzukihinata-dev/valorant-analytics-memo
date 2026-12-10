@@ -88,3 +88,8 @@ export function checkConsistency(values: ScoreboardValues): Warning[] {
   if (result === "DRAW" && a !== e) return [{ message: `結果は DRAW ですが、味方スコア(${a})と敵スコア(${e})が等しくありません` }];
   return [];
 }
+
+/** 数値欄のキーが必須かどうか。未知のキーは false。 */
+export function isRequiredNumField(key: string): boolean {
+  return NUM_RULES.find((r) => r.key === key)?.required ?? false;
+}

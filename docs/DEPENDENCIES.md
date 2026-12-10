@@ -9,6 +9,42 @@ Open な Milestone（目標）ごとの依存関係です。閉じた Milestone 
 - 色：緑＝完了（✓）／黄＝作業中（担当者あり）／灰の破線＝待ち（上流待ち、または親か依存先が未完了）／青＝着手できる／白の点線＝別の Milestone の Issue／橙の破線＝分け直し待ち（親は完了したが中身が仮のまま。start で確定して分け直す）、または規則に反する実装の仮 Issue
 - Sub-Issue と「blocked by」の付け外しだけでは再生成されません。次に Issue が変わったとき（ラベル・担当・本文など）か、毎日の定期実行で反映されます。
 
+## v0.2.0 入力画面の改善
+
+進捗：4 / 4 件完了
+
+```mermaid
+flowchart LR
+  classDef done fill:#dafbe1,stroke:#1a7f37,color:#0f3d1c
+  classDef doing fill:#fff8c5,stroke:#9a6700,color:#3d2e00
+  classDef wait fill:#f6f8fa,stroke:#8c959f,stroke-dasharray:4 3,color:#57606a
+  classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
+  classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
+  classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
+  i151["✓ T-0151 · REQ<br/>数値入力をテーブル形式にする(REQ-031 変更)"]:::done
+  i152["✓ T-0152 · BD<br/>数値入力のテーブル形式(REQ-031 変更)"]:::done
+  i154["✓ T-0154 · DD<br/>数値欄のテーブル描画(renderWizardStep)"]:::done
+  i156["✓ T-0156 · IMP<br/>数値欄のテーブル描画の実装"]:::done
+  i151 --> i152
+  i152 --> i154
+  i154 --> i156
+```
+
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
+
+## Backlog（Milestone 未設定）
+
+どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
+
+```mermaid
+flowchart LR
+  classDef done fill:#dafbe1,stroke:#1a7f37,color:#0f3d1c
+  classDef doing fill:#fff8c5,stroke:#9a6700,color:#3d2e00
+  classDef wait fill:#f6f8fa,stroke:#8c959f,stroke-dasharray:4 3,color:#57606a
+  classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
+  classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
+  classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
+  i159["T-0159 · IMP<br/>バージョンを 0.2.0 に上げる"]:::ready
+```
