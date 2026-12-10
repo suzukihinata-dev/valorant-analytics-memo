@@ -11,7 +11,7 @@ Open な Milestone（目標）ごとの依存関係です。閉じた Milestone 
 
 ## v0.2.0 入力画面の改善
 
-進捗：0 / 1 件完了
+進捗：0 / 2 件完了
 
 ```mermaid
 flowchart LR
@@ -22,6 +22,8 @@ flowchart LR
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i151["T-0151 · REQ<br/>数値入力をテーブル形式にする(REQ-031 変更)<br/>@suzukihinata-dev"]:::doing
+  i152["T-0152 · BD<br/>数値入力のテーブル形式(REQ-031 変更)"]:::wait
+  i151 --> i152
 ```
 
 ## 要件を確定させる
