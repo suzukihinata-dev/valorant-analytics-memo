@@ -67,7 +67,7 @@ describe("scoreboard の解析・保存・計算(REQ-033, 040〜043)", () => {
 });
 
 describe("trade と PS(REQ-030, 040)", () => {
-  it.fails("parseScoreboard / serializeScoreboard: trade を知っているキーとして読み、ps・acs・kda・trade・econ の順で書く [T-0185]", () => {
+  it("parseScoreboard / serializeScoreboard: trade を知っているキーとして読み、ps・acs・kda・trade・econ の順で書く", () => {
     const p = parseScoreboard("econ: 3\ntrade: 2\nacs: 40\nkda: 1/8/7\nps: 57\nresult: VICTORY");
     expect(p.values.trade).toBe(2);
     expect(p.unknownLines).toEqual([]);

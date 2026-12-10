@@ -13,7 +13,7 @@ const PREV: MatchSection[] = [{
   text: "## 1戦目\n### 分析\n#### 次の試合で試すこと\n- 早めに詰める\n\n```scoreboard\nagent: セージ\nmap: アセント\n```\n",
   scoreboardBody: "agent: セージ\nmap: アセント",
 }];
-const FULL = { result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セージ", acs: "57", k: "1", d: "8", a: "7" };
+const FULL = { result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セージ", ps: "57", k: "1", d: "8", a: "7" };
 
 describe("画面遷移と初期値(REQ-010, 012, 014)", () => {
   it("defaultTemplates: 仮のテンプレート(ブリーフィング・分析など)を返す", () => {
@@ -47,8 +47,8 @@ describe("画面遷移と初期値(REQ-010, 012, 014)", () => {
 
 describe("入力チェック(REQ-030, 034, 035, 036)", () => {
   it("validateScoreboardInput: 必須の欠け・範囲外・数字でない値を欄ごとに返す", () => {
-    const e = validateScoreboardInput({ ...FULL, acs: "", k: "100", d: "x" });
-    expect(e.map((x) => x.field).sort()).toEqual(["acs", "d", "k"]);
+    const e = validateScoreboardInput({ ...FULL, ps: "", k: "100", d: "x" });
+    expect(e.map((x) => x.field).sort()).toEqual(["d", "k", "ps"]);
   });
   it("toScoreboardValues: 数値に直し、全角・「,」区切りの小数を正規化する", () => {
     expect(toScoreboardValues({ ...FULL, dmg_r: "３８，９" }).dmg_r).toBe(38.9);
@@ -62,7 +62,7 @@ describe("貼り付けによる自動入力(REQ-037, 038)", () => {
   it("parsePaste: 結果・スコア行と成績の行から値を拾い、拾えた欄を返す", () => {
     const r = parsePaste("VICTORY 13 : 2\n57 | 1 / 8 / 7 | 2 | 0 | 1 | 1");
     expect(r.input.result).toBe("VICTORY");
-    expect(r.input.acs).toBe("57");
+    expect(r.input.ps).toBe("57");
     expect(r.filled).toContain("defuses");
   });
   it("applyPaste: 拾えた欄だけを上書きし、ほかは変更しない", () => {
@@ -74,13 +74,13 @@ describe("貼り付けによる自動入力(REQ-037, 038)", () => {
 describe("PS・trade の入力チェックと貼り付け(REQ-030, 034, 037)", () => {
   const base = { result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セージ", ps: "57", k: "1", d: "8", a: "7" };
   const fields = (i: Record<string, string>) => validateScoreboardInput(i).map((e) => e.field).sort();
-  it.fails("validateScoreboardInput: ps が必須、acs と trade は任意で範囲を検査する [T-0185]", () => {
+  it("validateScoreboardInput: ps が必須、acs と trade は任意で範囲を検査する", () => {
     expect(fields(base)).toEqual([]);
     expect(fields({ ...base, ps: "" })).toEqual(["ps"]);
     expect(fields({ ...base, ps: "501", acs: "1000", trade: "100" })).toEqual(["acs", "ps", "trade"]);
     expect(fields({ ...base, acs: "", trade: "" })).toEqual([]);
   });
-  it.fails("parsePaste: 1列目は ps、K/D/A の後ろは trade・fb・plants・defuses で、足りないのは末尾 [T-0185]", () => {
+  it("parsePaste: 1列目は ps、K/D/A の後ろは trade・fb・plants・defuses で、足りないのは末尾", () => {
     expect(parsePaste("57 | 1 / 8 / 7 | 2 | 0 | 1 | 1").input).toEqual({ ps: "57", k: "1", d: "8", a: "7", trade: "2", fb: "0", plants: "1", defuses: "1" });
     expect(parsePaste("74 | 7 / 16 / 5 | 0 | 2 | 0").input).toEqual({ ps: "74", k: "7", d: "16", a: "5", trade: "0", fb: "2", plants: "0" });
   });

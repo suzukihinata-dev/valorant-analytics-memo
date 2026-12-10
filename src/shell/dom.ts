@@ -65,8 +65,8 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void)
   el.append(root);
 }
 const NUM_FIELDS: [string, string][] = [
-  ["score_ally", "味方スコア"], ["score_enemy", "敵スコア"], ["acs", "ACS"], ["k", "キル"], ["d", "デス"], ["a", "アシスト"],
-  ["econ", "エコレーティング"], ["fb", "ファーストブラッド"], ["plants", "スパイク設置"], ["defuses", "スパイク解除"], ["ps", "パフォーマンススコア"],
+  ["score_ally", "味方スコア"], ["score_enemy", "敵スコア"], ["ps", "PS"], ["k", "キル"], ["d", "デス"], ["a", "アシスト"],
+  ["trade", "トレード"], ["fb", "ファーストブラッド"], ["plants", "スパイク設置"], ["defuses", "スパイク解除"], ["acs", "ACS"],
   ["dmg_r", "ダメージ/R"], ["kill_r", "調整済みキル/R"], ["death_r", "調整済みデス/R"], ["trade_r", "トレード/R"], ["assist_r", "アシスト/R"],
   ["ability_r", "補助系使用量/R"], ["plant_r", "スパイク設置/R"], ["defuse_r", "スパイク解除/R"],
 ];
