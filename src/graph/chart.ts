@@ -1,5 +1,5 @@
 /** 指標ごとの SVG 折れ線グラフ(REQ-055, 060)。 */
-import { metricValue } from "./aggregate";
+import { allMetrics, metricValue } from "./aggregate";
 import type { ChartModel, MatchPoint, MetricId } from "./types";
 
 /** グラフの余白と高さ(px)。 */
@@ -204,11 +204,64 @@ export interface OverlayModel {
   xTicks: { x: number; label: string }[];
   empty: boolean;
 }
-/** 重ね合わせの棒グラフのモデル。T-0243 のスタブ。 */
-export function buildOverlayModel(_points: MatchPoint[], _metrics: MetricId[], _options: { width: number }, _custom?: string[]): OverlayModel {
-  throw new Error("not implemented");
+const OVERLAY_COLORS = ["var(--color-blue)", "var(--color-orange)", "var(--color-green)", "var(--color-purple)", "var(--color-red)", "var(--color-cyan)", "var(--color-yellow)", "var(--color-pink)"];
+
+/** 重ね合わせの棒グラフのモデル。各特徴量は、期間内の自分の最大値を100%にする。 */
+export function buildOverlayModel(points: MatchPoint[], metrics: MetricId[], options: { width: number }, custom: string[] = []): OverlayModel {
+  const { width } = options;
+  const { height, padL, padR, padT, padB } = CHART_LAYOUT;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+  const defs = allMetrics(custom);
+  const series = metrics.map((id, i) => ({ id, label: defs.find((m) => m.id === id)?.label ?? id, color: OVERLAY_COLORS[i % OVERLAY_COLORS.length] }));
+  const n = points.length;
+  const maxOf = metrics.map((id) => Math.max(0, ...points.map((p) => metricValue(p, id) ?? 0)));
+  const slot = n <= 1 ? plotW : plotW / n;
+  const groupW = Math.max(6, Math.min(60, slot * 0.8));
+  const barW = Math.max(2, groupW / Math.max(metrics.length, 1));
+  const bars: OverlayBar[] = [];
+  points.forEach((p, i) => {
+    const cx = n <= 1 ? padL + plotW / 2 : padL + slot * (i + 0.5);
+    const left = cx - (barW * metrics.length) / 2;
+    metrics.forEach((id, j) => {
+      const v = metricValue(p, id);
+      if (v === null || maxOf[j] <= 0) return;
+      const h = (Math.max(0, v) / maxOf[j]) * plotH;
+      bars.push({ x: left + barW * j, y: padT + plotH - h, width: barW, height: h, metric: id, label: p.label, value: v, tooltip: `${p.label} / ${series[j].label} ${Math.round(v * 100) / 100}`, path: p.path, matchNumber: p.matchNumber, color: series[j].color });
+    });
+  });
+  const yAt = (f: number) => padT + plotH * (1 - f);
+  return {
+    width, height, bars, series,
+    yAxis: { ticks: [0, 0.5, 1].map((f) => ({ y: yAt(f), label: `${f * 100}%` })) },
+    xTicks: xTickLabels(points, width).flatMap((label, i) => (label === null ? [] : [{ x: n <= 1 ? padL + plotW / 2 : padL + slot * (i + 0.5), label }])),
+    empty: bars.length === 0,
+  };
 }
-/** OverlayModel を SVG 文字列にする(`rect.mm-overlay-bar`、`data-metric`・`data-path`・`data-match`、`<title>` に吹き出し)。T-0243 のスタブ。 */
-export function renderOverlaySvg(_model: OverlayModel): string {
-  throw new Error("not implemented");
+/** OverlayModel を SVG 文字列にする(`rect.mm-overlay-bar`、`data-metric`・`data-path`・`data-match`、`<title>` に吹き出し)。 */
+export function renderOverlaySvg(model: OverlayModel): string {
+  const { width, height } = model;
+  const { padL, padR } = CHART_LAYOUT;
+  const out: string[] = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" class="mm-chart mm-overlay-chart" role="img">`];
+  for (const t of model.yAxis.ticks) {
+    out.push(`<line class="mm-grid" x1="${padL}" x2="${width - padR}" y1="${num(t.y)}" y2="${num(t.y)}" stroke="var(--background-modifier-border)"/>`);
+    out.push(`<text class="mm-ytick" x="${padL - 4}" y="${num(t.y + 4)}" text-anchor="end" fill="var(--text-muted)" font-size="10">${esc(t.label)}</text>`);
+  }
+  for (const t of model.xTicks) out.push(`<text class="mm-xtick" x="${num(t.x)}" y="${height - 6}" text-anchor="middle" fill="var(--text-muted)" font-size="10">${esc(t.label)}</text>`);
+  if (model.empty) {
+    out.push(`<text class="mm-empty" x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="var(--text-muted)">記録なし</text>`);
+  } else {
+    for (const b of model.bars) {
+      out.push(`<rect class="mm-overlay-bar" x="${num(b.x)}" y="${num(b.y)}" width="${num(b.width)}" height="${num(b.height)}" fill="${b.color}" data-metric="${esc(b.metric)}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></rect>`);
+    }
+  }
+  out.push('<g class="mm-overlay-legend">');
+  model.series.forEach((s, i) => {
+    const x = padL + i * 110;
+    out.push(`<rect x="${x}" y="2" width="10" height="10" fill="${s.color}"/>`);
+    out.push(`<text x="${x + 14}" y="11" fill="var(--text-muted)" font-size="10">${esc(s.label)}</text>`);
+  });
+  out.push("</g>");
+  out.push("</svg>");
+  return out.join("\n");
 }
