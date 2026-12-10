@@ -71,7 +71,7 @@ describe("v0.9.0 ダッシュボードの改善", () => {
     expect(states[0].trend.kind).toBe("line");
   });
 
-  it.fails("REQ-113 絞り込み(期間・ピック・ステージ・成績)とリセット・件数 [T-0265]", () => {
+  it("REQ-113 絞り込み(期間・ピック・ステージ・成績)とリセット・件数", () => {
     const pts = [...five.map((p) => ({ ...p })), pt(6, { ps: 100, agent: "ジェット", map: "ヘイヴン", result: "DEFEAT" })];
     const out = mount(pts, state({ filter: { range: { kind: "all" }, agents: ["セージ"], maps: [], performance: "out" } }));
     expect(out.querySelectorAll(".mm-dash-table tbody tr")).toHaveLength(1); // セージの中で PS が突出した1試合

@@ -153,3 +153,11 @@
 .mm-heat-groups { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; }
 .mm-heat-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .mm-heat-group-title { min-width: 5em; font-size: 0.85em; color: var(--text-muted); }
+.mm-filter-panel { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 14px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m, 8px); background: var(--background-secondary); }
+.mm-filter-head { display: flex; justify-content: space-between; align-items: center; }
+.mm-filter-count { font-weight: 600; }
+.mm-filter-row { display: flex; align-items: center; gap: 12px; }
+.mm-filter-label { min-width: 4.5em; color: var(--text-muted); font-size: var(--font-ui-small); }
+.mm-filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mm-filter-chips input[type="number"] { width: 4.5em; }
+.mm-filter-note { color: var(--text-faint); font-size: var(--font-ui-smaller); }

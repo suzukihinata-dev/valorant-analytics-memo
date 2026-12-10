@@ -7,7 +7,7 @@ import { UNKNOWN_MARK } from "../wizard/types";
 import { allMetrics, applyFilter, categoryMetrics, metricLabel, metricValue, sortPoints, WIN_METRIC, type SortKey } from "../graph/aggregate";
 import { buildChartModel, buildOverlayModel, formatTick, renderChartSvg, renderOverlaySvg } from "../graph/chart";
 import { applyDerived, formulaNames } from "../graph/formula";
-import { LOWER_IS_BETTER, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
+import { LOWER_IS_BETTER, applyDashboardFilter, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
 import { buildRadarModel, defaultRadar, renderRadarSvg } from "../graph/radar";
 import { computeSummary } from "../graph/summary";
 import { addDerived, removeDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
@@ -782,67 +782,82 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   }
   const custom = [...new Set([...ctx.customMetrics, ...ctx.derived.map((d) => d.name)])];
   const all = applyDerived(points, ctx.derived, ctx.customMetrics);
-  const filtered = applyFilter(all, state.filter);
+  const filtered = applyDashboardFilter(all, state.filter, state.trend.metrics);
   const defs = allMetrics(custom);
   const emit = (next: Partial<DashboardState>) => handlers.onState({ ...state, ...next });
   const w = el.clientWidth;
 
-  // 絞り込み(期間・エージェント・マップ)
-  const filterRow = node("div", "mm-filter");
-  const range = document.createElement("select");
-  range.className = "mm-range";
-  for (const [v, label] of [["all", "すべて"], ["recent", "直近N試合"], ["days", "Dayの範囲"]]) {
-    const o = document.createElement("option");
-    o.value = v;
-    o.textContent = label;
-    range.append(o);
-  }
-  const kind = state.filter.range.kind;
-  range.value = kind === "day" ? "days" : kind;
+  // 絞り込み(期間・ピック・ステージ・成績)。ラベル付きの行に、押して切り替えるチップを並べる(REQ-113)
+  const filterBox = node("div", "mm-filter mm-filter-panel");
+  const f = state.filter;
+  const performance = f.performance ?? "all";
+  const emitFilter = (next: Partial<Filter>) => emit({ filter: { ...f, performance, ...next } });
   const days = all.map((p) => p.day);
   const dayMin = days.length === 0 ? 1 : Math.min(...days);
   const dayMax = days.length === 0 ? 1 : Math.max(...days);
-  const emitFilter = (rangeNext: Filter["range"]) => {
-    const checked = (cls: string) => Array.from(root.querySelectorAll<HTMLInputElement>(`input.${cls}`)).filter((i) => i.checked).map((i) => i.value);
-    emit({ filter: { range: rangeNext, agents: checked("mm-agent"), maps: checked("mm-map") } });
+  const head = node("div", "mm-filter-head");
+  head.append(node("span", "mm-filter-count", `${filtered.length} / 全${all.length}試合`));
+  const reset = node("button", "mm-filter-reset", "条件をリセット");
+  reset.addEventListener("click", () => emit({ filter: { range: { kind: "all" }, agents: [], maps: [], performance: "all" } }));
+  head.append(reset);
+  filterBox.append(head);
+  const filterRow = (key: string, title: string) => {
+    const row = node("div", "mm-filter-row");
+    row.dataset.row = key;
+    row.append(node("span", "mm-filter-label", title));
+    const body = node("div", "mm-filter-chips");
+    row.append(body);
+    filterBox.append(row);
+    return body;
   };
-  range.addEventListener("change", () => emitFilter(range.value === "recent" ? { kind: "recent", count: 5 } : range.value === "days" ? { kind: "days", from: dayMin, to: dayMax } : { kind: "all" }));
-  filterRow.append(range);
+  const filterChip = (body: HTMLElement, label: string, on: boolean, attr: [string, string], onClick: () => void) => {
+    const chip = node("button", `mm-chip${on ? " mm-on" : ""}`, label);
+    chip.dataset[attr[0]] = attr[1];
+    chip.addEventListener("click", onClick);
+    body.append(chip);
+    return chip;
+  };
   const numInput = (cls: string, value: number, onChange: (n: number) => void) => {
     const i = document.createElement("input");
     i.type = "number";
     i.className = cls;
+    i.min = "1";
     i.value = String(value);
     i.addEventListener("change", () => onChange(Math.max(1, Math.floor(Number(i.value)) || 1)));
     return i;
   };
-  const r = state.filter.range;
-  if (r.kind === "recent") filterRow.append(numInput("mm-range-value", r.count, (n) => emitFilter({ kind: "recent", count: n })));
+  // 期間
+  const period = filterRow("period", "期間");
+  const r = f.range;
+  const kind = r.kind === "day" ? "days" : r.kind;
+  filterChip(period, "すべて", kind === "all", ["range", "all"], () => emitFilter({ range: { kind: "all" } }));
+  filterChip(period, "直近N試合", kind === "recent", ["range", "recent"], () => emitFilter({ range: { kind: "recent", count: 5 } }));
+  filterChip(period, "Dayの範囲", kind === "days", ["range", "days"], () => emitFilter({ range: { kind: "days", from: dayMin, to: dayMax } }));
+  if (r.kind === "recent") {
+    period.append(numInput("mm-range-value", r.count, (n) => emitFilter({ range: { kind: "recent", count: n } })), document.createTextNode("試合"));
+  }
   if (r.kind === "days") {
-    filterRow.append(
-      numInput("mm-days-from", r.from, (n) => emitFilter({ kind: "days", from: n, to: r.to })),
+    period.append(
+      numInput("mm-days-from", r.from, (n) => emitFilter({ range: { kind: "days", from: n, to: r.to } })),
       document.createTextNode("〜"),
-      numInput("mm-days-to", r.to, (n) => emitFilter({ kind: "days", from: r.from, to: n })),
+      numInput("mm-days-to", r.to, (n) => emitFilter({ range: { kind: "days", from: r.from, to: n } })),
     );
   }
+  // ピック(エージェント)・ステージ(マップ)。押すごとに選択を入れ替える(複数可)
   const uniq = (xs: (string | undefined)[]) => [...new Set(xs.filter((x): x is string => x !== undefined && x !== ""))];
-  const group = (cls: string, values: string[], selected: string[]) => {
-    const box = node("span", `mm-filter-group ${cls}-group`);
-    for (const v of values) {
-      const label = node("label", "mm-check");
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.className = cls;
-      input.value = v;
-      input.checked = selected.includes(v);
-      input.addEventListener("change", () => emitFilter(state.filter.range));
-      label.append(input, document.createTextNode(v));
-      box.append(label);
-    }
-    return box;
-  };
-  filterRow.append(group("mm-agent", uniq(all.map((p) => p.values.agent)), state.filter.agents), group("mm-map", uniq(all.map((p) => p.values.map)), state.filter.maps));
-  root.append(filterRow);
+  const toggleIn = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const pick = filterRow("pick", "ピック");
+  for (const a of uniq(all.map((p) => p.values.agent))) filterChip(pick, a, f.agents.includes(a), ["value", a], () => emitFilter({ agents: toggleIn(f.agents, a) }));
+  const stage = filterRow("stage", "ステージ");
+  for (const m of uniq(all.map((p) => p.values.map))) filterChip(stage, m, f.maps.includes(m), ["value", m], () => emitFilter({ maps: toggleIn(f.maps, m) }));
+  // 成績(選んでいる推移の特徴量で判定する)
+  const perf = filterRow("perf", "成績");
+  for (const [v, label] of [["all", "すべて"], ["out", "アウトパフォームのみ"], ["under", "アンダーパフォームのみ"]] as const) {
+    filterChip(perf, label, performance === v, ["perf", v], () => emitFilter({ performance: v }));
+  }
+  const basis = state.trend.metrics.map((id) => metricLabel(id, custom)).join("・");
+  perf.append(node("span", "mm-filter-note", basis === "" ? "判定する特徴量を推移で選んでください" : `判定: ${basis}(平均より標準偏差1つ分以上の差)`));
+  root.append(filterBox);
 
   // まとめ
   root.append(summaryBox(filtered, "mm-dash-summary"));

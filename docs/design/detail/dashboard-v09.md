@@ -18,7 +18,7 @@
 ## REQ-113 絞り込み(`types.ts`、`aggregate.ts`、`stats.ts`、`refresh.ts`、`dom.ts`)
 - `Filter.performance?: "all" | "out" | "under"`(なければ all)。保存・読み込みで検査する。
 - `performanceOf(points, metrics): Map<MatchPoint, "out"|"under"|"even">`: `classifyCell` の strong 判定を使う(out: strong good が1つ以上かつ strong bad なし。under: 逆)。
-- `applyDashboardFilter(points, filter, metrics)`: 期間 → ピック・ステージで絞った試合で平均・標準偏差を出し、そのうえで成績で絞る。
+- `applyDashboardFilter(points, filter, metrics)`(`stats.ts`): 期間 → ピック・ステージで絞った試合で平均・標準偏差を出し、そのうえで成績で絞る。
 - UI: `.mm-filter` の中に `.mm-filter-row[data-row=period|pick|stage|perf]`(ラベル + `button.mm-chip`)、`button.mm-filter-reset`、`.mm-filter-count`(「N / 全M試合」)。期間の数値入力は `.mm-range-value`・`.mm-days-from`・`.mm-days-to` のまま。
 
 ## REQ-112 折れ線と棒・強調(`chart.ts`、`dom.ts`、`refresh.ts`)

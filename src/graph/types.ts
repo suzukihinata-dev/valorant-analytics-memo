@@ -14,10 +14,14 @@ export interface MatchPoint {
 }
 
 export type RangeFilter = { kind: "all" } | { kind: "recent"; count: number } | { kind: "day"; day: number } | { kind: "days"; from: number; to: number };
+/** 成績の絞り込み(ダッシュボード。REQ-113): すべて/アウトパフォームのみ/アンダーパフォームのみ。 */
+export type PerformanceFilter = "all" | "out" | "under";
 export interface Filter {
   range: RangeFilter;
   agents: string[];
   maps: string[];
+  /** ダッシュボードだけが使う。なければ all(T-0265 で追加)。 */
+  performance?: PerformanceFilter;
 }
 
 /** 指標ごとのグラフの種類(REQ-061)。 */
