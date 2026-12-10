@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v2.1.2 より 3 コミット先行（マージした PR 0 件。前回のリリース v2.1.2 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v2.1.2 より 4 コミット先行（マージした PR 0 件。前回のリリース v2.1.2 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -104,3 +104,4 @@ Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-p
 どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
 
 - [ ] T-0387 [IMP] お気に入りのエージェントを設定し、試合の記録で初期選択する (#387)
+- [ ] T-0389 [IMP] 貼り付けたマークダウンの見出しで、分析・振り返りの節が崩れないようにする (#389)

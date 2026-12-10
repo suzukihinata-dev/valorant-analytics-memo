@@ -228,4 +228,5 @@ flowchart LR
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i387["T-0387 · IMP<br/>お気に入りのエージェントを設定し、試合の記録で初期選択…"]:::ready
+  i389["T-0389 · IMP<br/>貼り付けたマークダウンの見出しで、分析・振り返りの節が…"]:::ready
 ```
