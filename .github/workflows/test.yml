@@ -35,11 +35,16 @@ jobs:
     runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork == true && '["ubuntu-latest"]' || '["self-hosted","vam"]') }}
     steps:
       - uses: actions/checkout@v4
+      # GitHub-hosted のときだけ setup-python を使う(セルフホストのランナーは PATH の Python を使う。macOS では setup-python が /Users/runner に書こうとして失敗するため)
       - uses: actions/setup-python@v5
+        if: runner.environment == 'github-hosted'
         with:
           python-version: "3.14"
-      - run: python3 -m pip install pytest
-      - run: python3 -m pytest -q -p no:cacheprovider scripts/tests
+      - name: Run tooling tests
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pytest
+          "$RUNNER_TEMP/venv/bin/python" -m pytest -q -p no:cacheprovider scripts/tests
 
   no-pending:
     # main に入る直前の状態（main 向けの PR、release / hotfix ブランチ）で、pending テストが残っていないことを確認する

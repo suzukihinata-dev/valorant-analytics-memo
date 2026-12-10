@@ -19,6 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
+        if: runner.environment == 'github-hosted'  # セルフホストは PATH の Python を使う
         with:
           python-version: "3.12"
       - name: Check PR ↔ Issue ↔ Milestone

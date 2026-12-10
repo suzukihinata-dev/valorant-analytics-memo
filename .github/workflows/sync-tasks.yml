@@ -44,6 +44,7 @@ jobs:
           ref: ${{ env.TARGET_BRANCH }}
 
       - uses: actions/setup-python@v5
+        if: runner.environment == 'github-hosted'  # セルフホストは PATH の Python を使う
         with:
           python-version: "3.12"
 
