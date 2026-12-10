@@ -302,3 +302,5 @@
 .mm-bp-field { display: flex; align-items: center; gap: 8px; }
 .mm-bp-label { color: var(--text-muted); font-size: var(--font-ui-small); white-space: nowrap; }
 .mm-bp-modal .mm-best-practice { flex: 1 1 auto; max-height: none; min-height: 0; }
+.mm-rounds-table button.mm-round-how { min-width: 2.4em; font-size: var(--font-ui-smaller); }
+.mm-rounds-table button.mm-round-how.mm-on { background: var(--interactive-accent); color: var(--text-on-accent); }
