@@ -247,7 +247,12 @@
 .mm-day-ref-rendered { white-space: normal; line-height: 1.7; }
 .mm-day-ref-rendered h1, .mm-day-ref-rendered h2, .mm-day-ref-rendered h3, .mm-day-ref-rendered h4 { margin: 0.8em 0 0.4em; }
 .mm-day-ref-rendered ul, .mm-day-ref-rendered ol { margin: 0.4em 0; padding-left: 1.4em; }
-.modal.mm-modal-wizard { width: min(1000px, 94vw); max-width: 94vw; }
+.modal-container .modal.mm-modal-wizard { width: min(1100px, 96vw); max-width: 96vw; max-height: 92vh; }
+.modal-container .modal.mm-modal-wizard .modal-content { overflow: auto; max-height: calc(92vh - 64px); min-width: 0; }
+.mm-modal-wizard .mm-wizard { min-width: 0; max-width: 100%; }
+.mm-modal-wizard .mm-wizard > * { min-width: 0; }
+.mm-modal-wizard .mm-team-table select { width: auto; min-width: 7em; max-width: 12em; }
+.mm-modal-wizard .mm-team-table input { padding: 6px 4px; }
 .mm-modal-wizard .mm-team-editor { overflow-x: auto; }
 .mm-modal-wizard .mm-num-table { width: 100%; }
 @media (max-width: 800px) { .mm-modal-wide .mm-day-form { grid-template-columns: 1fr; } }
