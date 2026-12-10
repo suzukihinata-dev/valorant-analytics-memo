@@ -4,7 +4,8 @@ import type { FieldError, StepTemplate, WizardState } from "../wizard/types";
 import { buildMatchMarkdown, type DayReference } from "../wizard/flow";
 import { isRequiredNumField } from "../wizard/validation";
 import { attachFastTooltip, hideTooltip } from "./tooltip";
-import { TEAM_MAX, type TeamMember } from "../core/team";
+import { defaultSides, parseRounds, serializeRounds, summarizeRounds, type RoundRecord } from "../core/rounds";
+import { ENEMY_MAX, TEAM_MAX, type TeamMember } from "../core/team";
 import { UNKNOWN_MARK } from "../wizard/types";
 import { allMetrics, applyFilter, categoryMetrics, metricLabel, metricValue, sortPoints, WIN_METRIC, type SortKey } from "../graph/aggregate";
 import { buildChartModel, buildOverlayModel, formatTick, renderChartSvg, renderOverlaySvg } from "../graph/chart";
@@ -12,7 +13,7 @@ import { applyDerived, formulaNames } from "../graph/formula";
 import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, applyTableFilter, isUnderperform, isSignificant, pairKey, relatedOpacity, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
 import { buildRadarModel, defaultRadar, renderRadarSvg } from "../graph/radar";
 import { computeSummary } from "../graph/summary";
-import { addDerived, removeDerived, renameCustom, updateDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
+import { addDerived, defaultSettings, removeDerived, renameCustom, updateDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
 import type { Condition, DashboardState, MissingFilter, DashboardView, NamedView, DerivedDef, Filter, GraphViewState, MatchPoint } from "../graph/types";
 
 export interface WizardHandlers {
@@ -76,6 +77,18 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
       grid.append(cell);
     }
     root.append(grid);
+  }
+  if (card.rounds && card.rounds.length > 0) {
+    // ラウンドごとの経過(勝ち=緑・負け=赤、攻撃/守りの文字つき)と、攻撃・防衛の勝ち負け(T-0341)
+    const box = node("div", "mm-card-rounds");
+    const strip = node("div", "mm-rounds-strip");
+    card.rounds.forEach((r, i) => {
+      const cell = node("span", `mm-round-cell ${r.win === true ? "mm-round-win" : r.win === false ? "mm-round-loss" : "mm-round-unknown"}`, r.side === "A" ? "攻" : "守");
+      cell.title = `${i + 1}ラウンド目 ${r.side === "A" ? "攻撃" : "防衛"} ${r.win === true ? "勝ち" : r.win === false ? "負け" : "不明"}`;
+      strip.append(cell);
+    });
+    box.append(strip, node("div", "mm-rounds-summary", roundsSummaryText(card.rounds)));
+    root.append(box);
   }
   if (card.unreadableNotice !== null) root.append(node("div", "mm-notice", card.unreadableNotice));
   const edit = node("button", "mm-edit", "編集");
@@ -162,7 +175,7 @@ function renderFieldBoxes(container: HTMLElement, tpl: StepTemplate | undefined,
 
 /** ウィザードの現在の画面を描く(errors があれば該当欄を赤枠にして理由を欄の下に出す)。 */
 /** ウィザードの選択式の欄(エージェント・マップ)の選択肢(T-0165)。 */
-export interface ChoiceOptions { agents: string[]; maps: string[]; /** 手入力の特徴量の名前(入力表に custom.<名前> の行を出す。T-0243) */ customMetrics?: string[] }
+export interface ChoiceOptions { agents: string[]; maps: string[]; /** 試合の最初の画面で、選んだマップ・エージェントのベストプラクティスを箱に描く(T-0345 で追加) */ bestPractice?: (box: HTMLElement, map: string | undefined, agent: string | undefined) => void; /** 手入力の特徴量の名前(入力表に custom.<名前> の行を出す。T-0243) */ customMetrics?: string[] }
 
 export function renderWizardStep(el: HTMLElement, state: WizardState, templates: StepTemplate[], errors: FieldError[], handlers: WizardHandlers, options: ChoiceOptions = { agents: [], maps: [] }): void {
   let cur = state;
@@ -207,12 +220,19 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
       sel.append(o);
     }
     sel.value = current;
-    sel.addEventListener("change", () => setScore(key, sel.value));
+    sel.addEventListener("change", () => { setScore(key, sel.value); fillBestPractice(); });
     const err = errorOf(key);
     if (err) sel.classList.add("mm-invalid");
     wrap.append(sel);
     if (err) wrap.append(node("div", "mm-error", err.message));
     return wrap;
+  };
+  // 試合の最初の画面に、選んだマップ・エージェントのベストプラクティス(共通 + ステージ + ピック)を出す
+  let bestPracticeBox: HTMLElement | null = null;
+  const fillBestPractice = () => {
+    if (!bestPracticeBox || !options.bestPractice) return;
+    const known = (v: string | undefined) => (v === undefined || v === "" || v === UNKNOWN_MARK ? undefined : v);
+    options.bestPractice(bestPracticeBox, known(cur.scoreboard.map as string | undefined), known(cur.scoreboard.agent as string | undefined));
   };
   const numRow = (key: string, label: string): HTMLElement => {
     const row = node("tr", "");
@@ -270,56 +290,150 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
 
   // 他のメンバー(味方)のスコアボードの入力表(REQ-115)。行の追加・削除は表を描き直す
   const redraw = () => renderWizardStep(el, cur, templates, errors, handlers, options);
-  const teamEditor = (): HTMLElement => {
+  const memberEditor = (kind: "team" | "enemy"): HTMLElement => {
+    const enemy = kind === "enemy";
     const box = node("div", "mm-team-editor");
-    box.append(node("div", "mm-team-title", "他のメンバー"));
-    box.append(node("div", "mm-team-hint", "味方の他のメンバー(最大4人)。データがない欄は ? と入力すると「不明」になります。"));
-    const team = cur.team ?? [];
-    const setCell = (i: number, key: string, value: string) => update({ ...cur, team: (cur.team ?? []).map((r, j) => (j === i ? { ...r, [key]: value } : r)) });
+    box.dataset.kind = kind;
+    box.append(node("div", "mm-team-title", enemy ? "敵チーム" : "他のメンバー"));
+    box.append(node("div", "mm-team-hint", enemy ? "敵チーム(最大5人)。PS と K/D/A だけ入力します。データがない欄は ? と入力すると「不明」になります。" : "味方の他のメンバー(最大4人)。データがない欄は ? と入力すると「不明」になります。"));
+    const list = (enemy ? cur.enemy : cur.team) ?? [];
+    const store = (next: typeof list): WizardState => ({ ...cur, [kind]: next });
+    const latest = () => (enemy ? cur.enemy : cur.team) ?? []; // 入力のたびに cur が変わるので、押した時点の最新を使う
+    const setCell = (i: number, key: string, value: string) => update(store(latest().map((r, j) => (j === i ? { ...r, [key]: value } : r))));
     const cellInput = (i: number, key: string, cls: string): HTMLElement => {
       const input = document.createElement("input");
-      input.dataset.field = `team.${i}.${key}`;
+      input.dataset.field = `${kind}.${i}.${key}`;
       input.className = cls;
-      input.value = team[i][key] ?? "";
+      input.value = list[i][key] ?? "";
       input.addEventListener("input", () => setCell(i, key, input.value));
-      if (errorOf(`team.${i}.${key}`)) input.classList.add("mm-invalid");
+      if (errorOf(`${kind}.${i}.${key}`)) input.classList.add("mm-invalid");
       return input;
     };
-    if (team.length > 0) {
+    if (list.length > 0) {
       const table = node("table", "mm-team-table");
       const head = document.createElement("tr");
-      for (const h of ["名前", "エージェント", "PS", "K", "D", "A", "トレード", "FK", "設置", "解除", ""]) head.append(node("th", "", h));
+      for (const h of enemy ? ["PS", "K", "D", "A", ""] : ["エージェント", "PS", "K", "D", "A", "トレード", "FK", "設置", "解除", ""]) head.append(node("th", "", h));
       table.append(head);
-      team.forEach((row, i) => {
+      list.forEach((row, i) => {
         const tr = node("tr", "mm-team-row");
         const cell = (child: HTMLElement) => { const td = document.createElement("td"); td.append(child); tr.append(td); };
-        cell(cellInput(i, "name", "mm-team-name"));
-        const sel = document.createElement("select");
-        sel.dataset.field = `team.${i}.agent`;
-        for (const [v, label] of [["", "選択"], [UNKNOWN_MARK, "不明"], ...optionsWithCurrent(options.agents, row.agent === UNKNOWN_MARK ? "" : row.agent ?? "").map((a) => [a, a])]) {
-          const o = document.createElement("option");
-          o.value = v;
-          o.textContent = label;
-          sel.append(o);
+        if (!enemy) {
+          // 名前は入力しない(ノートに昔の名前があっても消さず、ここでは出さない)
+          const sel = document.createElement("select");
+          sel.dataset.field = `team.${i}.agent`;
+          for (const [v, label] of [["", "選択"], [UNKNOWN_MARK, "不明"], ...optionsWithCurrent(options.agents, row.agent === UNKNOWN_MARK ? "" : row.agent ?? "").map((a) => [a, a])]) {
+            const o = document.createElement("option");
+            o.value = v;
+            o.textContent = label;
+            sel.append(o);
+          }
+          sel.value = row.agent ?? "";
+          sel.addEventListener("change", () => setCell(i, "agent", sel.value));
+          if (errorOf(`team.${i}.agent`)) sel.classList.add("mm-invalid");
+          cell(sel);
         }
-        sel.value = row.agent ?? "";
-        sel.addEventListener("change", () => setCell(i, "agent", sel.value));
-        if (errorOf(`team.${i}.agent`)) sel.classList.add("mm-invalid");
-        cell(sel);
-        for (const key of ["ps", "k", "d", "a", "trade", "fb", "plants", "defuses"]) cell(cellInput(i, key, "mm-team-num"));
+        for (const key of enemy ? ["ps", "k", "d", "a"] : ["ps", "k", "d", "a", "trade", "fb", "plants", "defuses"]) cell(cellInput(i, key, "mm-team-num"));
         const rm = node("button", "mm-team-remove", "×");
         rm.setAttribute("aria-label", "この行を消す");
-        rm.addEventListener("click", () => { update({ ...cur, team: (cur.team ?? []).filter((_, j) => j !== i) }); redraw(); });
+        rm.addEventListener("click", () => { update(store(latest().filter((_, j) => j !== i))); redraw(); });
         cell(rm);
         table.append(tr);
       });
       box.append(table);
     }
-    for (const e of errors.filter((x) => x.field === "team" || x.field.startsWith("team."))) box.append(node("div", "mm-error", e.message));
-    const add = node("button", "mm-team-add", "＋メンバーを追加") as HTMLButtonElement;
-    add.disabled = team.length >= TEAM_MAX;
-    add.addEventListener("click", () => { update({ ...cur, team: [...(cur.team ?? []), {}] }); redraw(); });
+    for (const e of errors.filter((x) => x.field === kind || x.field.startsWith(`${kind}.`))) box.append(node("div", "mm-error", e.message));
+    const add = node("button", "mm-team-add", enemy ? "＋敵を追加" : "＋メンバーを追加") as HTMLButtonElement;
+    add.disabled = list.length >= (enemy ? ENEMY_MAX : TEAM_MAX);
+    add.addEventListener("click", () => { update(store([...latest(), {}])); redraw(); });
     box.append(add);
+    return box;
+  };
+
+  // ラウンドごとの勝敗(攻撃/防衛)を、横長の表のボタンで記録する(T-0341)
+  const roundsEditor = (): HTMLElement => {
+    const box = node("div", "mm-rounds");
+    const draw = () => {
+      box.replaceChildren();
+      const start = cur.scoreboard.start_side === "attack" || cur.scoreboard.start_side === "defense" ? (cur.scoreboard.start_side as "attack" | "defense") : null;
+      const tokens = parseRounds((cur.scoreboard.rounds as string | undefined) ?? "") ?? [];
+      const count = tokens.length >= 24 ? Math.min(tokens.length + 1, 50) : 24;
+      const sides = defaultSides(start ?? "attack", count);
+      const commit = (next: RoundRecord[], startSide: "attack" | "defense" | null = start) => {
+        const kept = [...next];
+        while (kept.length > 0 && kept[kept.length - 1].win === null && kept[kept.length - 1].side === defaultSides(startSide ?? "attack", kept.length)[kept.length - 1]) kept.pop(); // 末尾の「不明」は落とす
+        update({ ...cur, scoreboard: { ...cur.scoreboard, ...(startSide ? { start_side: startSide } : {}), rounds: serializeRounds(kept) } });
+        draw();
+      };
+      const at = (i: number): RoundRecord => tokens[i] ?? { side: sides[i], win: null };
+      const filled = (i: number): RoundRecord[] => {
+        const next = [...tokens];
+        while (next.length <= i) next.push({ side: sides[next.length], win: null });
+        return next;
+      };
+      box.append(node("div", "mm-rounds-title", "ラウンドの記録"));
+      const startRow = node("div", "mm-rounds-start");
+      startRow.append(node("span", "mm-filter-label", "開始サイド"));
+      for (const [v, label] of [["attack", "攻撃スタート"], ["defense", "防衛スタート"]] as const) {
+        const b = node("button", `mm-start-side${start === v ? " mm-on" : ""}`, label);
+        b.dataset.side = v;
+        b.addEventListener("click", () => commit(tokens.map((t, i) => ({ ...t, side: defaultSides(v, Math.max(tokens.length, 1))[i] })), v));
+        startRow.append(b);
+      }
+      const clear = node("button", "mm-rounds-clear", "クリア");
+      clear.addEventListener("click", () => commit([]));
+      startRow.append(clear);
+      if (start === null) startRow.append(node("span", "mm-filter-note", "先に開始サイドを選んでください"));
+      box.append(startRow);
+      const scroll = node("div", "mm-rounds-scroll");
+      const table = node("table", "mm-rounds-table");
+      const head = document.createElement("tr");
+      head.append(node("th", "", "ラウンド"));
+      for (let i = 0; i < count; i++) head.append(node("th", i === 11 || i === 23 ? "mm-half-end" : "", String(i + 1)));
+      const thead = document.createElement("thead");
+      thead.append(head);
+      const rowOf = (label: string, cell: (i: number) => HTMLElement) => {
+        const tr = document.createElement("tr");
+        tr.append(node("th", "", label));
+        for (let i = 0; i < count; i++) {
+          const td = document.createElement("td");
+          if (i === 11 || i === 23) td.className = "mm-half-end";
+          td.append(cell(i));
+          tr.append(td);
+        }
+        return tr;
+      };
+      const tbody = document.createElement("tbody");
+      tbody.append(
+        rowOf("サイド", (i) => {
+          const b = node("button", `mm-round-side mm-side-${at(i).side === "A" ? "atk" : "def"}`, start === null ? "−" : at(i).side === "A" ? "攻" : "守") as HTMLButtonElement;
+          b.dataset.round = String(i + 1);
+          b.disabled = start === null;
+          b.addEventListener("click", () => { const next = filled(i); next[i] = { ...next[i], side: next[i].side === "A" ? "D" : "A" }; commit(next); });
+          return b;
+        }),
+        rowOf("勝ち", (i) => {
+          const b = node("button", `mm-round-win${at(i).win === true ? " mm-on" : ""}`, "勝") as HTMLButtonElement;
+          b.dataset.round = String(i + 1);
+          b.disabled = start === null;
+          b.addEventListener("click", () => { const next = filled(i); next[i] = { ...next[i], win: next[i].win === true ? null : true }; commit(next); });
+          return b;
+        }),
+        rowOf("負け", (i) => {
+          const b = node("button", `mm-round-loss${at(i).win === false ? " mm-on" : ""}`, "負") as HTMLButtonElement;
+          b.dataset.round = String(i + 1);
+          b.disabled = start === null;
+          b.addEventListener("click", () => { const next = filled(i); next[i] = { ...next[i], win: next[i].win === false ? null : false }; commit(next); });
+          return b;
+        }),
+      );
+      table.append(thead, tbody);
+      scroll.append(table);
+      box.append(scroll);
+      box.append(node("div", "mm-rounds-summary", roundsSummaryText(tokens)));
+      const err = errorOf("rounds");
+      if (err) box.append(node("div", "mm-error", err.message));
+    };
+    draw();
     return box;
   };
 
@@ -329,6 +443,11 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
 
   if (state.step === "info") {
     root.append(node("div", "mm-match-number", `${state.matchNumber}戦目`), choiceSelect("agent", "エージェント"), choiceSelect("map", "マップ"));
+    if (options.bestPractice) {
+      bestPracticeBox = node("div", "mm-best-practice");
+      root.append(bestPracticeBox);
+      fillBestPractice();
+    }
   } else if (state.step === "result") {
     const paste = document.createElement("textarea");
     paste.className = "mm-paste";
@@ -355,6 +474,7 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     const rerr = errorOf("result");
     if (rerr) root.append(node("div", "mm-error", rerr.message));
     root.append(choiceSelect("agent", "エージェント"), choiceSelect("map", "マップ"));
+    root.append(roundsEditor());
     // 追加した特徴量(手入力。AFK など)は、長い数値表の下に埋もれないよう、見出しをつけて数値表の上に出す
     if ((options.customMetrics ?? []).length > 0) {
       const section = node("div", "mm-custom-section");
@@ -371,7 +491,7 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     for (const [k, label] of NUM_FIELDS) tbody.append(numRow(k, label));
     table.append(tbody);
     root.append(table);
-    root.append(teamEditor());
+    root.append(memberEditor("team"), memberEditor("enemy"));
   } else if (state.step === "confirm") {
     root.append(node("pre", "mm-preview", buildMatchMarkdown(cur, templates)));
     const save = node("button", "mm-save", "保存");
@@ -595,23 +715,32 @@ function legend(items: [swatch: "green" | "red" | "gray" | "strong" | "dot" | "t
   return box;
 }
 
+/** 「攻撃 7勝5敗 / 防衛 6勝4敗 / 計 13-9」の形の集計の文章。 */
+function roundsSummaryText(rounds: RoundRecord[]): string {
+  const s = summarizeRounds(rounds);
+  return `攻撃 ${s.atk.w}勝${s.atk.l}敗 / 防衛 ${s.def.w}勝${s.def.l}敗 / 計 ${s.total.w}-${s.total.l}`;
+}
+
 /** 他のメンバーのスコアボードの表(閲覧モード。メンバーがいなければ何も描かない。REQ-115)。 */
-export function renderTeamTable(el: HTMLElement, members: TeamMember[]): void {
+export function renderTeamTable(el: HTMLElement, members: TeamMember[], kind: "team" | "enemy" = "team"): void {
   if (members.length === 0) return;
-  const table = node("table", "mm-team");
+  const table = node("table", `mm-team${kind === "enemy" ? " mm-enemy" : ""}`);
   const thead = document.createElement("thead");
   const hr = document.createElement("tr");
-  for (const h of ["名前", "エージェント", "PS", "K/D/A", "トレード", "FK", "設置", "解除"]) hr.append(node("th", "", h));
+  for (const h of kind === "enemy" ? ["敵", "PS", "K/D/A"] : ["メンバー", "エージェント", "PS", "K/D/A", "トレード", "FK", "設置", "解除"]) hr.append(node("th", "", h));
   thead.append(hr);
   const tbody = document.createElement("tbody");
-  for (const m of members) {
+  members.forEach((m, mi) => {
     const unk = new Set(m.unknown ?? []);
     const num = (v: number | undefined, key: string) => (v !== undefined ? String(v) : unk.has(key) ? "不明" : "−");
     const kda = m.k !== undefined && m.d !== undefined && m.a !== undefined ? `${m.k}/${m.d}/${m.a}` : unk.has("k") || unk.has("d") || unk.has("a") ? "不明" : "−";
     const tr = document.createElement("tr");
-    for (const t of [m.name ?? "−", m.agent ?? (unk.has("agent") ? "不明" : "−"), num(m.ps, "ps"), kda, num(m.trade, "trade"), num(m.fb, "fb"), num(m.plants, "plants"), num(m.defuses, "defuses")]) tr.append(node("td", "", t));
+    const cells = kind === "enemy"
+      ? [m.name ?? `敵${mi + 1}`, num(m.ps, "ps"), kda]
+      : [m.name ?? `メンバー${mi + 1}`, m.agent ?? (unk.has("agent") ? "不明" : "−"), num(m.ps, "ps"), kda, num(m.trade, "trade"), num(m.fb, "fb"), num(m.plants, "plants"), num(m.defuses, "defuses")];
+    for (const t of cells) tr.append(node("td", "", t));
     tbody.append(tr);
-  }
+  });
   table.append(thead, tbody);
   el.append(table);
 }
@@ -851,6 +980,19 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
   folder.value = cur.folder;
   folder.addEventListener("change", () => apply({ ...cur, folder: folder.value }));
   root.append(row("保存先フォルダ", folder));
+  // ステージのキャンバス・ベストプラクティス(T-0345)
+  const textSetting = (name: string, label: string, key: "canvasFolder" | "bestPracticeFolder" | "afkMetric", note: string) => {
+    const input = document.createElement("input");
+    input.name = name;
+    input.value = cur[key];
+    input.addEventListener("change", () => apply({ ...cur, [key]: input.value.trim() === "" ? defaultSettings()[key] : input.value.trim() }));
+    const r = row(label, input);
+    r.append(node("span", "mm-derived-hint", note));
+    root.append(r);
+  };
+  textSetting("canvasFolder", "ステージのキャンバスのフォルダ", "canvasFolder", "マップごとのキャンバス・画像・定点と基本戦術のメモを置きます");
+  textSetting("bestPracticeFolder", "ベストプラクティスのフォルダ", "bestPracticeFolder", "共通とピック(エージェント)のメモを置きます");
+  textSetting("afkMetric", "AFK の特徴量の名前", "afkMetric", "手入力の特徴量の名前。0より大きい試合を「不利な状況」として、参考の戦いを選びます");
 
   const metrics = node("div", "mm-setting-metrics");
   cur.customMetrics.forEach((name, i) => {

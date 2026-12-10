@@ -11,6 +11,9 @@ export interface MatchPoint {
   values: ScoreboardValues;
   /** `D2-3` の形のラベル。 */
   label: string;
+  /** 味方のほかのメンバー・敵チームのスコアボード(あるときだけ。T-0343 で追加)。 */
+  team?: import("../core/team").TeamMember[];
+  enemy?: import("../core/team").TeamMember[];
 }
 
 export type RangeFilter = { kind: "all" } | { kind: "recent"; count: number } | { kind: "day"; day: number } | { kind: "days"; from: number; to: number };

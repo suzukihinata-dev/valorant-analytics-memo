@@ -13,8 +13,8 @@ function store(files: Record<string, string>): NoteStore {
 }
 
 describe("commandDefinitions", () => {
-  it("7つのコマンドを順に返す(旧: 5つ。Dayの分析を書く・ダッシュボードを開く を足した)", () => {
-    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "Dayの分析を書く", "スコアの推移を開く", "ダッシュボードを開く", "現在のDayをAI用にコピー"]);
+  it("9つのコマンドを順に返す(ステージのキャンバス・ベストプラクティスを足した)", () => {
+    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "Dayの分析を書く", "スコアの推移を開く", "ダッシュボードを開く", "現在のDayをAI用にコピー", "ステージのキャンバスを開く", "ベストプラクティスを表示"]);
   });
   it("id は重複せず、英小文字とハイフンだけ", () => {
     const ids = commandDefinitions().map((c) => c.id);
@@ -77,8 +77,8 @@ describe("新しいコマンドと保存(T-0226)", () => {
 });
 
 describe("ダッシュボードのコマンド(T-0247)", () => {
-  it("commandDefinitions が7つのコマンドを順に返し、ダッシュボードを開くがある", () => {
-    expect(commandDefinitions().map((c) => c.id)).toEqual(["start-new-day", "add-match-today", "record-match", "write-day-analysis", "open-score-graph", "open-dashboard", "copy-day-for-ai"]);
+  it("commandDefinitions が9つのコマンドを順に返し、ダッシュボードを開くがある", () => {
+    expect(commandDefinitions().map((c) => c.id)).toEqual(["start-new-day", "add-match-today", "record-match", "write-day-analysis", "open-score-graph", "open-dashboard", "copy-day-for-ai", "open-stage-canvas", "show-best-practice"]);
     expect(commandDefinitions().find((c) => c.id === "open-dashboard")?.name).toBe("ダッシュボードを開く");
     const ids = commandDefinitions().map((c) => c.id);
     expect(new Set(ids).size).toBe(ids.length);

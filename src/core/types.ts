@@ -14,6 +14,10 @@ export interface ScoreboardValues {
   d?: number;
   a?: number;
   econ?: number;
+  /** 1ラウンド目のサイド(T-0341 で追加)。 */
+  start_side?: "attack" | "defense";
+  /** ラウンドごとの勝敗(攻撃/防衛。T-0341 で追加)。 */
+  rounds?: import("./rounds").RoundRecord[];
   fb?: number;
   plants?: number;
   defuses?: number;
@@ -68,6 +72,8 @@ export interface MatchSection {
   scoreboardBody?: string;
   /** セクション内の最初の team ブロックの本文(他のメンバーのスコアボード。なければ undefined。REQ-115)。 */
   teamBody?: string;
+  /** セクション内の最初の enemy ブロックの本文(敵チームのスコアボード。T-0343 で追加)。 */
+  enemyBody?: string;
 }
 
 /** Vault への入出力の抽象(Obsidian 依存を core から切り離すため)。 */

@@ -1,4 +1,5 @@
 /** scoreboard カード表示のモデル(REQ-042, 044, 045)。基本設計: docs/design/basic/view-graph.md */
+import type { RoundRecord } from "../core/rounds";
 import { computeDerived } from "../core/scoreboard";
 import type { MatchResult, ParsedScoreboard, ScoreboardValues } from "../core/types";
 import { allMetrics, metricValue } from "../graph/aggregate";
@@ -11,6 +12,8 @@ export interface CardModel {
   header: { result?: MatchResult; score?: string; agent?: string; map?: string };
   /** 中の段(大きく): PS、ACS(値があれば)、K/D/A、K/D。 */
   main: { ps?: number; acs?: number; kda?: string; kd?: number };
+  /** ラウンドごとの勝敗(攻撃/防衛。あるときだけ。T-0341 で追加)。 */
+  rounds?: RoundRecord[];
   /** 下の段: /R の項目などの格子(表示名と値)。値のある項目だけ。 */
   grid: { label: string; value: number }[];
   /** 「読めない行があります(N行目)」。なければ null。 */
@@ -42,7 +45,7 @@ export function buildCardModel(parsed: ParsedScoreboard): CardModel {
   const unreadableNotice = parsed.unreadable.length > 0 ? `読めない行があります(${parsed.unreadable[0].line}行目)` : null;
   // 「不明」と表示するキー(score・kda は構成する値のどれかが不明のとき)
   const unknown = [...new Set((v.unknown ?? []).map((k) => (k === "score_ally" || k === "score_enemy" ? "score" : k === "k" || k === "d" || k === "a" ? "kda" : k)))];
-  return { header, main, grid, unreadableNotice, unknown };
+  return { header, main, grid, unreadableNotice, unknown, ...(v.rounds && v.rounds.length > 0 ? { rounds: v.rounds } : {}) };
 }
 
 /** 結果の色の CSS クラス(勝ち=緑、負け=赤、引き分け=灰色)。色そのものは Obsidian の CSS 変数で styles.css に定義する。 */

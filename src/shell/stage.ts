@@ -1,0 +1,118 @@
+/** ステージのキャンバスとベストプラクティスのノートの用意(Vault とネットワークは StageEnv 越し)。T-0345 */
+import { buildMapCanvas, mergeAutoNodes, type CanvasData } from "../canvas/builder";
+import { parseMaps } from "../canvas/mapdata";
+import { selectReferences } from "../canvas/reference";
+import { buildSkeletonSvg } from "../canvas/skeleton";
+import type { MatchPoint } from "../graph/types";
+import type { PluginSettings } from "../settings/settings";
+
+export interface StageEnv {
+  fetchJson(url: string): Promise<unknown>;
+  fetchBinary(url: string): Promise<ArrayBuffer>;
+  /** 背景の絵の上にミニマップを重ねた PNG を作る(ブラウザの canvas。なければミニマップだけを使う) */
+  composeImage?(background: ArrayBuffer | null, icon: ArrayBuffer): Promise<ArrayBuffer>;
+  exists(path: string): Promise<boolean>;
+  readText(path: string): Promise<string>;
+  writeText(path: string, content: string): Promise<void>;
+  writeBinary(path: string, data: ArrayBuffer): Promise<void>;
+  ensureFolder(path: string): Promise<void>;
+}
+export const MAPS_API = "https://valorant-api.com/v1/maps?language=ja-JP";
+
+const dir = (f: string) => (f === "" || f.endsWith("/") ? f : `${f}/`);
+export function stagePaths(s: PluginSettings, map: string) {
+  const c = dir(s.canvasFolder);
+  return { canvas: `${c}${map}.canvas`, spots: `${c}${map}/定点.md`, tactics: `${c}${map}/基本戦術.md`, pngBg: `${c}画像/${map}-背景付き.png`, svg: `${c}画像/${map}-骨組み.svg` };
+}
+export function bestPracticePaths(s: PluginSettings, map: string, agent: string) {
+  const b = dir(s.bestPracticeFolder);
+  const st = stagePaths(s, map);
+  return { common: `${b}共通.md`, pick: `${b}ピック/${agent}.md`, stageTactics: st.tactics, stageSpots: st.spots };
+}
+/** 試合中に見るベストプラクティスの項目(共通・ステージ・ピック)。マップ・エージェントが未選択なら、その項目は出さない。 */
+export function bestPracticeEntries(s: PluginSettings, map: string | undefined, agent: string | undefined): { title: string; path: string; kind: "common" | "stage" | "pick" }[] {
+  const out: { title: string; path: string; kind: "common" | "stage" | "pick" }[] = [{ title: "共通", path: bestPracticePaths(s, "", "").common, kind: "common" }];
+  if (map) {
+    const p = stagePaths(s, map);
+    out.push({ title: `ステージ: ${map} の基本戦術`, path: p.tactics, kind: "stage" }, { title: `ステージ: ${map} の定点`, path: p.spots, kind: "stage" });
+  }
+  if (agent) out.push({ title: `ピック: ${agent}`, path: bestPracticePaths(s, "", agent).pick, kind: "pick" });
+  return out;
+}
+
+const spotsTemplate = (map: string) => `# ${map} の定点\n\n見つけた定点(立ち位置・スモーク・ラインナップなど)をメモします。\n\n## 攻撃\n- \n\n## 防衛\n- \n`;
+const tacticsTemplate = (map: string) => `# ${map} の基本戦術\n\nこのマップでの基本の動きや、守りの配置・攻めの入り方をメモします。\n\n## 攻撃\n- \n\n## 防衛\n- \n`;
+const commonTemplate = () => "# 共通のベストプラクティス\n\nマップやエージェントによらず、いつも意識したいことをメモします。\n\n- \n";
+const pickTemplate = (agent: string) => `# ${agent} のベストプラクティス\n\nこのエージェントを選んだときに意識したいことをメモします。\n\n- \n`;
+
+async function ensureText(env: StageEnv, path: string, content: string): Promise<boolean> {
+  if (await env.exists(path)) return false;
+  const i = path.lastIndexOf("/");
+  if (i > 0) await env.ensureFolder(path.slice(0, i));
+  await env.writeText(path, content);
+  return true;
+}
+/** ベストプラクティスのノート(共通・ステージ・ピック)の雛形を、なければ作る。 */
+export async function ensureBestPracticeNotes(env: StageEnv, s: PluginSettings, map: string | undefined, agent: string | undefined): Promise<void> {
+  await ensureText(env, bestPracticePaths(s, "", "").common, commonTemplate());
+  if (map) {
+    const p = stagePaths(s, map);
+    await ensureText(env, p.tactics, tacticsTemplate(map));
+    await ensureText(env, p.spots, spotsTemplate(map));
+  }
+  if (agent) await ensureText(env, bestPracticePaths(s, "", agent).pick, pickTemplate(agent));
+}
+
+/**
+ * ステージのキャンバスを用意して、そのパスを返す。
+ * ノート・画像は、なければ作る(あるものは触らない)。画像は公開 API から自分の Vault に保存する。
+ * キャンバスは、なければ作り、あれば参考の戦いだけを更新する(ユーザーが足した・動かしたものは残す)。
+ */
+export async function ensureStageCanvas(env: StageEnv, s: PluginSettings, map: string, points: MatchPoint[]): Promise<{ path: string; warnings: string[] }> {
+  const warnings: string[] = [];
+  const p = stagePaths(s, map);
+  await ensureBestPracticeNotes(env, s, map, undefined);
+  // 画像: 背景付き PNG と骨組みの SVG
+  const needPng = !(await env.exists(p.pngBg));
+  const needSvg = !(await env.exists(p.svg));
+  if (needPng || needSvg) {
+    try {
+      const info = parseMaps(await env.fetchJson(MAPS_API)).find((m) => m.name === map);
+      if (!info) warnings.push(`「${map}」は valorant-api.com にないので、画像なしで作りました`);
+      else {
+        await env.ensureFolder(p.pngBg.slice(0, p.pngBg.lastIndexOf("/")));
+        if (needSvg) await env.writeText(p.svg, buildSkeletonSvg(info));
+        if (needPng) {
+          const icon = await env.fetchBinary(info.icon);
+          const bg = info.background ? await env.fetchBinary(info.background).catch(() => null) : null;
+          let png = icon;
+          if (env.composeImage) png = await env.composeImage(bg, icon).catch(() => icon); // 合成できなければミニマップだけ
+          await env.writeBinary(p.pngBg, png);
+        }
+      }
+    } catch (e) {
+      warnings.push(`マップの画像を取得できませんでした(${e instanceof Error ? e.message : String(e)})。画像なしで作りました`);
+    }
+  }
+  const images = { ...((await env.exists(p.pngBg)) ? { png: p.pngBg } : {}), ...((await env.exists(p.svg)) ? { svg: p.svg } : {}) };
+  const fresh: CanvasData = buildMapCanvas({
+    map, images, spotsPath: p.spots, tacticsPath: p.tactics, commonPath: bestPracticePaths(s, map, "").common,
+    refs: selectReferences(points, map, { afkMetric: s.afkMetric }),
+  });
+  let result = fresh;
+  if (await env.exists(p.canvas)) {
+    try {
+      const existing = JSON.parse(await env.readText(p.canvas)) as CanvasData;
+      if (Array.isArray(existing.nodes)) {
+        result = mergeAutoNodes({ nodes: existing.nodes, edges: existing.edges ?? [] }, fresh);
+        // 画像が新しくできたのにキャンバスにまだなければ足す
+        for (const n of fresh.nodes) if (n.id.startsWith("mm-img-") && !result.nodes.some((x) => x.id === n.id)) result.nodes.push(n);
+      }
+    } catch { /* 読めないキャンバスは作り直す */ }
+  } else {
+    const i = p.canvas.lastIndexOf("/");
+    if (i > 0) await env.ensureFolder(p.canvas.slice(0, i));
+  }
+  await env.writeText(p.canvas, JSON.stringify(result, null, "\t"));
+  return { path: p.canvas, warnings };
+}
