@@ -130,3 +130,15 @@ export function isSignificant(r: number | null, n: number, level: number): boole
 export function pairKey(a: string, b: string): string {
   return a <= b ? `${a}\t${b}` : `${b}\t${a}`;
 }
+
+/** ある特徴量にカーソルを載せたときの、各特徴量の濃さ(REQ-119)。自分は1、ほかは相関係数の絶対値(最小0.12。r が出せない組も最小)。行列にない特徴量は空。 */
+export function relatedOpacity(cm: CorrelationMatrix, id: string): Record<string, number> {
+  const i = cm.metrics.findIndex((m) => m.id === id);
+  if (i < 0) return {};
+  const out: Record<string, number> = {};
+  cm.metrics.forEach((m, j) => {
+    const r = cm.r[i][j];
+    out[m.id] = j === i ? 1 : Math.max(0.12, r === null ? 0 : Math.abs(r));
+  });
+  return out;
+}

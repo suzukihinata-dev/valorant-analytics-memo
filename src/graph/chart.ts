@@ -204,6 +204,7 @@ export function renderChartSvg(model: ChartModel): string {
       const kind = d.result === "VICTORY" ? "win" : d.result === "DEFEAT" ? "loss" : "draw";
       const color = kind === "win" ? "var(--color-green)" : kind === "loss" ? "var(--color-red)" : "var(--text-muted)";
       const paint = kind === "draw" ? `fill="none" stroke="${color}" stroke-width="2"` : `fill="${color}" stroke="${color}"`;
+      if (d.outperform) out.push(`<circle class="mm-dot-ring" cx="${num(d.x)}" cy="${num(d.y)}" r="13" fill="none" stroke="${color}" stroke-width="2" data-path="${esc(d.path)}" data-match="${d.matchNumber}"/>`);
       out.push(`<circle class="mm-dot mm-dot-${kind}${d.outperform ? " mm-dot-out" : ""}" cx="${num(d.x)}" cy="${num(d.y)}" r="${d.outperform ? 8 : 5}" ${paint} data-path="${esc(d.path)}" data-match="${d.matchNumber}"><title>${esc(d.tooltip)}</title></circle>`);
     }
   }
@@ -292,7 +293,13 @@ export function renderOverlaySvg(model: OverlayModel): string {
         }
         flush();
       }
+      for (const s of model.series) {
+        // 線にカーソルを載せやすいよう、太い透明の線を重ねる(ホバーで関連の強い特徴量を濃くする。REQ-119)
+        const mine = model.bars.filter((b) => b.metric === s.id);
+        if (mine.length >= 2) out.push(`<polyline class="mm-overlay-hit" data-metric="${esc(s.id)}" fill="none" stroke="rgba(0,0,0,0)" stroke-width="12" pointer-events="stroke" points="${mine.map((b) => `${num(b.cx)},${num(b.y)}`).join(" ")}"/>`);
+      }
       for (const b of model.bars) {
+        if (b.outperform) out.push(`<circle class="mm-overlay-dot-ring" cx="${num(b.cx)}" cy="${num(b.y)}" r="11" fill="none" stroke="${b.color}" stroke-width="2" data-metric="${esc(b.metric)}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"/>`);
         out.push(`<circle class="mm-overlay-dot${b.outperform ? " mm-overlay-dot-out" : ""}" cx="${num(b.cx)}" cy="${num(b.y)}" r="${b.outperform ? 7 : 4}" fill="${b.color}" data-metric="${esc(b.metric)}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></circle>`);
       }
     } else for (const b of model.bars) {
