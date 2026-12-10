@@ -4,7 +4,7 @@ import type { FieldError, StepTemplate, WizardState } from "../wizard/types";
 import { buildMatchMarkdown, type DayReference } from "../wizard/flow";
 import { isRequiredNumField } from "../wizard/validation";
 import { attachFastTooltip, hideTooltip } from "./tooltip";
-import { defaultSides, parseRounds, serializeRounds, summarizeRounds, type RoundRecord } from "../core/rounds";
+import { HOW_FULL, HOW_LABEL, allowedHows, defaultSides, howBreakdown, parseRounds, serializeRounds, summarizeRounds, type How, type HowCounts, type RoundRecord } from "../core/rounds";
 import { ENEMY_MAX, TEAM_MAX, type TeamMember } from "../core/team";
 import { UNKNOWN_MARK } from "../wizard/types";
 import { allMetrics, applyFilter, categoryMetrics, metricLabel, metricValue, sortPoints, WIN_METRIC, type SortKey } from "../graph/aggregate";
@@ -84,7 +84,7 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
     const strip = node("div", "mm-rounds-strip");
     card.rounds.forEach((r, i) => {
       const cell = node("span", `mm-round-cell ${r.win === true ? "mm-round-win" : r.win === false ? "mm-round-loss" : "mm-round-unknown"}`, r.side === "A" ? "攻" : "守");
-      cell.title = `${i + 1}ラウンド目 ${r.side === "A" ? "攻撃" : "防衛"} ${r.win === true ? "勝ち" : r.win === false ? "負け" : "不明"}`;
+      cell.title = `${i + 1}ラウンド目 ${r.side === "A" ? "攻撃" : "防衛"} ${r.win === true ? "勝ち" : r.win === false ? "負け" : "不明"}${r.how ? `(${HOW_FULL[r.how]})` : ""}`;
       strip.append(cell);
     });
     box.append(strip, node("div", "mm-rounds-summary", roundsSummaryText(card.rounds)));
@@ -364,6 +364,11 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
         update({ ...cur, scoreboard: { ...cur.scoreboard, ...(startSide ? { start_side: startSide } : {}), rounds: serializeRounds(kept) } });
         draw();
       };
+      /** サイド・勝敗を変えたとき、今の終わり方が使えなくなったら消す。 */
+      const fixHow = (r: RoundRecord): RoundRecord => {
+        if (r.how && !allowedHows(r.side, r.win).includes(r.how)) { const { how: _drop, ...rest } = r; return rest; }
+        return r;
+      };
       const at = (i: number): RoundRecord => tokens[i] ?? { side: sides[i], win: null };
       const filled = (i: number): RoundRecord[] => {
         const next = [...tokens];
@@ -408,21 +413,38 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
           const b = node("button", `mm-round-side mm-side-${at(i).side === "A" ? "atk" : "def"}`, start === null ? "−" : at(i).side === "A" ? "攻" : "守") as HTMLButtonElement;
           b.dataset.round = String(i + 1);
           b.disabled = start === null;
-          b.addEventListener("click", () => { const next = filled(i); next[i] = { ...next[i], side: next[i].side === "A" ? "D" : "A" }; commit(next); });
+          b.addEventListener("click", () => { const next = filled(i); next[i] = fixHow({ ...next[i], side: next[i].side === "A" ? "D" : "A" }); commit(next); });
           return b;
         }),
         rowOf("勝ち", (i) => {
           const b = node("button", `mm-round-win${at(i).win === true ? " mm-on" : ""}`, "勝") as HTMLButtonElement;
           b.dataset.round = String(i + 1);
           b.disabled = start === null;
-          b.addEventListener("click", () => { const next = filled(i); next[i] = { ...next[i], win: next[i].win === true ? null : true }; commit(next); });
+          b.addEventListener("click", () => { const next = filled(i); next[i] = fixHow({ ...next[i], win: next[i].win === true ? null : true }); commit(next); });
           return b;
         }),
         rowOf("負け", (i) => {
           const b = node("button", `mm-round-loss${at(i).win === false ? " mm-on" : ""}`, "負") as HTMLButtonElement;
           b.dataset.round = String(i + 1);
           b.disabled = start === null;
-          b.addEventListener("click", () => { const next = filled(i); next[i] = { ...next[i], win: next[i].win === false ? null : false }; commit(next); });
+          b.addEventListener("click", () => { const next = filled(i); next[i] = fixHow({ ...next[i], win: next[i].win === false ? null : false }); commit(next); });
+          return b;
+        }),
+        rowOf("理由", (i) => {
+          // 押すたびに、そのラウンドで選べる終わり方(全滅・爆発・解除・時間切れ)を順に切り替える
+          const r = at(i);
+          const b = node("button", `mm-round-how${r.how ? " mm-on" : ""}`, r.how ? HOW_LABEL[r.how] : "−") as HTMLButtonElement;
+          b.dataset.round = String(i + 1);
+          b.disabled = start === null || r.win === null;
+          if (r.how) b.title = HOW_FULL[r.how];
+          b.addEventListener("click", () => {
+            const next = filled(i);
+            const opts = allowedHows(next[i].side, next[i].win);
+            const idx = next[i].how ? opts.indexOf(next[i].how as How) : -1;
+            const { how: _drop, ...rest } = next[i];
+            next[i] = idx + 1 < opts.length ? { ...rest, how: opts[idx + 1] } : rest;
+            commit(next);
+          });
           return b;
         }),
       );
@@ -715,10 +737,16 @@ function legend(items: [swatch: "green" | "red" | "gray" | "strong" | "dot" | "t
   return box;
 }
 
-/** 「攻撃 7勝5敗 / 防衛 6勝4敗 / 計 13-9」の形の集計の文章。 */
+/** 「攻撃 7勝5敗(勝ち 全滅3・爆発4 / 負け 解除2) / 防衛 6勝4敗 / 計 13-9」の形の集計の文章。終わり方の記録があるときだけ内訳を付ける。 */
 function roundsSummaryText(rounds: RoundRecord[]): string {
   const s = summarizeRounds(rounds);
-  return `攻撃 ${s.atk.w}勝${s.atk.l}敗 / 防衛 ${s.def.w}勝${s.def.l}敗 / 計 ${s.total.w}-${s.total.l}`;
+  const b = howBreakdown(rounds);
+  const list = (c: HowCounts) => (Object.keys(HOW_LABEL) as How[]).filter((h) => (c[h] ?? 0) > 0).map((h) => `${HOW_LABEL[h]}${c[h]}`).join("・");
+  const detail = (x: { win: HowCounts; loss: HowCounts }) => {
+    const parts = [list(x.win) !== "" ? `勝ち ${list(x.win)}` : "", list(x.loss) !== "" ? `負け ${list(x.loss)}` : ""].filter((p) => p !== "");
+    return parts.length > 0 ? `(${parts.join(" / ")})` : "";
+  };
+  return `攻撃 ${s.atk.w}勝${s.atk.l}敗${detail(b.atk)} / 防衛 ${s.def.w}勝${s.def.l}敗${detail(b.def)} / 計 ${s.total.w}-${s.total.l}`;
 }
 
 /** 他のメンバーのスコアボードの表(閲覧モード。メンバーがいなければ何も描かない。REQ-115)。 */
