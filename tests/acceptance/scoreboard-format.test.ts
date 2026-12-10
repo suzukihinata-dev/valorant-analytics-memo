@@ -60,7 +60,7 @@ describe("F4 保存形式と表示", () => {
     expect(el.textContent).not.toContain("result:");
   });
   // 注: 比較モデルの関数名は基本設計で決まる。ここでは型に依存しない形で書き、IMP で型付きに直す。
-  it.fails("REQ-048 試合の結果の図示(この試合と Day の平均の比較表・レーダー) [T-0223]", async () => {
+  it("REQ-048 試合の結果の図示(この試合と Day の平均の比較表・レーダー)", async () => {
     const card = (await import("../../src/view/card")) as unknown as Record<string, (...a: unknown[]) => { rows: { id: string; value: number | null; dayAvg: number | null; diff: number | null }[] }>;
     const pt = (n: number, v: object) => ({ day: 1, matchNumber: n, path: "p.md", label: `D1-${n}`, values: { custom: {}, ...v } });
     const m = card.buildMatchCompare([pt(1, { ps: 100 }), pt(2, { ps: 200 })], 2);

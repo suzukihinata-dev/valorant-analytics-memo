@@ -6,12 +6,12 @@ import type { NoteStore, ScoreboardValues } from "./core/types";
 import { collectPoints } from "./graph/aggregate";
 import { createDebouncer, isTargetPath, loadGraphState, saveGraphState } from "./graph/refresh";
 import { loadSettings, saveSettings, type PluginSettings } from "./settings/settings";
-import { commandDefinitions, currentDayPath, saveMatch, startNewDay } from "./shell/commands";
-import { renderCard, renderGraphView, renderSettings, renderWizardStep } from "./shell/dom";
+import { commandDefinitions, currentDayPath, saveDaySection, saveMatch, startNewDay } from "./shell/commands";
+import { renderCard, renderDayForm, renderGraphView, renderSettings, renderWizardStep } from "./shell/dom";
 import { createVaultNoteStore, type VaultLike } from "./shell/vault-store";
-import { buildCardModel } from "./view/card";
+import { buildCardModel, buildMatchCompare } from "./view/card";
 import { createDraftManager } from "./wizard/draft";
-import { createInitialState, goBack, goNext } from "./wizard/flow";
+import { buildDayReferences, createInitialState, goBack, goNext } from "./wizard/flow";
 import { applyPaste, parsePaste } from "./wizard/paste";
 import type { FieldError, KeyValueStore, ScoreboardInput, WizardState } from "./wizard/types";
 import { checkConsistency, scoreboardToInput, toScoreboardValues } from "./wizard/validation";
@@ -37,7 +37,7 @@ export default class MatchMemoPlugin extends Plugin {
       "start-new-day": () => this.startDay(),
       "add-match-today": () => this.openWizard(),
       "record-match": () => this.openWizard(),
-      "write-day-analysis": async () => { new Notice("Dayの分析を書く画面は次の変更(T-0234)で追加します"); },
+      "write-day-analysis": () => this.writeDayAnalysis(),
       "open-score-graph": () => this.openGraph(),
       "copy-day-for-ai": () => this.copyDay(),
     };
@@ -67,6 +67,17 @@ export default class MatchMemoPlugin extends Plugin {
     const path = await startNewDay(this.store, this.settings, new Date());
     await this.app.workspace.openLinkText(path, "", false);
     new Notice(`${path} を作りました`);
+    new DayModal(this.app, this, path, "briefing").open(); // Day のブリーフィングを書く(REQ-015)
+  }
+
+  /** 「Dayの分析を書く」: 現在の Day の分析の画面を開く(REQ-016)。 */
+  async writeDayAnalysis(): Promise<void> {
+    const names = await this.store.listNotes(this.settings.folder);
+    const day = currentDay(names.map((p) => p.split("/").pop() ?? p));
+    if (day === null) throw new Error("Day のノートがありません");
+    const path = names.find((p) => (p.split("/").pop() ?? p) === `Day ${day}.md`);
+    if (path === undefined) throw new Error(`Day ${day} のノートが見つかりません`);
+    new DayModal(this.app, this, path, "analysis").open();
   }
 
   async openWizard(): Promise<void> {
@@ -101,6 +112,46 @@ export default class MatchMemoPlugin extends Plugin {
       new WizardModal(this.app, this, { kind: "block", path: ctx.sourcePath, matchNumber: owner.matchNumber, input, unknownLines: parsed.unknownLines }).open();
     });
     renderCard(el, buildCardModel(parsed), onEdit);
+    // この試合と Day の平均の比較(Day に2試合以上あるとき。REQ-048)
+    void this.guard(async () => {
+      const info = ctx.getSectionInfo(el);
+      const owner = [...splitMatches(await this.store.read(ctx.sourcePath))].reverse().find((s) => s.headingLine <= (info?.lineStart ?? -1));
+      if (!owner) return;
+      const day = (await collectPoints(this.store, this.settings.folder)).filter((p) => p.path === ctx.sourcePath);
+      if (day.length < 2) return;
+      renderCard(el, buildCardModel(parsed), onEdit, buildMatchCompare(day, owner.matchNumber, this.settings.customMetrics));
+    });
+  }
+}
+
+/** Day のブリーフィング・分析を書く画面(隣に前の Day の分析・各試合の振り返り)。欄の初期値は空で、保存すると同じ節を置き換える。 */
+class DayModal extends Modal {
+  private fields: WizardState["fields"] = {};
+
+  constructor(app: App, private plugin: MatchMemoPlugin, private path: string, private kind: "briefing" | "analysis") {
+    super(app);
+  }
+
+  async onOpen(): Promise<void> {
+    const store = this.plugin.store;
+    const here = await store.read(this.path);
+    const dayOf = (p: string) => Number(/^Day (\d+)\.md$/.exec(p.split("/").pop() ?? "")?.[1] ?? NaN);
+    const mine = dayOf(this.path);
+    const earlier = (await store.listNotes(this.plugin.settings.folder)).filter((p) => dayOf(p) < mine).sort((a, b) => dayOf(b) - dayOf(a));
+    const prev = earlier.length > 0 ? await store.read(earlier[0]) : null;
+    const references = buildDayReferences(this.kind, prev, here);
+    renderDayForm(this.contentEl, this.kind, this.plugin.settings.templates, this.fields, references, {
+      onChange: (f) => { this.fields = f; },
+      onSave: () => void this.save(),
+    });
+  }
+
+  private async save(): Promise<void> {
+    await this.plugin.guard(async () => {
+      await saveDaySection(this.plugin.store, this.path, this.kind, this.fields, this.plugin.settings);
+      this.close();
+      new Notice("保存しました");
+    });
   }
 }
 

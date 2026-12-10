@@ -179,7 +179,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     expect(commandDefinitions().map((c) => c.id)).toEqual(["start-new-day", "add-match-today", "record-match", "write-day-analysis", "open-score-graph", "copy-day-for-ai"]);
     expect(commandDefinitions().find((c) => c.id === "write-day-analysis")?.name).toBe("Dayの分析を書く");
   });
-  it.fails("renderDayForm: 参考の欄と入力欄を並べ、入力で onChange、「保存」で onSave を呼ぶ [T-0224]", () => {
+  it("renderDayForm: 参考の欄と入力欄を並べ、入力で onChange、「保存」で onSave を呼ぶ", () => {
     const el = document.createElement("div");
     const changes: unknown[] = [];
     let saved = 0;
@@ -195,7 +195,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     expect(saved).toBe(1);
     expect(el.querySelectorAll("textarea.mm-editor")).toHaveLength(2); // 前回までの反省・このDayで意識すること
   });
-  it.fails("renderCard: compare があれば、カードの下に比較表とレーダー(この試合と Day の平均)を出す [T-0224]", () => {
+  it("renderCard: compare があれば、カードの下に比較表とレーダー(この試合と Day の平均)を出す", () => {
     const el = document.createElement("div");
     const radar = { size: 320, axes: [{ id: "ps", label: "PS", max: 200 }], series: [{ key: "all" as const, label: "全体の平均", values: [0.75] }, { key: "match" as const, label: "選んだ試合(D1-2)", values: [1] }] };
     renderCard(el, buildCardModel(parseScoreboard("ps: 200")), () => {}, { rows: [{ id: "ps", label: "PS", value: 200, dayAvg: 150, diff: 50, unknown: false }, { id: "kd", label: "K/D", value: null, dayAvg: null, diff: null, unknown: false }, { id: "trade_r", label: "トレード/R", value: null, dayAvg: null, diff: null, unknown: true }], radar });
