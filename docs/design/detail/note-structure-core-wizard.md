@@ -16,8 +16,8 @@ Issue #226 (T-0226) / 親の基本設計: `docs/design/basic/data-core.md`、`wi
 ### types.ts・flow.ts(画面の順・テンプレート・Markdown)
 - `StepId` は `info | briefing | result | reflection | analysis | confirm`(`freeform` を廃止)。`STEP_ORDER` は `info → result → reflection → confirm`(`briefing`・`analysis` は Day の画面のテンプレート用の ID)。
 - `defaultTemplates()`: `info`(試合の情報、欄なし)、`briefing`(ブリーフィング: `reflection`「前回までの反省」list、`focus`「このDayで意識すること」list)、`reflection`(振り返り: `review`「振り返り」text)、`analysis`(分析: `good`「良かった点」、`issues`「課題」、`next`「次のDayで試すこと」、いずれも list)の順。
-- `buildMatchMarkdown(state, templates)`: `reflection` のテンプレートの欄から振り返りの本文を作り(単独の text の欄は本文そのまま、それ以外は `#### 見出し` と中身)、`renderMatchBlock` で出す。`suggestionsFromPrevious` は廃止する。
-- `buildDayMarkdown(step, fields, templates)`: そのステップのテンプレートの欄を、`#### 見出し` と箇条書き(list)・本文(text)にして空行でつなぐ。すべて空なら `""`。
+- `buildMatchMarkdown(state, templates)`: `reflection` のテンプレートの欄から振り返りの本文を作り(単独の欄は本文そのまま、それ以外は `#### 見出し` と中身。入力した文章は箇条書きに変えず、そのまま保つ。ただし貼った文章の `#` 見出しは、節(`### 振り返り`)の区切りと混ざらないよう、`nestHeadings` で `####`(欄の見出しの下は `#####`)以下に下げる。T-0389)、`renderMatchBlock` で出す。`suggestionsFromPrevious` は廃止する。
+- `buildDayMarkdown(step, fields, templates)`: そのステップのテンプレートの欄を、`#### 見出し` と入力した文章(欄の種類 list・text によらず、箇条書きに変えずそのまま)にして空行でつなぐ(欄が1つなら見出しなし)。貼った文章の `#` 見出しは、`## 分析` などの節の区切りと混ざらないよう、`nestHeadings` で `###`(欄の見出し `####` の下は `#####`)以下に下げる。コードブロックの中は変えない。すべて空なら `""`。
 - `buildDayReferences(kind, prevDayText, thisDayText)`: `briefing` は 前のDayの分析(`## 分析`。なければ旧形式の最後の試合の `### 分析`)と 前のDayの各試合の振り返り、`analysis` は このDayの各試合の振り返り。振り返りは `N戦目` の行と本文を空行でつなぐ。空のものは含めない。
 - `draft.ts(load)`: 下書きの画面(`state.step`)が `STEP_ORDER` にない(旧版の `briefing`・`analysis`・`freeform`)ときは、読まなかったことにする(null)。
 
