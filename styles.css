@@ -67,3 +67,9 @@
 .mm-wizard input:focus, .mm-wizard select:focus, .mm-wizard textarea:focus { background: var(--background-primary-alt); box-shadow: 0 0 0 2px var(--interactive-accent); }
 .mm-wizard .mm-invalid { box-shadow: 0 0 0 2px var(--text-error); }
 .mm-wizard .mm-label { font-weight: 600; color: var(--text-normal); margin-bottom: 4px; }
+
+/* 選択中の結果ボタン: Obsidian 標準の button スタイルより詳細度を上げ、hover・focus でも色を保つ。色だけでなく太字と ✓ でも示す */
+.mm-result-buttons button.mm-result-btn.mm-selected,
+.mm-result-buttons button.mm-result-btn.mm-selected:hover,
+.mm-result-buttons button.mm-result-btn.mm-selected:focus { background-color: var(--interactive-accent); color: var(--text-on-accent); font-weight: 600; box-shadow: 0 0 0 2px var(--interactive-accent-hover); }
+.mm-result-buttons button.mm-result-btn.mm-selected::before { content: "✓ "; }
