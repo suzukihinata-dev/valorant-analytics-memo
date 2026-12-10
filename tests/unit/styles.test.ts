@@ -18,6 +18,12 @@ describe("styles.css", () => {
     expect(css).toMatch(/\.mm-wizard textarea:focus/);
     expect(css).toMatch(/\.mm-wizard \.mm-invalid/);
   });
+  it("選択中の結果ボタンの色は、Obsidian 標準のボタンのスタイル(button:not(.clickable-icon)、:hover)に負けない詳細度で指定する", () => {
+    // 詳細度: .mm-selected 単体(0,1,0)では標準の button スタイル(0,1,1 以上)に負けて効かない
+    expect(css).toMatch(/\.mm-result-buttons button\.mm-result-btn\.mm-selected[^{]*\{[^}]*background-color:\s*var\(--interactive-accent\)/);
+    expect(css).toMatch(/\.mm-result-buttons button\.mm-result-btn\.mm-selected:hover/);
+    expect(css).toMatch(/\.mm-result-buttons button\.mm-result-btn\.mm-selected[^{]*\{[^}]*font-weight:\s*(?:600|bold)/);
+  });
   it("色は Obsidian の CSS 変数(var(--...))だけで、固定の色を書かない", () => {
     expect(css).toContain("var(--");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
