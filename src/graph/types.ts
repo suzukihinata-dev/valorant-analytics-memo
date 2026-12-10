@@ -33,10 +33,12 @@ export interface Summary {
   draws: number;
   /** 整数%。W+L=0 のとき null。 */
   winRate: number | null;
+  /** 平均PS(T-0185 のスタブ。IMP で計算する) */
+  avgPs: number | null;
   avgAcs: number | null;
   avgKd: number | null;
   /** 直近5試合の平均と全体の平均との差。6試合以上のときだけ値を持つ。 */
-  recentDiff: { acs: number | null; kd: number | null } | null;
+  recentDiff: { ps: number | null; acs: number | null; kd: number | null } | null;
 }
 
 export interface ChartDot {

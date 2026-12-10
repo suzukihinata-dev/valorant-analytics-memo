@@ -6,7 +6,7 @@ export interface CardModel {
   /** 上の段: 結果、スコア、エージェント、マップ。 */
   header: { result?: MatchResult; score?: string; agent?: string; map?: string };
   /** 中の段(大きく): ACS、K/D/A、K/D。 */
-  main: { acs?: number; kda?: string; kd?: number };
+  main: { ps?: number; acs?: number; kda?: string; kd?: number };
   /** 下の段: /R の項目などの格子(表示名と値)。値のある項目だけ。 */
   grid: { label: string; value: number }[];
   /** 「読めない行があります(N行目)」。なければ null。 */
