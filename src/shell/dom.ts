@@ -81,7 +81,10 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
 /** この試合と Day の平均の比較(比較表とレーダー。REQ-048)。 */
 function renderCompare(compare: MatchCompare): HTMLElement {
   const box = node("div", "mm-compare");
-  box.append(node("div", "mm-chart-title", "この試合と Day の平均"));
+  const title = node("div", "mm-chart-title", "この試合と Day の平均");
+  if (compare.performance === "out") title.append(node("span", "mm-perf-badge mm-perf-out", "▲ アウトパフォーム"));
+  if (compare.performance === "under") title.append(node("span", "mm-perf-badge mm-perf-under", "▼ アンダーパフォーム"));
+  box.append(title);
   const table = node("table", "mm-compare-table");
   const head = document.createElement("thead");
   const hr = document.createElement("tr");
@@ -92,16 +95,25 @@ function renderCompare(compare: MatchCompare): HTMLElement {
   for (const r of compare.rows) {
     const tr = document.createElement("tr");
     const diff = r.diff === null ? "−" : `${r.diff >= 0 ? "+" : "-"}${formatTick(Math.abs(r.diff))}`;
-    tr.append(node("th", "", r.label), node("td", "", num(r.value, r.unknown ? "不明" : "−")), node("td", "", num(r.dayAvg, "−")), node("td", "", diff));
+    const mark = r.strong ? (r.tone === "good" ? "▲ " : "▼ ") : "";
+    const valueTd = node("td", "", num(r.value, r.unknown ? "不明" : "−"));
+    const diffTd = node("td", "", `${mark}${diff}`);
+    for (const td of [valueTd, diffTd]) {
+      if (r.tone === "good") td.classList.add("mm-good");
+      if (r.tone === "bad") td.classList.add("mm-bad");
+    }
+    if (r.strong) diffTd.classList.add(r.tone === "good" ? "mm-strong" : "mm-bad-strong");
+    tr.append(node("th", "", r.label), valueTd, node("td", "", num(r.dayAvg, "−")), diffTd);
     body.append(tr);
   }
   table.append(head, body);
   box.append(table);
+  box.append(legend([["green", "緑 = Day の平均より良い"], ["red", "赤 = Day の平均より悪い"], ["strong", "▲ / ▼ = 標準偏差1つ分以上の差"], ["none", "試合の印: ▲ アウトパフォーム(平均より大きく良い指標があり、大きく悪いものがない)/ ▼ アンダーパフォーム(その逆)。デスは少ないほうが良い"]]));
   const radar = node("div", "mm-compare-radar");
   radar.innerHTML = renderRadarSvg(compare.radar);
-  const legend = node("div", "mm-radar-legend");
-  for (const s of compare.radar.series) legend.append(node("span", `mm-radar-legend-item mm-radar-${s.key}`, s.label));
-  radar.append(legend);
+  const radarLegend = node("div", "mm-radar-legend");
+  for (const s of compare.radar.series) radarLegend.append(node("span", `mm-radar-legend-item mm-radar-${s.key}`, s.label));
+  radar.append(radarLegend);
   box.append(radar);
   return box;
 }

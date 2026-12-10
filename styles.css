@@ -190,3 +190,9 @@
 .mm-sw-gray { background: var(--text-muted); }
 .mm-sw-strong { background: transparent; border: 1px solid var(--text-muted); color: var(--text-normal); font-weight: 700; }
 .mm-sw-dot { border-radius: 50%; width: 14px; height: 14px; background: var(--text-muted); border: 2px solid var(--text-normal); }
+
+/* 比較表の印 */
+.mm-perf-badge { margin-left: 12px; padding: 2px 10px; border-radius: 999px; font-size: var(--font-ui-small); font-weight: 600; color: var(--text-on-accent); }
+.mm-perf-out { background: var(--color-green); }
+.mm-perf-under { background: var(--color-red); }
+.mm-compare-table td.mm-bad-strong { font-weight: 700; }
