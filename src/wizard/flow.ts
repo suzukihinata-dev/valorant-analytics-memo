@@ -1,6 +1,6 @@
 /** ウィザードの画面遷移と初期値(REQ-010, 012, 014, 030)。 */
 import { extractTexts } from "../ai/prompt";
-import { getDaySection, getMatchReflections, renderMatchBlock, splitMatches } from "../core/note";
+import { getDaySection, getMatchReflections, mapImageEmbed, renderMatchBlock, splitMatches } from "../core/note";
 import { parseScoreboard, serializeScoreboard } from "../core/scoreboard";
 import { serializeTeam, toTeamMembers, validateTeamInput } from "../core/team";
 import type { MatchSection } from "../core/types";
@@ -78,9 +78,9 @@ function fieldsMarkdown(template: StepTemplate | undefined, fields: WizardState[
 }
 
 /** 確認画面のプレビューと、保存する試合の Markdown(`## N戦目` / `### 試合結果` / `### 振り返り`)。 */
-export function buildMatchMarkdown(state: WizardState, templates: StepTemplate[]): string {
+export function buildMatchMarkdown(state: WizardState, templates: StepTemplate[], mapImagePath?: string): string {
   const reflection = fieldsMarkdown(templates.find((t) => t.step === "reflection"), state.fields);
-  return renderMatchBlock(state.matchNumber, serializeScoreboard(toScoreboardValues(state.scoreboard)), reflection, serializeTeam(toTeamMembers(state.team ?? [])), serializeTeam(toTeamMembers(state.enemy ?? [])));
+  return renderMatchBlock(state.matchNumber, serializeScoreboard(toScoreboardValues(state.scoreboard)), reflection, serializeTeam(toTeamMembers(state.team ?? [])), serializeTeam(toTeamMembers(state.enemy ?? [])), mapImagePath ? mapImageEmbed(mapImagePath) : "");
 }
 
 /** Day の画面の参考の欄(隣に出す前の Day の分析・各試合の振り返りなど)。 */

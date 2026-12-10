@@ -43,8 +43,8 @@ export async function currentDayPath(store: NoteStore, settings: PluginSettings,
   return `${folderPrefix(settings.folder)}${dayNoteName(day)}`;
 }
 /** ウィザードの「保存」: 新規なら N戦目 のセクションを末尾に追加、再編集なら同じ N戦目を置き換える。 */
-export async function saveMatch(store: NoteStore, path: string, state: WizardState, settings: PluginSettings, mode: "append" | "replace"): Promise<void> {
-  const markdown = buildMatchMarkdown(state, settings.templates);
+export async function saveMatch(store: NoteStore, path: string, state: WizardState, settings: PluginSettings, mode: "append" | "replace", mapImagePath?: string): Promise<void> {
+  const markdown = buildMatchMarkdown(state, settings.templates, mapImagePath);
   if (mode === "replace") {
     await saveMatchSection(store, path, state.matchNumber, markdown);
     return;

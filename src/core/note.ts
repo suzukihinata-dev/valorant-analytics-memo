@@ -191,9 +191,15 @@ export function getMatchReflections(text: string): { matchNumber: number; text: 
   }
   return out;
 }
+/** マップの画像の埋め込みの幅(px)。 */
+export const MAP_IMAGE_WIDTH = 360;
+/** Obsidian の画像の埋め込み(幅つき)。試合の見出しの直下に置く(T-0354)。 */
+export function mapImageEmbed(path: string): string {
+  return `![[${path}|${MAP_IMAGE_WIDTH}]]`;
+}
 /** 新しい構成の試合: `## N戦目` / `### 試合結果`(scoreboard ブロック)/ `### 振り返り`(空なら出さない)。 */
-export function renderMatchBlock(matchNumber: number, scoreboardBody: string, reflectionMarkdown: string, teamBody = "", enemyBody = ""): string {
-  const lines = [`## ${matchNumber}戦目`, "### 試合結果", "```scoreboard", scoreboardBody, "```"];
+export function renderMatchBlock(matchNumber: number, scoreboardBody: string, reflectionMarkdown: string, teamBody = "", enemyBody = "", mapImageEmbed = ""): string {
+  const lines = [`## ${matchNumber}戦目`, ...(mapImageEmbed !== "" ? [mapImageEmbed] : []), "### 試合結果", "```scoreboard", scoreboardBody, "```"];
   if (teamBody.trim() !== "") lines.push("```team", teamBody, "```");
   if (enemyBody.trim() !== "") lines.push("```enemy", enemyBody, "```");
   if (reflectionMarkdown.trim() !== "") lines.push("", "### 振り返り", reflectionMarkdown.trim());
