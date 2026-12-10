@@ -15,10 +15,11 @@ permissions:
 
 jobs:
   link:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork == true && '["ubuntu-latest"]' || '["self-hosted","vam"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
+        if: runner.environment == 'github-hosted'  # セルフホストは PATH の Python を使う
         with:
           python-version: "3.12"
       - name: Check PR ↔ Issue ↔ Milestone
