@@ -126,7 +126,7 @@ function renderCompare(compare: MatchCompare): HTMLElement {
 }
 const NUM_FIELDS: [string, string][] = [
   ["score_ally", "味方スコア"], ["score_enemy", "敵スコア"], ["ps", "PS"], ["k", "キル"], ["d", "デス"], ["a", "アシスト"],
-  ["trade", "トレード"], ["fb", "ファーストブラッド"], ["plants", "スパイク設置"], ["defuses", "スパイク解除"], ["acs", "ACS"],
+  ["trade", "トレード"], ["fb", "ファーストブラッド"], ["plants", "スパイク設置"], ["defuses", "スパイク解除"],
   ["dmg_r", "ダメージ/R"], ["kill_r", "調整済みキル/R"], ["death_r", "調整済みデス/R"], ["trade_r", "トレード/R"], ["assist_r", "アシスト/R"],
   ["ability_r", "補助系使用量/R"], ["plant_r", "スパイク設置/R"], ["defuse_r", "スパイク解除/R"],
 ];
@@ -419,6 +419,9 @@ function styleToneCell(td: HTMLElement, c: CellClass): void {
   if (c.tone === "bad") td.classList.add("mm-bad");
   if (c.strong) td.classList.add("mm-strong");
 }
+/** 今の Valorant は試合後に ACS を表示しないので、ACS の値がある昔のデータがあるときだけ、特徴量の選択肢・表の列に出す。 */
+const hasAcs = (points: MatchPoint[]): boolean => points.some((p) => p.values.acs !== undefined);
+const visibleMetrics = (points: MatchPoint[], custom: string[]) => allMetrics(custom).filter((m) => m.id !== "acs" || hasAcs(points));
 const TABLE_COLUMNS: { key: SortKey; label: string; metric?: string; cell: (p: MatchPoint) => string }[] = [
   { key: "match", label: "Dayと試合", cell: (p) => p.label },
   { key: "result", label: "結果", cell: (p) => p.values.result ?? missing(p, ["result"]) },
@@ -688,8 +691,9 @@ function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewSt
   filterRow.append(options("mm-agent", uniq(points.map((p) => p.values.agent)), state.filter.agents), options("mm-map", uniq(points.map((p) => p.values.map)), state.filter.maps));
   root.append(filterRow);
   // 指標のチップ
+  const metricDefs = visibleMetrics(points, customMetrics);
   const chips = node("div", "mm-chips");
-  for (const m of allMetrics(customMetrics)) {
+  for (const m of metricDefs) {
     const on = state.metrics.includes(m.id);
     const chip = node("button", `mm-chip${on ? " mm-on" : ""}`, m.label);
     chip.dataset.metric = m.id;
@@ -732,7 +736,7 @@ function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewSt
   radarBox.append(node("div", "mm-chart-title", "レーダーチャート"));
   const controls = node("div", "mm-radar-controls");
   const emitRadar = (next: typeof radar) => handlers.onState({ ...state, radar: next });
-  for (const m of allMetrics(customMetrics)) {
+  for (const m of metricDefs) {
     const label = node("label", "mm-check");
     const box = document.createElement("input");
     box.type = "checkbox";
@@ -740,7 +744,7 @@ function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewSt
     box.value = m.id;
     box.checked = radar.metrics.includes(m.id);
     box.addEventListener("change", () => {
-      const next = box.checked ? allMetrics(customMetrics).map((x) => x.id).filter((id) => id === m.id || radar.metrics.includes(id)) : radar.metrics.filter((id) => id !== m.id);
+      const next = box.checked ? metricDefs.map((x) => x.id).filter((id) => id === m.id || radar.metrics.includes(id)) : radar.metrics.filter((id) => id !== m.id);
       if (next.length < 3) { box.checked = true; return; } // 軸は3つ以上
       emitRadar({ ...radar, metrics: next });
     });
@@ -786,13 +790,14 @@ function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewSt
   const thead = document.createElement("thead");
   const headRow = document.createElement("tr");
   const tbody = document.createElement("tbody");
-  const stats = Object.fromEntries(TABLE_COLUMNS.flatMap((c) => (c.metric ? [[c.metric, metricStats(filtered, c.metric)]] : [])));
+  const columns = TABLE_COLUMNS.filter((c) => c.key !== "acs" || hasAcs(points)); // ACS の列は、昔の ACS のデータがあるときだけ
+  const stats = Object.fromEntries(columns.flatMap((c) => (c.metric ? [[c.metric, metricStats(filtered, c.metric)]] : [])));
   const fill = () => {
     tbody.replaceChildren();
     for (const p of sortPoints(filtered, sortKey, asc)) {
       const tr = document.createElement("tr");
       tr.addEventListener("click", () => handlers.onOpenMatch(p.path, p.matchNumber));
-      for (const c of TABLE_COLUMNS) {
+      for (const c of columns) {
         const td = node("td", "", c.cell(p));
         if (c.key === "diff") styleDiffCell(td, scoreDiffOf(p));
         if (c.metric) {
@@ -804,7 +809,7 @@ function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewSt
       tbody.append(tr);
     }
   };
-  for (const c of TABLE_COLUMNS) {
+  for (const c of columns) {
     const th = node("th", "", c.label);
     th.dataset.sort = c.key;
     th.addEventListener("click", () => {
@@ -1079,7 +1084,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   const custom = [...new Set([...ctx.customMetrics, ...ctx.derived.map((d) => d.name)])];
   const all = applyDerived(points, ctx.derived, ctx.customMetrics);
   const filtered = applyDashboardFilter(all, state.filter, state.trend.metrics);
-  const defs = allMetrics(custom);
+  const defs = visibleMetrics(points, custom);
   const emit = (next: Partial<DashboardState>) => handlers.onState({ ...state, ...next });
   const w = el.clientWidth;
   // テンプレート(推移・ヒートマップ)と分析設定(ページ全体)。空になったらキーごと消す

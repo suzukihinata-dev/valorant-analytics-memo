@@ -48,12 +48,12 @@ describe("renderWizardStep", () => {
     const { el } = mount(base("result"));
     const th = (k: string) => q(el, `table.mm-num-table [data-field="${k}"]`).closest("tr")!.querySelector("th")!.textContent;
     for (const k of ["score_ally", "score_enemy", "ps", "k", "d", "a"]) expect(th(k)).toContain("*");
-    for (const k of ["trade", "acs", "dmg_r", "defuse_r"]) expect(th(k)).not.toContain("*");
+    for (const k of ["trade", "dmg_r", "defuse_r"]) expect(th(k)).not.toContain("*");
   });
   it("エラーの欄に mm-invalid を付け、理由を同じ行の入力欄の下に出す", () => {
-    const { el } = mount(base("result"), [{ field: "acs", message: "ACSを入力してください" }]);
-    expect(q(el, '[data-field="acs"].mm-invalid')).not.toBeNull();
-    expect(q(el, '[data-field="acs"]').closest("tr")!.querySelector("td .mm-error")?.textContent).toBe("ACSを入力してください");
+    const { el } = mount(base("result"), [{ field: "dmg_r", message: "ダメージ/Rを入力してください" }]);
+    expect(q(el, '[data-field="dmg_r"].mm-invalid')).not.toBeNull();
+    expect(q(el, '[data-field="dmg_r"]').closest("tr")!.querySelector("td .mm-error")?.textContent).toBe("ダメージ/Rを入力してください");
     expect(el.querySelectorAll(".mm-invalid")).toHaveLength(1);
   });
   it("結果ボタンを押すと、押したボタンだけに mm-selected と aria-pressed が付き、onChange に result が渡る", () => {
@@ -120,25 +120,25 @@ describe("renderWizardStep", () => {
     expect(sel.classList.contains("mm-invalid")).toBe(true);
     expect(sel.nextElementSibling?.textContent).toBe("エージェントを選んでください");
   });
-  it("result の画面の数値欄の順が PS、キル、…、トレード、ファースト・キル、設置、解除、ACS の順で、econ の欄がない", () => {
+  it("result の画面の数値欄の順が PS、キル、…、トレード、ファースト・キル、設置、解除の順で、ACS と econ の欄がない(今の Valorant は試合後に ACS を表示しない)", () => {
     const { el } = mount(base("result"));
     const keys = Array.from(el.querySelectorAll("table.mm-num-table input[data-field]")).map((i) => (i as HTMLElement).dataset.field);
-    expect(keys.slice(0, 11)).toEqual(["score_ally", "score_enemy", "ps", "k", "d", "a", "trade", "fb", "plants", "defuses", "acs"]);
+    expect(keys.slice(0, 10)).toEqual(["score_ally", "score_enemy", "ps", "k", "d", "a", "trade", "fb", "plants", "defuses"]);
+    expect(keys).not.toContain("acs");
     expect(keys).not.toContain("econ");
   });
-  it("必須の印(「*」)は PS にあり、ACS・トレードにはない", () => {
+  it("必須の印(「*」)は PS にあり、トレードにはない", () => {
     const { el } = mount(base("result"));
     const th = (k: string) => q(el, `table.mm-num-table [data-field="${k}"]`).closest("tr")!.querySelector("th")!.textContent;
     expect(th("ps")).toContain("*");
-    expect(th("acs")).not.toContain("*");
     expect(th("trade")).not.toContain("*");
   });
   it("欄の入力で onChange を新しい state で呼ぶ", () => {
     const m = mount(base("result"));
-    const input = q<HTMLInputElement>(m.el, '[data-field="acs"]');
+    const input = q<HTMLInputElement>(m.el, '[data-field="dmg_r"]');
     input.value = "57";
     input.dispatchEvent(new Event("input"));
-    expect(m.changes.at(-1)?.scoreboard.acs).toBe("57");
+    expect(m.changes.at(-1)?.scoreboard.dmg_r).toBe("57");
     q<HTMLButtonElement>(m.el, "button.mm-result-btn[data-value=DEFEAT]").click();
     expect(m.changes.at(-1)?.scoreboard.result).toBe("DEFEAT");
   });
@@ -150,9 +150,9 @@ describe("renderWizardStep", () => {
     expect(mount(base("info")).el.querySelector("button.mm-back")).toBeNull();
   });
   it("confirm の画面はプレビューと「保存」ボタンを出す", () => {
-    const m = mount(base("confirm", { scoreboard: { acs: "57" } }));
+    const m = mount(base("confirm", { scoreboard: { dmg_r: "57" } }));
     expect(q(m.el, ".mm-preview").textContent).toContain("## 3戦目");
-    expect(q(m.el, ".mm-preview").textContent).toContain("acs: 57");
+    expect(q(m.el, ".mm-preview").textContent).toContain("dmg_r: 57");
     q<HTMLButtonElement>(m.el, "button.mm-save").click();
     expect(m.calls).toEqual(["save"]);
   });

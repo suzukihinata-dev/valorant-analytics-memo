@@ -39,7 +39,7 @@ describe("F4 スコアボードの入力", () => {
     }
     expect(el.querySelector(".mm-grid")).toBeNull();
     expect(rows.find((r) => r.querySelector("input")?.getAttribute("data-field") === "ps")?.querySelector("th")?.textContent).toContain("*");
-    expect(rows.find((r) => r.querySelector("input")?.getAttribute("data-field") === "acs")?.querySelector("th")?.textContent).not.toContain("*");
+    expect(rows.find((r) => r.querySelector("input")?.getAttribute("data-field") === "dmg_r")?.querySelector("th")?.textContent).not.toContain("*");
     expect(el.querySelector('table.mm-num-table [data-field="trade"]')).not.toBeNull();
     expect(el.querySelector('table.mm-num-table [data-field="econ"]')).toBeNull();
     expect(css).not.toMatch(/\.mm-num-table[^}]*overflow-x/);

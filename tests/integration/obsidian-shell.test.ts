@@ -84,17 +84,17 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
   });
   it("renderWizardStep: 検査エラーの欄を赤枠にして理由を欄の下に出す", () => {
     const el = document.createElement("div");
-    renderWizardStep(el, { ...STATE, step: "result" }, [], [{ field: "acs", message: "ACSを入力してください" }], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
-    expect(el.querySelector('[data-field="acs"].mm-invalid')).not.toBeNull();
-    expect(el.textContent).toContain("ACSを入力してください");
+    renderWizardStep(el, { ...STATE, step: "result" }, [], [{ field: "dmg_r", message: "ダメージ/Rを入力してください" }], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
+    expect(el.querySelector('[data-field="dmg_r"].mm-invalid')).not.toBeNull();
+    expect(el.textContent).toContain("ダメージ/Rを入力してください");
   });
   it("renderWizardStep: 数値欄はテーブルの行になり、検査エラーの理由は同じ行に出る", () => {
     const el = document.createElement("div");
-    renderWizardStep(el, { ...STATE, step: "result" }, [], [{ field: "acs", message: "ACSを入力してください" }], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
-    const row = el.querySelector('table.mm-num-table input[data-field="acs"]')?.closest("tr");
+    renderWizardStep(el, { ...STATE, step: "result" }, [], [{ field: "dmg_r", message: "ダメージ/Rを入力してください" }], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
+    const row = el.querySelector('table.mm-num-table input[data-field="dmg_r"]')?.closest("tr");
     expect(row).not.toBeNull();
-    expect(row!.querySelector("th")?.textContent).toContain("ACS");
-    expect(row!.textContent).toContain("ACSを入力してください");
+    expect(row!.querySelector("th")?.textContent).toContain("ダメージ/R");
+    expect(row!.textContent).toContain("ダメージ/Rを入力してください");
     expect(row!.querySelector("input.mm-invalid")).not.toBeNull();
   });
   it("renderWizardStep: 箇条書き欄は複数行の textarea で、追加ボタンがない", () => {
