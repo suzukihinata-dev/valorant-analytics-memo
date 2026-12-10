@@ -103,7 +103,7 @@ flowchart LR
 
 ## v0.6.0 棒グラフとレーダーチャート
 
-進捗：0 / 1 件完了
+進捗：0 / 2 件完了
 
 ```mermaid
 flowchart LR
@@ -114,6 +114,8 @@ flowchart LR
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i212["T-0212 · REQ<br/>棒グラフとレーダーチャート<br/>@suzukihinata-dev"]:::doing
+  i213["T-0213 · BD<br/>棒グラフとレーダーチャート"]:::wait
+  i212 --> i213
 ```
 
 ## 要件を確定させる
