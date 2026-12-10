@@ -124,7 +124,7 @@ flowchart LR
 
 ## v0.7.0 ノートの構成の変更
 
-進捗：0 / 2 件完了
+進捗：1 / 2 件完了
 
 ```mermaid
 flowchart LR
@@ -134,8 +134,8 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i223["T-0223 · REQ<br/>ノートの構成の変更(Day のブリーフィング・試合ごと…<br/>@suzukihinata-dev"]:::doing
-  i224["T-0224 · BD<br/>ノートの構成の変更(Day の節・新ウィザード・AI …"]:::wait
+  i223["✓ T-0223 · REQ<br/>ノートの構成の変更(Day のブリーフィング・試合ごと…"]:::done
+  i224["T-0224 · BD<br/>ノートの構成の変更(Day の節・新ウィザード・AI …"]:::ready
   i223 --> i224
 ```
 
