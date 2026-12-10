@@ -37,12 +37,15 @@ scoreboard のカード表示と、グラフ画面の**モデルと計算**。Ob
 | `sortPoints(points, key, asc)` | 一覧表の並べ替え(既定は新しい試合が上)。キーに `ps` を足す(`acs` も残す) | REQ-057 |
 | `computeAxis(values)` | 縦軸の範囲と3本の目盛り | REQ-055 |
 | `xTickLabels(points, width)` | `D2-3` の目盛り(間引き、最初と最後は必ず) | REQ-055 |
-| `buildChartModel(points, metric, opts)` | 線分(値のない試合で切る)、点、平均線、移動平均、空の判定 | REQ-055, 060 |
-| `renderChartSvg(model)` | SVG 文字列(ライブラリなし) | REQ-055 |
+| `buildChartModel(points, metric, opts)` | 線分(値のない試合で切る)、点、平均線、移動平均、空の判定。`opts.kind` が `bar` のときは棒(`bars`。値のある試合だけ、縦軸の下端は0、結果で色、移動平均なし)で、`segments`・`dots` は空 | REQ-055, 060, 061 |
+| `renderChartSvg(model)` | SVG 文字列(ライブラリなし)。棒は `rect.mm-bar mm-bar-win|loss|draw`(`data-path`・`data-match`、`<title>` に吹き出し) | REQ-055, 061 |
+| `defaultRadar()` | レーダーの初期設定(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R、直近5試合、選んだ試合なし) | REQ-062 |
+| `buildRadarModel(points, settings, custom?)` | 軸ごとに最大値を100%にそろえ、全体の平均・直近N試合の平均・選んだ試合(`パス#N戦目`)の系列を0〜1で返す。値のない軸は0 | REQ-062 |
+| `renderRadarSvg(model)` | SVG 文字列(同心の目盛り、軸の線、`text.mm-radar-label`、`polygon.mm-radar-all|recent|match` の `data-values`) | REQ-062 |
 | `computeSummary(points)` | 試合数、勝率、平均PS(`avgPs`)、平均K/D、直近5試合との差(`recentDiff.ps`、`kd`)。`avgAcs`・`recentDiff.acs` も残す(画面は PS を出す) | REQ-056 |
 | `createDebouncer(fn, ms)` | 最後の呼び出しから 500ms 後に1回だけ実行 | REQ-058 |
 | `isTargetPath(path, folder)` | 保存先(サブフォルダ込み)のノートか | REQ-058 |
-| `loadGraphState` / `saveGraphState` | 絞り込み・指標・移動平均の保存と復元 | REQ-054 |
+| `loadGraphState` / `saveGraphState` | 絞り込み・指標・移動平均と、指標ごとの折れ線／棒(`chartKinds`)・レーダーの設定(`radar`)の保存と復元。壊れた `chartKinds`・`radar` は取り除く(画面は初期値で描く) | REQ-054, 063 |
 
 ## 4. 依存関係
 - 内部: `aggregate.ts` が `types.ts` とデータ基盤(`note.ts` の `loadMatches`、`scoreboard.ts` の `parseScoreboard`、`computeDerived`)に依存。`chart.ts`・`summary.ts` は `aggregate.ts` の `metricValue` に依存。`refresh.ts` はウィザードの `KeyValueStore` 型だけに依存。
