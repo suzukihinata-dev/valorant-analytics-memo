@@ -71,6 +71,21 @@ describe("貼り付けによる自動入力(REQ-037, 038)", () => {
   });
 });
 
+describe("PS・trade の入力チェックと貼り付け(REQ-030, 034, 037)", () => {
+  const base = { result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セージ", ps: "57", k: "1", d: "8", a: "7" };
+  const fields = (i: Record<string, string>) => validateScoreboardInput(i).map((e) => e.field).sort();
+  it.fails("validateScoreboardInput: ps が必須、acs と trade は任意で範囲を検査する [T-0185]", () => {
+    expect(fields(base)).toEqual([]);
+    expect(fields({ ...base, ps: "" })).toEqual(["ps"]);
+    expect(fields({ ...base, ps: "501", acs: "1000", trade: "100" })).toEqual(["acs", "ps", "trade"]);
+    expect(fields({ ...base, acs: "", trade: "" })).toEqual([]);
+  });
+  it.fails("parsePaste: 1列目は ps、K/D/A の後ろは trade・fb・plants・defuses で、足りないのは末尾 [T-0185]", () => {
+    expect(parsePaste("57 | 1 / 8 / 7 | 2 | 0 | 1 | 1").input).toEqual({ ps: "57", k: "1", d: "8", a: "7", trade: "2", fb: "0", plants: "1", defuses: "1" });
+    expect(parsePaste("74 | 7 / 16 / 5 | 0 | 2 | 0").input).toEqual({ ps: "74", k: "7", d: "16", a: "5", trade: "0", fb: "2", plants: "0" });
+  });
+});
+
 describe("下書き(REQ-011)", () => {
   it("createDraftManager: 保存した下書きを読み込め、clear で消える", async () => {
     let data: Record<string, unknown> = {};

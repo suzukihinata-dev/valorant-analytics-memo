@@ -35,6 +35,6 @@ describe("computeSummary", () => {
   });
   it("5試合以下のとき recentDiff は null", () => expect(computeSummary(wins(5, 100)).recentDiff).toBeNull());
   it("試合が 0 件でも落ちない", () => {
-    expect(computeSummary([])).toEqual({ count: 0, wins: 0, losses: 0, draws: 0, winRate: null, avgAcs: null, avgKd: null, recentDiff: null });
+    expect(computeSummary([])).toEqual({ count: 0, wins: 0, losses: 0, draws: 0, winRate: null, avgPs: null, avgAcs: null, avgKd: null, recentDiff: null });
   });
 });

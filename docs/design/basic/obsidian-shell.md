@@ -32,7 +32,7 @@ Issue #117 (T-0117、`change-request`) / 親の要件: #3 `docs/requirements/mat
 | `currentDayPath(store, settings, now)` | 「今のDayに試合を足す」の対象。Day がなければ Day 1 を作る | REQ-004 |
 | `saveMatch(store, path, state, settings, mode)` | append は末尾に追加、replace は N戦目だけ置換(`saveMatchSection`) | REQ-013, 022, 046 |
 | `renderCard(el, card, onEdit)` | カード(3段、結果のクラス、読めない行の通知、「編集」ボタン) | REQ-044〜046 |
-| `renderWizardStep(el, state, templates, errors, handlers, options?)` | 現在の画面。箇条書き欄(list)もテキスト欄(text)と同じ複数行の `textarea`(初期 5 行、内容に合わせて伸びる、枠線なし)で、list は1行1項目(空行は捨て、行頭の「- 」は取る)。「＋項目を追加」ボタンはない。エージェント・マップは `options`(`ChoiceOptions`)から `select`(マップは先頭に未選択の `""`。保存済みの値が一覧になければ末尾に足す)。数値欄は「項目名｜入力欄」の縦長テーブル(`table.mm-num-table`、1行1項目、必須の項目名に「*」)で、画面幅によらず同じ構成。エラー欄は入力欄を赤枠にし、理由を同じ行の中に出す | REQ-010, 021, 023, 024, 031, 034 |
+| `renderWizardStep(el, state, templates, errors, handlers, options?)` | 現在の画面。箇条書き欄(list)もテキスト欄(text)と同じ複数行の `textarea`(初期 5 行、内容に合わせて伸びる、枠線なし)で、list は1行1項目(空行は捨て、行頭の「- 」は取る)。「＋項目を追加」ボタンはない。エージェント・マップは `options`(`ChoiceOptions`)から `select`(マップは先頭に未選択の `""`。保存済みの値が一覧になければ末尾に足す)。数値欄は「項目名｜入力欄」の縦長テーブル(`table.mm-num-table`、1行1項目、必須の項目名に「*」。順は味方スコア、敵スコア、PS、キル、デス、アシスト、トレード、ファースト・キル、設置、解除、ACS、以降は /R の項目。econ は出さない)で、画面幅によらず同じ構成。エラー欄は入力欄を赤枠にし、理由を同じ行の中に出す | REQ-010, 021, 023, 024, 031, 034 |
 | `renderGraphView(el, points, state, custom, handlers)` | 絞り込み、指標チップ、まとめ、グラフ(SVG)、一覧表、0件の案内 | REQ-053〜058, 060 |
 | `renderSettings(el, settings, onChange)` | 保存先、追加の指標、入力欄の編集、エージェント・マップの一覧の編集(`[data-options="agents"|"maps"]`、`input.mm-option-new` と `button.mm-option-add`)、依頼文、移動平均 | REQ-025, 080 |
 

@@ -55,7 +55,7 @@ export function applyFilter(points: MatchPoint[], filter: Filter): MatchPoint[] 
     return true;
   });
 }
-export type SortKey = "match" | "result" | "score" | "agent" | "acs" | "kda" | "dmg_r" | "ability_r";
+export type SortKey = "match" | "result" | "score" | "agent" | "ps" | "acs" | "kda" | "dmg_r" | "ability_r";
 /** 一覧表の並べ替え。既定は新しい試合が上。 */
 export function sortPoints(points: MatchPoint[], key: SortKey, ascending: boolean): MatchPoint[] {
   const order = new Map(points.map((p, i) => [p, i]));

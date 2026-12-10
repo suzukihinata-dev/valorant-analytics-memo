@@ -16,7 +16,7 @@ export function computeSummary(points: MatchPoint[]): Summary {
   if (count >= 6) {
     const recent = points.slice(-5);
     const diff = (recentAvg: number | null, all: number | null) => (recentAvg === null || all === null ? null : recentAvg - all);
-    recentDiff = { acs: diff(avgOf(recent, "acs"), avgAcs), kd: diff(avgOf(recent, "kd"), avgKd) };
+    recentDiff = { ps: null, acs: diff(avgOf(recent, "acs"), avgAcs), kd: diff(avgOf(recent, "kd"), avgKd) };
   }
-  return { count, wins, losses, draws, winRate: wins + losses === 0 ? null : Math.round((wins / (wins + losses)) * 100), avgAcs, avgKd, recentDiff };
+  return { count, wins, losses, draws, winRate: wins + losses === 0 ? null : Math.round((wins / (wins + losses)) * 100), avgPs: null, avgAcs, avgKd, recentDiff };
 }

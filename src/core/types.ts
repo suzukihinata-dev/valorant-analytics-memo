@@ -18,6 +18,8 @@ export interface ScoreboardValues {
   plants?: number;
   defuses?: number;
   ps?: number;
+  /** トレード数(T-0185 で追加。スコアボードの3列目) */
+  trade?: number;
   dmg_r?: number;
   kill_r?: number;
   death_r?: number;
