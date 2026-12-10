@@ -126,7 +126,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     agent.dispatchEvent(new Event("change"));
     expect(changes.at(-1)?.scoreboard.agent).toBe("セージ");
   });
-  it.fails("renderSettings: エージェントの一覧に名前を追加すると onChange に渡る [T-0165]", () => {
+  it("renderSettings: エージェントの一覧に名前を追加すると onChange に渡る", () => {
     const el = document.createElement("div");
     let next = defaultSettings();
     renderSettings(el, { ...defaultSettings(), agents: ["ジェット"] }, (s) => { next = s; });
