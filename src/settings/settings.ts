@@ -65,6 +65,10 @@ export async function loadSettings(store: KeyValueStore): Promise<PluginSettings
     afkMetric: typeof o.afkMetric === "string" && o.afkMetric !== "" ? o.afkMetric : base.afkMetric,
   };
 }
+/** 手入力の特徴量の名前。AFK の特徴量(afkMetric)は、設定に登録しなくても常に先頭に含める(記入画面の入力欄・特徴量の選択肢に出すため。T-0361)。 */
+export function metricNames(s: PluginSettings): string[] {
+  return [s.afkMetric, ...s.customMetrics.filter((m) => m !== s.afkMetric)];
+}
 export async function saveSettings(store: KeyValueStore, settings: PluginSettings): Promise<void> {
   await store.save({ ...(await store.load()), [KEY]: JSON.parse(JSON.stringify(settings)) });
 }

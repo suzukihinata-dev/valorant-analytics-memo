@@ -7,7 +7,7 @@ import type { NoteStore, ScoreboardValues } from "./core/types";
 import { collectPoints } from "./graph/aggregate";
 import { applyDerived } from "./graph/formula";
 import { createDebouncer, isTargetPath, loadDashboardState, loadGraphState, renameMetricRefs, saveDashboardState, saveGraphState } from "./graph/refresh";
-import { loadSettings, saveSettings, type PluginSettings } from "./settings/settings";
+import { loadSettings, metricNames, saveSettings, type PluginSettings } from "./settings/settings";
 import { commandDefinitions, currentDayPath, saveDaySection, saveMatch, startNewDay } from "./shell/commands";
 import { renderCard, renderDashboard, renderDayForm, renderGraphView, renderSettings, renderTeamTable, renderWizardStep } from "./shell/dom";
 import { createVaultNoteStore, type VaultLike } from "./shell/vault-store";
@@ -101,7 +101,7 @@ export default class MatchMemoPlugin extends Plugin {
   }
   async openStageCanvas(map: string): Promise<void> {
     const s = this.settings;
-    const points = applyDerived(await collectPoints(this.store, s.folder), s.derivedMetrics, s.customMetrics);
+    const points = applyDerived(await collectPoints(this.store, s.folder), s.derivedMetrics, metricNames(s));
     const r = await ensureStageCanvas(this.stageEnv(), s, map, points);
     for (const w of r.warnings) new Notice(`試合メモ: ${w}`);
     await this.app.workspace.openLinkText(r.path, "", false);
@@ -226,7 +226,7 @@ export default class MatchMemoPlugin extends Plugin {
       if (!owner) return;
       const day = (await collectPoints(this.store, this.settings.folder)).filter((p) => p.path === ctx.sourcePath);
       if (day.length < 2) return;
-      renderCard(el, buildCardModel(parsed), onEdit, buildMatchCompare(day, owner.matchNumber, this.settings.customMetrics));
+      renderCard(el, buildCardModel(parsed), onEdit, buildMatchCompare(day, owner.matchNumber, metricNames(this.settings)));
     });
   }
 }
@@ -301,7 +301,7 @@ class WizardModal extends Modal {
       onBack: () => { this.errors = []; this.state = goBack(this.state); this.render(); },
       onSave: () => void this.save(),
       onPaste: (text) => this.paste(text),
-    }, { agents: this.plugin.settings.agents, maps: this.plugin.settings.maps, customMetrics: this.plugin.settings.customMetrics, bestPractice: (box, map, agent) => void this.plugin.fillBestPractice(box, map, agent), mapImagePath: (map) => (map && map !== "?" ? stagePaths(this.plugin.settings, map).pngBg : undefined) });
+    }, { agents: this.plugin.settings.agents, maps: this.plugin.settings.maps, customMetrics: metricNames(this.plugin.settings), bestPractice: (box, map, agent) => void this.plugin.fillBestPractice(box, map, agent), mapImagePath: (map) => (map && map !== "?" ? stagePaths(this.plugin.settings, map).pngBg : undefined) });
   }
 
   private async next(): Promise<void> {
@@ -411,10 +411,10 @@ class GraphView extends ItemView {
 
   private async render(): Promise<void> {
     const s = this.plugin.settings;
-    const points = applyDerived(await collectPoints(this.plugin.store, s.folder), s.derivedMetrics, s.customMetrics);
+    const points = applyDerived(await collectPoints(this.plugin.store, s.folder), s.derivedMetrics, metricNames(s));
     const state = { ...(await loadGraphState(this.plugin.kv)) };
     state.movingAverage = state.movingAverage || s.movingAverage;
-    renderGraphView(this.contentEl, points, state, [...s.customMetrics, ...s.derivedMetrics.map((d) => d.name)], {
+    renderGraphView(this.contentEl, points, state, [...metricNames(s), ...s.derivedMetrics.map((d) => d.name)], {
       onState: (next) => void saveGraphState(this.plugin.kv, next).then(() => this.render()),
       onOpenMatch: (path, n) => void this.app.workspace.openLinkText(`${path}#${n}戦目`, "", false),
       onRecord: () => void this.plugin.openWizard(),
@@ -449,7 +449,7 @@ class DashboardView extends ItemView {
     const s = this.plugin.settings;
     const points = await collectPoints(this.plugin.store, s.folder);
     const state = await loadDashboardState(this.plugin.kv);
-    renderDashboard(this.contentEl, points, state, { customMetrics: s.customMetrics, derived: s.derivedMetrics }, {
+    renderDashboard(this.contentEl, points, state, { customMetrics: metricNames(s), derived: s.derivedMetrics }, {
       onState: (next) => void saveDashboardState(this.plugin.kv, next).then(() => this.render()),
       onOpenMatch: (path, n) => void this.app.workspace.openLinkText(`${path}#${n}戦目`, "", false),
       onRecord: () => void this.plugin.openWizard(),
