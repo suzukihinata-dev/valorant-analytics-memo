@@ -32,7 +32,7 @@ function mount(points: MatchPoint[], st: object = state(), handlers: object = no
 const q = <E extends Element>(el: Element, sel: string) => el.querySelector(sel) as E;
 
 describe("F8 ダッシュボード", () => {
-  it.fails("REQ-100 ダッシュボード画面 [T-0242]", () => {
+  it("REQ-100 ダッシュボード画面", () => {
     const el = mount([pt(1, 1, { ps: 100 })]);
     const order = Array.from(q(el, ".mm-dashboard").children).map((c) => c.className.split(" ")[0]);
     expect(order).toEqual(["mm-filter", "mm-dash-summary", "mm-dash-trend", "mm-dash-heatmap", "mm-dash-table"]);
@@ -42,7 +42,7 @@ describe("F8 ダッシュボード", () => {
     expect(empty.textContent).toContain("まだスコアボードのある試合がありません");
     expect(empty.querySelector("button.mm-record")).not.toBeNull();
   });
-  it.fails("REQ-101 特徴量ごとの棒グラフと重ね合わせ [T-0242]", () => {
+  it("REQ-101 特徴量ごとの棒グラフと重ね合わせ", () => {
     const pts = [pt(1, 1, { ps: 100, dmg_r: 50, result: "VICTORY" }), pt(1, 2, { ps: 200, dmg_r: 100 }), pt(1, 3, { ps: 150 })];
     const split = mount(pts, state({ trend: { metrics: ["ps", "dmg_r"], overlay: false } }));
     expect(split.querySelectorAll(".mm-dash-trend .mm-chart-card")).toHaveLength(2);
@@ -63,7 +63,7 @@ describe("F8 ダッシュボード", () => {
     (el.querySelector(".mm-dash-trend button.mm-overlay-toggle") as HTMLButtonElement).click();
     expect((states.at(-1) as { trend: { overlay: boolean } }).trend.overlay).toBe(true);
   });
-  it.fails("REQ-102 期間の指定 [T-0242]", () => {
+  it("REQ-102 期間の指定", () => {
     const pts = [1, 2, 3, 4].map((d) => pt(d, 1, { ps: d * 100, result: "VICTORY" }));
     const rows = (el: HTMLElement) => el.querySelectorAll(".mm-dash-table tbody tr").length;
     expect(rows(mount(pts, state({ filter: { range: { kind: "days", from: 2, to: 3 }, agents: [], maps: [] } })))).toBe(2);
@@ -76,7 +76,7 @@ describe("F8 ダッシュボード", () => {
     to.dispatchEvent(new Event("change"));
     expect((states.at(-1) as { filter: { range: unknown } }).filter.range).toEqual({ kind: "days", from: 2, to: 4 });
   });
-  it.fails("REQ-103 特徴量の相関のヒートマップ [T-0242]", () => {
+  it("REQ-103 特徴量の相関のヒートマップ", () => {
     const pts = [1, 2, 3, 4].map((n) => pt(1, n, { ps: n * 100, k: n, d: 10 - n * 2, ...(n <= 2 ? { trade_r: n / 10 } : {}) }));
     const el = mount(pts);
     const cell = (x: string, y: string) => q<HTMLElement>(el, `.mm-dash-heatmap td[data-x="${x}"][data-y="${y}"]`);
@@ -93,7 +93,7 @@ describe("F8 ダッシュボード", () => {
     expect(cell("ps", "d").classList.contains("mm-heat-neg")).toBe(true);
     expect(cell("ps", "k").getAttribute("title")).toContain("4");
   });
-  it.fails("REQ-104 手入力の特徴量 [T-0242]", () => {
+  it("REQ-104 手入力の特徴量", () => {
     const render = dom.renderWizardStep as unknown as Fn;
     const el = document.createElement("div");
     const changes: { scoreboard: { custom?: Record<string, string> } }[] = [];
@@ -112,7 +112,7 @@ describe("F8 ダッシュボード", () => {
     render(again, { step: "result", matchNumber: 1, fields: {}, scoreboard: { custom: { ヘッドショット: "3" } } }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} }, { agents: [], maps: [], customMetrics: ["ヘッドショット"] });
     expect(q<HTMLInputElement>(again, 'input[data-field="custom.ヘッドショット"]').value).toBe("3");
   });
-  it.fails("REQ-105 計算で作る特徴量 [T-0242]", () => {
+  it("REQ-105 計算で作る特徴量", () => {
     const pts = [pt(1, 1, { k: 4, a: 2, d: 3 }), pt(1, 2, { k: 5, a: 1, d: 0 }), pt(1, 3, { k: 2, a: 2 })];
     const ctx = { customMetrics: [], derived: [{ name: "KA/D", formula: "(k+a)/d" }] };
     const el = mount(pts, state({ table: { metrics: ["custom.KA/D"] }, trend: { metrics: ["custom.KA/D"], overlay: false } }), noop, ctx);
@@ -139,7 +139,7 @@ describe("F8 ダッシュボード", () => {
     add("KA/D", "(k+a)/d");
     expect(changes.at(-1)?.derivedMetrics).toEqual([{ name: "KA/D", formula: "(k+a)/d" }]);
   });
-  it.fails("REQ-106 表の色分け [T-0242]", () => {
+  it("REQ-106 表の色分け", () => {
     const base = [
       { ps: 100, d: 10, score_ally: 13, score_enemy: 2, result: "VICTORY" }, { ps: 100, d: 10, score_ally: 5, score_enemy: 13, result: "DEFEAT" },
       { ps: 100, d: 10, score_ally: 13, score_enemy: 11 }, { ps: 100, d: 10, score_ally: 7, score_enemy: 13 }, { ps: 500, d: 2, score_ally: 13, score_enemy: 0 },

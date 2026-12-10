@@ -218,7 +218,7 @@ describe("renderWizardStep の手入力の特徴量(T-0247)", () => {
     renderWizardStep(el, base("result", { scoreboard }), T, errors, { ...noop, onChange: (s) => changes.push(s) }, OPTS);
     return { el, changes };
   };
-  it.fails("options.customMetrics の名前ごとに、標準の項目の後ろに行を足す(必須の印なし、「不明」のチェックなし) [T-0247]", () => {
+  it("options.customMetrics の名前ごとに、標準の項目の後ろに行を足す(必須の印なし、「不明」のチェックなし)", () => {
     const { el } = render({});
     const rows = Array.from(el.querySelectorAll("table.mm-num-table tbody tr"));
     const keys = rows.map((r) => r.querySelector("input[data-field]")?.getAttribute("data-field"));
@@ -227,7 +227,7 @@ describe("renderWizardStep の手入力の特徴量(T-0247)", () => {
     expect(row.querySelector("th")?.textContent).toBe("ヘッドショット");
     expect(row.querySelector('input[type="checkbox"]')).toBeNull();
   });
-  it.fails("値の表示・入力で scoreboard.custom を更新する [T-0247]", () => {
+  it("値の表示・入力で scoreboard.custom を更新する", () => {
     const { el, changes } = render({ custom: { ヘッドショット: "2" } });
     const input = q<HTMLInputElement>(el, 'input[data-field="custom.ヘッドショット"]');
     expect(input.value).toBe("2");
@@ -239,7 +239,7 @@ describe("renderWizardStep の手入力の特徴量(T-0247)", () => {
     other.dispatchEvent(new Event("input"));
     expect(changes.at(-1)?.scoreboard.custom).toEqual({ ヘッドショット: "5", HS2: "1" });
   });
-  it.fails("エラー(custom.<名前>)を行内に出す [T-0247]", () => {
+  it("エラー(custom.<名前>)を行内に出す", () => {
     const { el } = render({ custom: { ヘッドショット: "x" } }, [{ field: "custom.ヘッドショット", message: "ヘッドショットは数字で入力してください" }]);
     const input = q<HTMLInputElement>(el, 'input[data-field="custom.ヘッドショット"]');
     expect(input.classList.contains("mm-invalid")).toBe(true);

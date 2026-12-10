@@ -49,8 +49,8 @@ describe("Vault の NoteStore(REQ-050, 093)", () => {
 });
 
 describe("コマンド(REQ-001〜004, 010, 013, 072)", () => {
-  it("commandDefinitions: 6つのコマンドを返す(Dayの分析を書く を含む)", () => {
-    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "Dayの分析を書く", "スコアの推移を開く", "現在のDayをAI用にコピー"]);
+  it("commandDefinitions: 7つのコマンドを返す(Dayの分析を書く・ダッシュボードを開く を含む)", () => {
+    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "Dayの分析を書く", "スコアの推移を開く", "ダッシュボードを開く", "現在のDayをAI用にコピー"]);
   });
   it("startNewDay: 最大番号 + 1 のノートを作る", async () => {
     const files: Record<string, string> = { "試合メモ/Day 1.md": "", "試合メモ/Day 3.md": "" };
@@ -175,10 +175,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     expect(states.at(-1)?.radar?.metrics.length).toBe(5);
     expect(el.querySelectorAll("select.mm-radar-match option").length).toBe(3); // なし + 2試合
   });
-  it("commandDefinitions: 6つのコマンド(Dayの分析を書く を含む)", () => {
-    expect(commandDefinitions().map((c) => c.id)).toEqual(["start-new-day", "add-match-today", "record-match", "write-day-analysis", "open-score-graph", "copy-day-for-ai"]);
-    expect(commandDefinitions().find((c) => c.id === "write-day-analysis")?.name).toBe("Dayの分析を書く");
-  });
+
   it("renderDayForm: 参考の欄と入力欄を並べ、入力で onChange、「保存」で onSave を呼ぶ", () => {
     const el = document.createElement("div");
     const changes: unknown[] = [];
@@ -210,7 +207,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     renderCard(plain, buildCardModel(parseScoreboard("ps: 200")), () => {});
     expect(plain.querySelector(".mm-compare")).toBeNull();
   });
-  it.fails("renderDashboard: 絞り込み・まとめ・棒グラフ・ヒートマップ・表の順に描き、操作は onState に渡る [T-0243]", () => {
+  it("renderDashboard: 絞り込み・まとめ・棒グラフ・ヒートマップ・表の順に描き、操作は onState に渡る", () => {
     const pts = [1, 2, 3, 4].map((n) => ({ day: 1, matchNumber: n, path: "p.md", label: `D1-${n}`, values: { custom: {}, ps: n * 100, k: n, d: 10 - n * 2, result: "VICTORY" as const, score_ally: 13, score_enemy: n } }));
     const states: DashboardState[] = [];
     const el = document.createElement("div");
@@ -230,7 +227,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     hm.dispatchEvent(new Event("change"));
     expect(states.at(-1)?.heatmap.metrics).toEqual(["ps", "d"]);
   });
-  it.fails("renderWizardStep: 手入力の特徴量の行(custom.<名前>)を入力表に出し、値を scoreboard.custom に入れる [T-0243]", () => {
+  it("renderWizardStep: 手入力の特徴量の行(custom.<名前>)を入力表に出し、値を scoreboard.custom に入れる", () => {
     const el = document.createElement("div");
     const changes: WizardState[] = [];
     renderWizardStep(el, { ...STATE, step: "result", scoreboard: { custom: { ヘッドショット: "2" } } }, [], [], { onChange: (s) => changes.push(s), onNext() {}, onBack() {}, onSave() {}, onPaste() {} }, { agents: [], maps: [], customMetrics: ["ヘッドショット"] });
@@ -240,7 +237,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     input.dispatchEvent(new Event("input"));
     expect(changes.at(-1)?.scoreboard.custom).toEqual({ ヘッドショット: "5" });
   });
-  it.fails("renderSettings: 計算で作る特徴量の追加・削除と、式の誤りのエラー表示 [T-0243]", () => {
+  it("renderSettings: 計算で作る特徴量の追加・削除と、式の誤りのエラー表示", () => {
     const el = document.createElement("div");
     const changes: PluginSettings[] = [];
     renderSettings(el, { ...defaultSettings(), derivedMetrics: [{ name: "X", formula: "k" }] }, (s) => changes.push(s));

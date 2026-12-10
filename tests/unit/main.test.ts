@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
-import MatchMemoPlugin, { GRAPH_VIEW_TYPE } from "../../src/main";
+import MatchMemoPlugin, { DASHBOARD_VIEW_TYPE, GRAPH_VIEW_TYPE } from "../../src/main";
 import { commandDefinitions } from "../../src/shell/commands";
 
 async function loaded() {
@@ -10,7 +10,7 @@ async function loaded() {
 }
 
 describe("main.ts", () => {
-  it("onload が commandDefinitions の5コマンドを登録する", async () => {
+  it("onload が commandDefinitions の7コマンドを登録する", async () => {
     const p = await loaded();
     expect(p.calls.commands.map((c: any) => c.name)).toEqual(commandDefinitions().map((c) => c.name));
     expect(p.calls.commands.map((c: any) => c.id)).toEqual(commandDefinitions().map((c) => c.id));
@@ -23,9 +23,9 @@ describe("main.ts", () => {
     await p.calls.processors[0].fn("result: VICTORY\nscore: 13-2", el, { sourcePath: "試合メモ/Day 1.md", getSectionInfo: () => null });
     expect(el.querySelector(".mm-result-win")).not.toBeNull();
   });
-  it("グラフの ItemView を登録し、コマンドとリボンから開ける", async () => {
+  it("グラフとダッシュボードの ItemView を登録し、コマンドとリボンから開ける", async () => {
     const p = await loaded();
-    expect(p.calls.views.map((v: any) => v.type)).toEqual([GRAPH_VIEW_TYPE]);
+    expect(p.calls.views.map((v: any) => v.type)).toEqual([GRAPH_VIEW_TYPE, DASHBOARD_VIEW_TYPE]);
     expect(p.calls.ribbons.length).toBeGreaterThanOrEqual(1);
     expect(typeof p.calls.ribbons[0].cb).toBe("function");
   });

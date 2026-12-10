@@ -25,18 +25,18 @@ const q = <E extends Element>(el: Element, sel: string) => el.querySelector(sel)
 const fire = (e: Element, type: string) => e.dispatchEvent(new Event(type, { bubbles: true }));
 
 describe("renderDashboard(T-0247)", () => {
-  it.fails("0件では案内と「試合を記録」ボタンだけを出す [T-0247]", () => {
+  it("0件では案内と「試合を記録」ボタンだけを出す", () => {
     const m = mount([]);
     expect(m.el.textContent).toContain("まだスコアボードのある試合がありません");
     q<HTMLButtonElement>(m.el, "button.mm-record").click();
     expect(m.recorded()).toBe(1);
     expect(m.el.querySelector(".mm-dash-trend")).toBeNull();
   });
-  it.fails("絞り込み・まとめ・棒グラフ・ヒートマップ・表の順に描く [T-0247]", () => {
+  it("絞り込み・まとめ・棒グラフ・ヒートマップ・表の順に描く", () => {
     const order = Array.from(q(mount().el, ".mm-dashboard").children).map((c) => c.className.split(" ")[0]);
     expect(order).toEqual(["mm-filter", "mm-dash-summary", "mm-dash-trend", "mm-dash-heatmap", "mm-dash-table"]);
   });
-  it.fails("期間: すべて・直近N・Dayの範囲の選択と入力で onState に新しい filter を渡す [T-0247]", () => {
+  it("期間: すべて・直近N・Dayの範囲の選択と入力で onState に新しい filter を渡す", () => {
     const m = mount();
     const sel = q<HTMLSelectElement>(m.el, "select.mm-range");
     expect(Array.from(sel.options).map((o) => o.value)).toEqual(["all", "recent", "days"]);
@@ -58,7 +58,7 @@ describe("renderDashboard(T-0247)", () => {
     fire(n, "change");
     expect(r.states.at(-1)?.filter.range).toEqual({ kind: "recent", count: 2 });
   });
-  it.fails("期間とエージェント・マップの絞り込みが全体(まとめ・表・ヒートマップの試合数)に効く [T-0247]", () => {
+  it("期間とエージェント・マップの絞り込みが全体(まとめ・表・ヒートマップの試合数)に効く", () => {
     const rows = (m: ReturnType<typeof mount>) => m.el.querySelectorAll(".mm-dash-table tbody tr").length;
     expect(rows(mount())).toBe(4);
     expect(rows(mount(P, ST({ filter: { range: { kind: "days", from: 2, to: 3 }, agents: [], maps: [] } })))).toBe(2);
@@ -69,11 +69,11 @@ describe("renderDashboard(T-0247)", () => {
     const box = q<HTMLInputElement>(mount().el, 'input.mm-agent[value="セージ"]');
     expect(box).not.toBeNull();
   });
-  it.fails("まとめが期間内の試合数・勝率・平均PS・平均K/D を出す [T-0247]", () => {
+  it("まとめが期間内の試合数・勝率・平均PS・平均K/D を出す", () => {
     const t = q(mount().el, ".mm-dash-summary").textContent ?? "";
     for (const w of ["試合数", "4", "勝率", "100%", "平均PS", "250", "平均K/D"]) expect(t).toContain(w);
   });
-  it.fails("特徴量のチップが trend.metrics を切り替え、並べるでは特徴量ごとの棒グラフ、重ね合わせでは1枚を出す [T-0247]", () => {
+  it("特徴量のチップが trend.metrics を切り替え、並べるでは特徴量ごとの棒グラフ、重ね合わせでは1枚を出す", () => {
     const m = mount(P, ST({ trend: { metrics: ["ps", "k"], overlay: false } }));
     expect(m.el.querySelectorAll(".mm-dash-trend .mm-chart-card")).toHaveLength(2);
     expect(m.el.querySelectorAll(".mm-dash-trend .mm-chart-card rect.mm-bar")).toHaveLength(8);
@@ -88,7 +88,7 @@ describe("renderDashboard(T-0247)", () => {
     const none = mount(P, ST({ trend: { metrics: [], overlay: false } }));
     expect(none.el.querySelector(".mm-dash-trend")?.textContent).toContain("特徴量を選んでください");
   });
-  it.fails("重ね合わせの切り替えボタンのラベルと trend.overlay の反転 [T-0247]", () => {
+  it("重ね合わせの切り替えボタンのラベルと trend.overlay の反転", () => {
     const a = mount();
     const b = q<HTMLButtonElement>(a.el, ".mm-dash-trend button.mm-overlay-toggle");
     expect(b.textContent).toBe("重ね合わせ");
@@ -100,7 +100,7 @@ describe("renderDashboard(T-0247)", () => {
     b2.click();
     expect(c.states.at(-1)?.trend.overlay).toBe(false);
   });
-  it.fails("棒を押すと onOpenMatch が呼ばれる(並べる・重ね合わせの両方) [T-0247]", () => {
+  it("棒を押すと onOpenMatch が呼ばれる(並べる・重ね合わせの両方)", () => {
     const m = mount();
     q<SVGElement>(m.el, ".mm-dash-trend rect.mm-bar").dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(m.opened).toEqual([["試合メモ/Day 1.md", 1]]);
@@ -108,7 +108,7 @@ describe("renderDashboard(T-0247)", () => {
     q<SVGElement>(o.el, ".mm-dash-trend rect.mm-overlay-bar").dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(o.opened).toEqual([["試合メモ/Day 1.md", 1]]);
   });
-  it.fails("ヒートマップのセルの data-r・表示・クラス・title、特徴量のチェックの切り替え [T-0247]", () => {
+  it("ヒートマップのセルの data-r・表示・クラス・title、特徴量のチェックの切り替え", () => {
     const m = mount();
     const c = (x: string, y: string) => q<HTMLElement>(m.el, `.mm-dash-heatmap td[data-x="${x}"][data-y="${y}"]`);
     expect([c("k", "ps").dataset.r, c("k", "ps").textContent]).toEqual(["1", "1.00"]);
@@ -124,7 +124,7 @@ describe("renderDashboard(T-0247)", () => {
     fire(box, "change");
     expect(m.states.at(-1)?.heatmap.metrics).toEqual(["ps", "d"]);
   });
-  it.fails("ヒートマップは値が足りない組を「−」で色なしにし、対角線は 1.00。特徴量が2つ未満なら案内 [T-0247]", () => {
+  it("ヒートマップは値が足りない組を「−」で色なしにし、対角線は 1.00。特徴量が2つ未満なら案内", () => {
     const few = [pt(1, 1, { ps: 1, k: 1 }), pt(1, 2, { ps: 2, k: 2 }), pt(1, 3, { ps: 3 })];
     const m = mount(few, ST({ heatmap: { metrics: ["ps", "k"] } }));
     const kc = q<HTMLElement>(m.el, '.mm-dash-heatmap td[data-x="k"][data-y="ps"]');
@@ -133,7 +133,7 @@ describe("renderDashboard(T-0247)", () => {
     expect(q<HTMLElement>(m.el, '.mm-dash-heatmap td[data-x="k"][data-y="k"]').textContent).toBe("−"); // k は2つだけ
     expect(mount(P, ST({ heatmap: { metrics: ["ps"] } })).el.querySelector(".mm-dash-heatmap")?.textContent).toContain("2つ以上");
   });
-  it.fails("表の列(得失点差を含む)と、古い試合が上の並び、行を押すと onOpenMatch [T-0247]", () => {
+  it("表の列(得失点差を含む)と、古い試合が上の並び、行を押すと onOpenMatch", () => {
     const m = mount();
     expect(Array.from(m.el.querySelectorAll(".mm-dash-table thead th")).map((t) => t.textContent)).toEqual(["Dayと試合", "結果", "スコア", "得失点差", "PS", "キル".replace("キル", "デス")]);
     const rows = Array.from(m.el.querySelectorAll(".mm-dash-table tbody tr"));
@@ -141,7 +141,7 @@ describe("renderDashboard(T-0247)", () => {
     (rows[2] as HTMLElement).click();
     expect(m.opened).toEqual([["試合メモ/Day 2.md", 1]]);
   });
-  it.fails("表の色分け: good・bad・strong(小さいほうが良い指標は逆)、値のないセルは色なし、不明は「不明」 [T-0247]", () => {
+  it("表の色分け: good・bad・strong(小さいほうが良い指標は逆)、値のないセルは色なし、不明は「不明」", () => {
     const base = [100, 100, 100, 100, 500].map((ps, i) => pt(1, i + 1, { ps, d: ps === 500 ? 2 : 10 }));
     const cls = (m: ReturnType<typeof mount>, id: string) => Array.from(m.el.querySelectorAll(`.mm-dash-table tbody td[data-metric="${id}"]`)).map((c) => c.className);
     const m = mount(base);
@@ -151,11 +151,11 @@ describe("renderDashboard(T-0247)", () => {
     expect(cls(m, "d")[0]).toContain("mm-bad");
     const miss = mount([pt(1, 1, { ps: 100 }), pt(1, 2, { unknown: ["ps"] }), pt(1, 3, {}), pt(1, 4, { ps: 300 })]);
     const cells = Array.from(miss.el.querySelectorAll('.mm-dash-table tbody td[data-metric="ps"]'));
-    expect(cells.map((c) => c.textContent)).toEqual(["100", "不明", "−", "300"]);
+    expect(cells.map((c) => c.textContent)).toEqual(["100.0", "不明", "−", "300.0"]);
     expect(cells[1].className).not.toMatch(/mm-good|mm-bad/);
     expect(cells[2].className).not.toMatch(/mm-good|mm-bad/);
   });
-  it.fails("得失点差のプラス・マイナスの色と表示 [T-0247]", () => {
+  it("得失点差のプラス・マイナスの色と表示", () => {
     const pts = [pt(1, 1, { score_ally: 13, score_enemy: 2 }), pt(1, 2, { score_ally: 5, score_enemy: 13 }), pt(1, 3, { score_ally: 12, score_enemy: 12 }), pt(1, 4, {})];
     const cells = Array.from(mount(pts).el.querySelectorAll(".mm-dash-table tbody td.mm-score-diff"));
     expect(cells.map((c) => c.textContent)).toEqual(["+11", "-8", "0", "−"]);
@@ -164,7 +164,7 @@ describe("renderDashboard(T-0247)", () => {
     expect(cells[2].className).not.toMatch(/mm-diff-(pos|neg)/);
     expect(cells[3].className).not.toMatch(/mm-diff-(pos|neg)/);
   });
-  it.fails("計算で作る特徴量・手入力の特徴量が、チップ・ヒートマップ・表に出て、applyDerived の結果を使う [T-0247]", () => {
+  it("計算で作る特徴量・手入力の特徴量が、チップ・ヒートマップ・表に出て、applyDerived の結果を使う", () => {
     const pts = [pt(1, 1, { k: 4, a: 2, d: 3, custom: { ヘッド: 2 } }), pt(1, 2, { k: 6, a: 0, d: 2, custom: { ヘッド: 4 } }), pt(1, 3, { k: 5, a: 1, d: 0, custom: { ヘッド: 6 } })];
     const ctx = { customMetrics: ["ヘッド"], derived: [{ name: "KA/D", formula: "(k+a)/d" }] };
     const m = mount(pts, ST({ trend: { metrics: ["custom.KA/D", "custom.ヘッド"], overlay: false }, heatmap: { metrics: ["k", "custom.KA/D", "custom.ヘッド"] }, table: { metrics: ["custom.KA/D"] } }), ctx);

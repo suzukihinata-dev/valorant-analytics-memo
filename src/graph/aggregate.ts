@@ -67,6 +67,7 @@ export function sortPoints(points: MatchPoint[], key: SortKey, ascending: boolea
   const num = (p: MatchPoint): number | null => {
     if (key === "ps" || key === "acs" || key === "dmg_r" || key === "ability_r") return metricValue(p, key);
     if (key === "kda") return metricValue(p, "kd");
+    if (key === "diff") return p.values.score_ally !== undefined && p.values.score_enemy !== undefined ? p.values.score_ally - p.values.score_enemy : null;
     return null;
   };
   const str = (p: MatchPoint): string | null => (key === "result" ? p.values.result ?? null : key === "agent" ? p.values.agent ?? null : null);
