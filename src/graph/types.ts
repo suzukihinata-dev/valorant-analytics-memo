@@ -88,6 +88,8 @@ export interface ChartDot {
   matchNumber: number;
   /** この指標でアウトパフォーム(平均より標準偏差1つ分以上良い)。highlight 指定のときだけ(T-0266 で追加)。 */
   outperform?: boolean;
+  /** アンダーパフォーム(平均より標準偏差1つ分以上悪い)。折れ線では逆三角で描く。highlight 指定のときだけ。 */
+  underperform?: boolean;
 }
 /** 棒グラフの1本(値のある試合だけ。y は棒の上端、height は 0 の線までの長さ)。 */
 export interface ChartBar {

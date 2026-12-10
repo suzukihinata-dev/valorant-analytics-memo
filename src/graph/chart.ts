@@ -15,6 +15,12 @@ export interface ChartOptions {
   highlight?: boolean;
 }
 
+/** 指標ごとの、アンダーパフォーム(平均より標準偏差1つ分以上悪い)の判定。 */
+function underperformFlags(points: MatchPoint[], metric: MetricId): boolean[] {
+  const stats = metricStats(points, metric);
+  const lower = LOWER_IS_BETTER.includes(metric);
+  return points.map((p) => { const v = metricValue(p, metric); const c = classifyCell(v, stats, lower); return c.tone === "bad" && classifyCell(v, stats, !lower).strong; });
+}
 /** 指標ごとの、アウトパフォーム(平均より標準偏差1つ分以上良い。デス数などは小さいほうが良い)の判定。 */
 function outperformFlags(points: MatchPoint[], metric: MetricId): boolean[] {
   const stats = metricStats(points, metric);
@@ -131,6 +137,7 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
   const yAt = (v: number) => padT + plotH * (1 - (v - axis.min) / (axis.max - axis.min));
 
   const flags = options.highlight ? outperformFlags(points, metric) : null;
+  const uflags = options.highlight ? underperformFlags(points, metric) : null;
   const dots: ChartModel["dots"] = [];
   const segments: ChartModel["segments"] = [];
   let run: { x: number; y: number }[] = [];
@@ -144,7 +151,7 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
     const x = xAt(i);
     const y = yAt(v);
     run.push({ x, y });
-    dots.push({ x, y, result: p.values.result, label: p.label, tooltip: tooltipOf(p), path: p.path, matchNumber: p.matchNumber, ...(flags ? { outperform: flags[i] } : {}) });
+    dots.push({ x, y, result: p.values.result, label: p.label, tooltip: tooltipOf(p), path: p.path, matchNumber: p.matchNumber, ...(flags ? { outperform: flags[i] } : {}), ...(uflags ? { underperform: uflags[i] } : {}) });
   });
   if (run.length > 0) segments.push(run);
 
@@ -205,6 +212,11 @@ export function renderChartSvg(model: ChartModel): string {
       const color = kind === "win" ? "var(--color-green)" : kind === "loss" ? "var(--color-red)" : "var(--text-muted)";
       const paint = kind === "draw" ? `fill="none" stroke="${color}" stroke-width="2"` : `fill="${color}" stroke="${color}"`;
       if (d.outperform) out.push(`<circle class="mm-dot-ring" cx="${num(d.x)}" cy="${num(d.y)}" r="13" fill="none" stroke="${color}" stroke-width="2" data-path="${esc(d.path)}" data-match="${d.matchNumber}"/>`);
+      if (d.underperform) {
+        // アンダーパフォームは逆三角(上の辺が水平で、頂点が下)
+        out.push(`<polygon class="mm-tri mm-tri-under" points="${num(d.x - 7)},${num(d.y - 6)} ${num(d.x + 7)},${num(d.y - 6)} ${num(d.x)},${num(d.y + 7)}" ${paint} data-path="${esc(d.path)}" data-match="${d.matchNumber}"><title>${esc(d.tooltip)}</title></polygon>`);
+        continue;
+      }
       out.push(`<circle class="mm-dot mm-dot-${kind}${d.outperform ? " mm-dot-out" : ""}" cx="${num(d.x)}" cy="${num(d.y)}" r="${d.outperform ? 8 : 5}" ${paint} data-path="${esc(d.path)}" data-match="${d.matchNumber}"><title>${esc(d.tooltip)}</title></circle>`);
     }
   }
@@ -219,6 +231,8 @@ export interface OverlayBar {
   index: number; cx: number;
   /** アウトパフォーム(highlight 指定のときだけ)。 */
   outperform?: boolean;
+  /** アンダーパフォーム(折れ線で逆三角に描く)。 */
+  underperform?: boolean;
 }
 export interface OverlayModel {
   width: number;
@@ -237,6 +251,7 @@ const OVERLAY_COLORS = ["var(--color-blue)", "var(--color-orange)", "var(--color
 export function buildOverlayModel(points: MatchPoint[], metrics: MetricId[], options: { width: number; kind?: "bar" | "line"; highlight?: boolean }, custom: string[] = []): OverlayModel {
   const { width } = options;
   const flags = options.highlight ? metrics.map((id) => outperformFlags(points, id)) : null;
+  const uflags = options.highlight ? metrics.map((id) => underperformFlags(points, id)) : null;
   const { height, padL, padR, padT, padB } = CHART_LAYOUT;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
@@ -255,7 +270,7 @@ export function buildOverlayModel(points: MatchPoint[], metrics: MetricId[], opt
       const v = metricValue(p, id);
       if (v === null || maxOf[j] <= 0) return;
       const h = (Math.max(0, v) / maxOf[j]) * plotH;
-      bars.push({ x: left + barW * j, y: padT + plotH - h, width: barW, height: h, metric: id, label: p.label, value: v, tooltip: `${p.label} / ${series[j].label} ${Math.round(v * 100) / 100}`, path: p.path, matchNumber: p.matchNumber, color: series[j].color, index: i, cx, ...(flags ? { outperform: flags[j][i] } : {}) });
+      bars.push({ x: left + barW * j, y: padT + plotH - h, width: barW, height: h, metric: id, label: p.label, value: v, tooltip: `${p.label} / ${series[j].label} ${Math.round(v * 100) / 100}`, path: p.path, matchNumber: p.matchNumber, color: series[j].color, index: i, cx, ...(flags ? { outperform: flags[j][i] } : {}), ...(uflags ? { underperform: uflags[j][i] } : {}) });
     });
   });
   const yAt = (f: number) => padT + plotH * (1 - f);
@@ -300,6 +315,10 @@ export function renderOverlaySvg(model: OverlayModel): string {
       }
       for (const b of model.bars) {
         if (b.outperform) out.push(`<circle class="mm-overlay-dot-ring" cx="${num(b.cx)}" cy="${num(b.y)}" r="11" fill="none" stroke="${b.color}" stroke-width="2" data-metric="${esc(b.metric)}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"/>`);
+        if (b.underperform) {
+          out.push(`<polygon class="mm-overlay-tri mm-overlay-tri-under" points="${num(b.cx - 6)},${num(b.y - 5)} ${num(b.cx + 6)},${num(b.y - 5)} ${num(b.cx)},${num(b.y + 6)}" fill="${b.color}" data-metric="${esc(b.metric)}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></polygon>`);
+          continue;
+        }
         out.push(`<circle class="mm-overlay-dot${b.outperform ? " mm-overlay-dot-out" : ""}" cx="${num(b.cx)}" cy="${num(b.y)}" r="${b.outperform ? 7 : 4}" fill="${b.color}" data-metric="${esc(b.metric)}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></circle>`);
       }
     } else for (const b of model.bars) {
