@@ -18,11 +18,11 @@ describe("v0.9.0 結合", () => {
     expect(cm.metrics[1].label).toBe("ピック: セージ");
     expect((fn(aggregate, "categoryMetrics")(pts) as { id: string }[]).map((m) => m.id)).toEqual(expect.arrayContaining(["agent:セージ", "agent:ジェット"]));
   });
-  it.fails("成績の判定と絞り込みがつながる [T-0265]", () => {
+  it("成績の判定と絞り込みがつながる", () => {
     const pts = [100, 100, 100, 100, 500].map((ps, i) => pt(i + 1, { ps, agent: "セージ" }));
     const perf = fn(stats, "performanceOf")(pts, ["ps"]) as Map<MatchPoint, string>;
     expect(perf.get(pts[4])).toBe("out");
-    const kept = fn(aggregate, "applyDashboardFilter")(pts, { range: { kind: "all" }, agents: [], maps: [], performance: "out" }, ["ps"]) as MatchPoint[];
+    const kept = fn(stats, "applyDashboardFilter")(pts, { range: { kind: "all" }, agents: [], maps: [], performance: "out" }, ["ps"]) as MatchPoint[];
     expect(kept).toEqual([pts[4]]);
   });
   it.fails("team ブロックがノートの読み書きでつながる [T-0267]", () => {

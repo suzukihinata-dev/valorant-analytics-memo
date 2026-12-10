@@ -169,7 +169,7 @@ describe("ダッシュボードの統計・相関・色分け・期間・重ね�
     expect([d.filter.range.kind, d.trend.overlay]).toEqual(["all", false]);
     expect(d.trend.metrics.length).toBeGreaterThan(0);
     expect(d.heatmap.metrics.length).toBeGreaterThan(2);
-    const saved = { ...d, filter: { range: { kind: "days" as const, from: 2, to: 4 }, agents: ["セージ"], maps: [] }, trend: { metrics: ["ps", "kd"], overlay: true }, heatmap: { metrics: ["ps", "k", "d"] }, table: { metrics: ["ps"] } };
+    const saved = { ...d, filter: { range: { kind: "days" as const, from: 2, to: 4 }, agents: ["セージ"], maps: [], performance: "all" as const }, trend: { metrics: ["ps", "kd"], overlay: true }, heatmap: { metrics: ["ps", "k", "d"] }, table: { metrics: ["ps"] } };
     await saveDashboardState(kv, saved);
     expect(await loadDashboardState(kv)).toEqual(saved);
     const broken = await loadDashboardState({ load: async () => ({ dashboardState: { ...saved, filter: 5, trend: { metrics: "x", overlay: 1 } } }), save: async () => {} });

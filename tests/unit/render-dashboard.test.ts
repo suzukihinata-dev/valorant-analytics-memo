@@ -38,13 +38,11 @@ describe("renderDashboard(T-0247)", () => {
   });
   it("期間: すべて・直近N・Dayの範囲の選択と入力で onState に新しい filter を渡す", () => {
     const m = mount();
-    const sel = q<HTMLSelectElement>(m.el, "select.mm-range");
-    expect(Array.from(sel.options).map((o) => o.value)).toEqual(["all", "recent", "days"]);
-    sel.value = "recent";
-    fire(sel, "change");
+    const chips = Array.from(m.el.querySelectorAll<HTMLButtonElement>('.mm-filter-row[data-row="period"] button.mm-chip'));
+    expect(chips.map((c) => c.dataset.range)).toEqual(["all", "recent", "days"]);
+    chips[1].click();
     expect(m.states.at(-1)?.filter.range).toEqual({ kind: "recent", count: 5 });
-    sel.value = "days";
-    fire(sel, "change");
+    chips[2].click();
     expect(m.states.at(-1)?.filter.range).toEqual({ kind: "days", from: 1, to: 2 });
     const d = mount(P, ST({ filter: { range: { kind: "days", from: 1, to: 2 }, agents: [], maps: [] } }));
     const from = q<HTMLInputElement>(d.el, "input.mm-days-from");
@@ -66,8 +64,7 @@ describe("renderDashboard(T-0247)", () => {
     const ag = mount(P, ST({ filter: { range: { kind: "all" }, agents: ["セージ"], maps: [] } }));
     expect(rows(ag)).toBe(2);
     expect(q(ag.el, ".mm-dash-summary").textContent).toContain("2");
-    const box = q<HTMLInputElement>(mount().el, 'input.mm-agent[value="セージ"]');
-    expect(box).not.toBeNull();
+    expect(q<HTMLButtonElement>(mount().el, 'button.mm-chip[data-value="セージ"]')).not.toBeNull();
   });
   it("まとめが期間内の試合数・勝率・平均PS・平均K/D を出す", () => {
     const t = q(mount().el, ".mm-dash-summary").textContent ?? "";
