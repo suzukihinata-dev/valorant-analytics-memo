@@ -50,10 +50,10 @@ describe("validateScoreboardInput", () => {
 });
 
 describe("isRequiredNumField", () => {
-  it.fails("score_ally・score_enemy・acs・k・d・a は true [T-0154]", () => {
+  it("score_ally・score_enemy・acs・k・d・a は true", () => {
     for (const k of ["score_ally", "score_enemy", "acs", "k", "d", "a"]) expect(isRequiredNumField(k)).toBe(true);
   });
-  it.fails("econ・dmg_r など任意の項目と、未知のキーは false [T-0154]", () => {
+  it("econ・dmg_r など任意の項目と、未知のキーは false", () => {
     for (const k of ["econ", "dmg_r", "defuse_r", "unknown"]) expect(isRequiredNumField(k)).toBe(false);
   });
 });

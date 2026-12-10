@@ -32,7 +32,7 @@ describe("renderWizardStep", () => {
     expect(b.querySelectorAll("button.mm-add").length).toBe(2);
     expect(q(mount(base("freeform")).el, 'textarea[data-field="free"]')).not.toBeNull();
   });
-  it.fails("result の画面は数値欄を table.mm-num-table の行で出し、各入力欄に data-field を付ける [T-0154]", () => {
+  it("result の画面は数値欄を table.mm-num-table の行で出し、各入力欄に data-field を付ける", () => {
     const { el } = mount(base("result"));
     expect(q(el, "table.mm-num-table")).not.toBeNull();
     expect(q(el, ".mm-grid")).toBeNull();
@@ -43,13 +43,13 @@ describe("renderWizardStep", () => {
     }
     expect(el.querySelectorAll("button.mm-result-btn")).toHaveLength(3);
   });
-  it.fails("必須の数値欄の項目名に「*」を付け、任意の項目には付けない [T-0154]", () => {
+  it("必須の数値欄の項目名に「*」を付け、任意の項目には付けない", () => {
     const { el } = mount(base("result"));
     const th = (k: string) => q(el, `table.mm-num-table [data-field="${k}"]`).closest("tr")!.querySelector("th")!.textContent;
     for (const k of ["score_ally", "score_enemy", "acs", "k", "d", "a"]) expect(th(k)).toContain("*");
     for (const k of ["econ", "dmg_r", "defuse_r"]) expect(th(k)).not.toContain("*");
   });
-  it.fails("エラーの欄に mm-invalid を付け、理由を同じ行の入力欄の下に出す [T-0154]", () => {
+  it("エラーの欄に mm-invalid を付け、理由を同じ行の入力欄の下に出す", () => {
     const { el } = mount(base("result"), [{ field: "acs", message: "ACSを入力してください" }]);
     expect(q(el, '[data-field="acs"].mm-invalid')).not.toBeNull();
     expect(q(el, '[data-field="acs"]').closest("tr")!.querySelector("td .mm-error")?.textContent).toBe("ACSを入力してください");

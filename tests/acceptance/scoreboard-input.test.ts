@@ -23,7 +23,7 @@ describe("F4 スコアボードの入力", () => {
     expect(fields({ ...INPUT, result: "WIN" })).toEqual(["result"]);
     expect(toScoreboardValues({ ...INPUT, custom: { x: "3" } }).custom).toEqual({ x: 3 });
   });
-  it.fails("REQ-031 数値欄のテーブル表示 [T-0151]", () => {
+  it("REQ-031 数値欄のテーブル表示", () => {
     const el = document.createElement("div");
     renderWizardStep(el, { ...createInitialState([], 1), step: "result" }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
     const table = el.querySelector("table.mm-num-table");

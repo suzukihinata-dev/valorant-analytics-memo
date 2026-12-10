@@ -18,9 +18,9 @@ Issue #120 (T-0120) / 親の基本設計: `docs/design/basic/obsidian-shell.md`
 
 - [ ] info の画面は何戦目、エージェント、マップの欄を出す
 - [ ] briefing・analysis・freeform はテンプレートの欄を出す(list は「＋項目を追加」ボタンつき)
-- [ ] result の画面は数値欄を `table.mm-num-table` の行(th に項目名、td に入力欄)で出し、各入力欄に data-field を付ける [T-0154 で変更: 格子 → テーブル]
-- [ ] 必須の数値欄(`isRequiredNumField` が true)の項目名に「*」を付け、任意の項目には付けない [T-0154 で追加]
-- [ ] エラーの欄に mm-invalid を付け、理由を同じ行の入力欄の下に出す [T-0154 で変更: 欄の下 → 行内]
+- [x] result の画面は数値欄を `table.mm-num-table` の行(th に項目名、td に入力欄)で出し、各入力欄に data-field を付ける [T-0154 で変更: 格子 → テーブル]
+- [x] 必須の数値欄(`isRequiredNumField` が true)の項目名に「*」を付け、任意の項目には付けない [T-0154 で追加]
+- [x] エラーの欄に mm-invalid を付け、理由を同じ行の入力欄の下に出す [T-0154 で変更: 欄の下 → 行内]
 - [ ] 欄の入力で onChange を新しい state で呼ぶ
 - [ ] 「次へ」「戻る」ボタンで onNext・onBack を呼ぶ(info では「戻る」を出さない)
 - [ ] confirm の画面はプレビューと「保存」ボタンを出す
@@ -45,9 +45,9 @@ Issue #120 (T-0120) / 親の基本設計: `docs/design/basic/obsidian-shell.md`
 
 ## isRequiredNumField
 
-- [ ] score_ally・score_enemy・acs・k・d・a は true [T-0154]
-- [ ] econ・dmg_r など任意の項目と、未知のキーは false [T-0154]
+- [x] score_ally・score_enemy・acs・k・d・a は true [T-0154]
+- [x] econ・dmg_r など任意の項目と、未知のキーは false [T-0154]
 
 ## styles.css
 
-- [ ] `.mm-num-table` を定義し、数値欄の `.mm-grid` を使わない [T-0154]
+- [x] `.mm-num-table` を定義し、数値欄の `.mm-grid` を使わない [T-0154]
