@@ -47,3 +47,8 @@ export async function saveMatch(store: NoteStore, path: string, state: WizardSta
   }
   await store.process(path, (current) => `${current.replace(/\s*$/, "\n")}\n${markdown}`);
 }
+
+/** Day のブリーフィング・分析を、ノートの `## ブリーフィング`・`## 分析` に書く(あれば置き換え)。空なら何もしない。T-0226 のスタブ。 */
+export async function saveDaySection(_store: NoteStore, _path: string, _kind: "briefing" | "analysis", _fields: WizardState["fields"], _settings: PluginSettings): Promise<void> {
+  throw new Error("not implemented");
+}

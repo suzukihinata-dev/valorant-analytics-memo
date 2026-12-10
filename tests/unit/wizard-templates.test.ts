@@ -43,3 +43,20 @@ describe("createInitialState", () => {
     expect(s.fields).toEqual({});
   });
 });
+
+describe("defaultTemplates の新しい構成(T-0226)", () => {
+  const t = defaultTemplates();
+  const fields = (step: string) => t.find((x) => x.step === step)?.fields.map((f) => [f.id, f.label, f.kind]);
+  it.fails("info・briefing・reflection・analysis の順で、見出しは 試合の情報・ブリーフィング・振り返り・分析 [T-0226]", () => {
+    expect(t.map((x) => x.step)).toEqual(["info", "briefing", "reflection", "analysis"]);
+    expect(t.map((x) => x.heading)).toEqual(["試合の情報", "ブリーフィング", "振り返り", "分析"]);
+  });
+  it.fails("欄の id・表示名・kind が設計どおり [T-0226]", () => {
+    expect(fields("info")).toEqual([]);
+    expect(fields("briefing")).toEqual([["reflection", "前回までの反省", "list"], ["focus", "このDayで意識すること", "list"]]);
+    expect(fields("reflection")).toEqual([["review", "振り返り", "text"]]);
+    expect(fields("analysis")).toEqual([["good", "良かった点", "list"], ["issues", "課題", "list"], ["next", "次のDayで試すこと", "list"]]);
+    const ids = t.flatMap((x) => x.fields.map((f) => f.id));
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
