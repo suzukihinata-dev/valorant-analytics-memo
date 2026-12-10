@@ -215,3 +215,9 @@
 .mm-template-bar input.mm-template-name { min-width: 12em; }
 .mm-card .mm-perf-badge { margin-left: auto; }
 .mm-perf-even { background: var(--background-modifier-border); color: var(--text-muted); }
+
+/* ホワイトリスト/ブラックリスト・欠損値 */
+.mm-list-group { display: inline-flex; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s, 6px); overflow: hidden; margin-right: 6px; }
+.mm-list-group .mm-list-mode { border: none; border-radius: 0; box-shadow: none; background: transparent; font-size: var(--font-ui-smaller); }
+.mm-list-group .mm-list-mode.mm-on { background: var(--interactive-accent); color: var(--text-on-accent); }
+.mm-missing-editor { display: flex; flex-direction: column; gap: 4px; }

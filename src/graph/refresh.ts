@@ -3,7 +3,7 @@ import { defaultMetrics } from "./aggregate";
 import { CONFIDENCE_LEVELS } from "./stats";
 import type { KeyValueStore } from "../wizard/types";
 import type { MatchResult } from "../core/types";
-import type { Condition, DashboardState, DashboardView, Filter, GraphViewState, HeatmapSettings, NamedView, TableFilter, TableSettings, TrendSettings } from "./types";
+import type { Condition, DashboardState, DashboardView, Filter, GraphViewState, HeatmapSettings, MissingFilter, NamedView, TableFilter, TableSettings, TrendSettings } from "./types";
 
 export interface Debounced { call(): void; cancel(): void }
 /** 最後の呼び出しから ms 待って1回だけ fn を呼ぶ(既定 500ms)。 */
@@ -55,7 +55,16 @@ function parseFilter(v: unknown): Filter | null {
   if (results) filter.results = results;
   const conditions = parseConditions(f.conditions);
   if (conditions) filter.conditions = conditions;
+  if (f.agentMode === "exclude") filter.agentMode = "exclude";
+  if (f.mapMode === "exclude") filter.mapMode = "exclude";
+  if (f.resultMode === "exclude") filter.resultMode = "exclude";
+  const missing = parseMissing(f.missing);
+  if (missing) filter.missing = missing;
   return filter;
+}
+function parseMissing(v: unknown): MissingFilter | undefined {
+  const o = typeof v === "object" && v !== null ? (v as Record<string, unknown>) : null;
+  return o && (o.mode === "with" || o.mode === "without") && isStrings(o.metrics) ? { mode: o.mode, metrics: [...o.metrics] } : undefined;
 }
 const RESULTS = ["VICTORY", "DEFEAT", "DRAW"];
 function parseResults(v: unknown): MatchResult[] | undefined {
@@ -80,6 +89,9 @@ function parseTableFilter(v: unknown): TableFilter | undefined {
   if (o.performance === "out" || o.performance === "under") f.performance = o.performance;
   const conditions = parseConditions(o.conditions);
   if (conditions) f.conditions = conditions;
+  if (o.resultMode === "exclude") f.resultMode = "exclude";
+  const missing = parseMissing(o.missing);
+  if (missing) f.missing = missing;
   return Object.keys(f).length > 0 ? f : undefined;
 }
 
