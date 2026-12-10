@@ -1020,7 +1020,7 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
   };
   textSetting("canvasFolder", "ステージのキャンバスのフォルダ", "canvasFolder", "マップごとのキャンバス・画像・定点と基本戦術のメモを置きます");
   textSetting("bestPracticeFolder", "ベストプラクティスのフォルダ", "bestPracticeFolder", "共通とピック(エージェント)のメモを置きます");
-  textSetting("afkMetric", "AFK の特徴量の名前", "afkMetric", "手入力の特徴量の名前。0より大きい試合を「不利な状況」として、参考の戦いを選びます");
+  textSetting("afkMetric", "AFK の特徴量の名前", "afkMetric", "手入力の特徴量の名前。試合結果の画面に入力欄が常に出ます(登録は不要)。0より大きい試合を「不利な状況」として、参考の戦いを選びます");
 
   const metrics = node("div", "mm-setting-metrics");
   cur.customMetrics.forEach((name, i) => {
