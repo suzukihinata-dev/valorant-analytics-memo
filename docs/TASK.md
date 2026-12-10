@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v2.0.1 より 8 コミット先行（マージした PR 2 件。前回のリリース v2.0.1 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v2.0.1 より 9 コミット先行（マージした PR 2 件。前回のリリース v2.0.1 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -98,3 +98,10 @@
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
+
+## Backlog（Milestone 未設定）
+
+どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
+
+- [ ] T-0363 [IMP] バージョンを 2.0.2 に上げる (#363)
+- [ ] T-0365 [IMP] ステージのページを Excalidraw(.excalidraw.md)でも生成できるようにする (#365)
