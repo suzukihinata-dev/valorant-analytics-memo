@@ -227,6 +227,5 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i350["T-0350 · IMP<br/>CI を mac-mini のセルフホストランナーで動…"]:::ready
   i352["T-0352 · IMP<br/>ベストプラクティスページの UI の崩れを直す"]:::ready
 ```
