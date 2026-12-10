@@ -103,7 +103,7 @@ flowchart LR
 
 ## v0.6.0 棒グラフとレーダーチャート
 
-進捗：1 / 3 件完了
+進捗：2 / 3 件完了
 
 ```mermaid
 flowchart LR
@@ -114,8 +114,8 @@ flowchart LR
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i212["✓ T-0212 · REQ<br/>棒グラフとレーダーチャート"]:::done
-  i213["T-0213 · BD<br/>棒グラフとレーダーチャート"]:::ready
-  i215["T-0215 · DD<br/>棒グラフとレーダーチャートのモデル・描画・状態・UI"]:::wait
+  i213["✓ T-0213 · BD<br/>棒グラフとレーダーチャート"]:::done
+  i215["T-0215 · DD<br/>棒グラフとレーダーチャートのモデル・描画・状態・UI"]:::ready
   i212 --> i213
   i213 --> i215
 ```
