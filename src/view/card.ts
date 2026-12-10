@@ -1,6 +1,8 @@
 /** scoreboard カード表示のモデル(REQ-042, 044, 045)。基本設計: docs/design/basic/view-graph.md */
 import { computeDerived } from "../core/scoreboard";
 import type { MatchResult, ParsedScoreboard, ScoreboardValues } from "../core/types";
+import type { MatchPoint } from "../graph/types";
+import type { RadarModel } from "../graph/radar";
 
 export interface CardModel {
   /** 上の段: 結果、スコア、エージェント、マップ。 */
@@ -49,4 +51,12 @@ export function resultClass(result: MatchResult | undefined): string {
     case "DRAW": return "mm-result-draw";
     default: return "mm-result-none";
   }
+}
+
+/** この試合と Day の平均の比較の1行(値のない指標は value・dayAvg・diff が null)。 */
+export interface CompareRow { id: string; label: string; value: number | null; dayAvg: number | null; diff: number | null; unknown: boolean }
+export interface MatchCompare { rows: CompareRow[]; radar: RadarModel }
+/** この試合と Day の平均の比較表とレーダーのモデル。dayPoints はその Day の全試合(T-0224 のスタブ)。 */
+export function buildMatchCompare(_dayPoints: MatchPoint[], _matchNumber: number, _custom?: string[]): MatchCompare {
+  throw new Error("not implemented");
 }

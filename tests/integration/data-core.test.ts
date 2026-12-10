@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { dayNoteName, newDayNoteContent, nextDayNumber, parseDayNumber } from "../../src/core/day";
 import { computeDerived, normalizeDecimal, parseScoreboard, serializeScoreboard } from "../../src/core/scoreboard";
-import { loadMatches, renderMatchSection, replaceScoreboardBlock, saveMatchSection, splitMatches } from "../../src/core/note";
+import { getDaySection, getMatchReflections, loadMatches, renderMatchBlock, renderMatchSection, replaceScoreboardBlock, saveMatchSection, setDaySection, splitMatches } from "../../src/core/note";
 import type { NoteStore } from "../../src/core/types";
 
 const BLOCK = ["result: VICTORY", "score: 13-2", "agent: セージ", "acs: 57", "kda: 1/8/7"].join("\n");
@@ -76,6 +76,40 @@ describe("不明 `?`(REQ-039)", () => {
     expect(serializeScoreboard(p.values, p.unknownLines)).toBe(body);
     // 値があれば値が優先される
     expect(serializeScoreboard({ custom: {}, ps: 57, unknown: ["ps"] })).toBe("ps: 57");
+  });
+});
+
+const SC = (n: number, sb: string, refl: string) => `## ${n}戦目\n### 試合結果\n\`\`\`scoreboard\n${sb}\n\`\`\`\n\n### 振り返り\n${refl}\n`;
+describe("Day の節と新しい構成(REQ-015〜017, 022)", () => {
+  const NOTE = `記入日時: x\n\n${SC(1, "ps: 1", "振り返り1")}\n${SC(2, "ps: 2", "振り返り2")}`;
+  it.fails("renderMatchBlock: `## N戦目` / `### 試合結果` / `### 振り返り` の順で、scoreboard ブロックは試合結果の下 [T-0224]", () => {
+    const md = renderMatchBlock(3, "ps: 7", "良かった");
+    expect(md.split("\n").filter((l) => /^#{2,3} /.test(l))).toEqual(["## 3戦目", "### 試合結果", "### 振り返り"]);
+    expect(md.indexOf("```scoreboard")).toBeGreaterThan(md.indexOf("### 試合結果"));
+    expect(md.indexOf("ps: 7")).toBeLessThan(md.indexOf("### 振り返り"));
+    expect(splitMatches(md)[0].scoreboardBody).toBe("ps: 7");
+  });
+  it.fails("getDaySection: `## <heading>` の本文を返し、なければ空文字。コードブロック内の `## ` は見出しにしない [T-0224]", () => {
+    const text = "記入日時: x\n\n## ブリーフィング\n本文1\n本文2\n\n## 1戦目\n```\n## 分析\n```\n";
+    expect(getDaySection(text, "ブリーフィング")).toBe("本文1\n本文2");
+    expect(getDaySection(text, "分析")).toBe("");
+  });
+  it.fails("setDaySection: ブリーフィングは最初の `## ` 見出しの前、分析は末尾に入れ、あれば置き換える。ほかの部分は変えない [T-0224]", () => {
+    const withB = setDaySection(NOTE, "ブリーフィング", "B1");
+    expect(withB.indexOf("## ブリーフィング")).toBeLessThan(withB.indexOf("## 1戦目"));
+    expect(withB.replace(/## ブリーフィング\nB1\n+/, "")).toBe(NOTE);
+    const withA = setDaySection(withB, "分析", "A1");
+    expect(withA.trimEnd().endsWith("A1")).toBe(true);
+    const again = setDaySection(setDaySection(withA, "分析", "A2"), "ブリーフィング", "B2");
+    expect(again.match(/^## 分析$/gm)).toHaveLength(1);
+    expect(again.match(/^## ブリーフィング$/gm)).toHaveLength(1);
+    expect(getDaySection(again, "分析")).toBe("A2");
+    expect(getDaySection(again, "ブリーフィング")).toBe("B2");
+    expect(splitMatches(again).map((m) => m.matchNumber)).toEqual([1, 2]);
+  });
+  it.fails("getMatchReflections: 各試合の `### 振り返り` の本文(なければ含めない)。旧形式は含めない [T-0224]", () => {
+    expect(getMatchReflections(NOTE)).toEqual([{ matchNumber: 1, text: "振り返り1" }, { matchNumber: 2, text: "振り返り2" }]);
+    expect(getMatchReflections("## 1戦目\n### 分析\n旧\n```scoreboard\nps: 1\n```\n")).toEqual([]);
   });
 });
 

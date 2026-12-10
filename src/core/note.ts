@@ -100,3 +100,20 @@ export function replaceMatchSection(noteText: string, matchNumber: number, secti
 export async function saveMatchSection(store: NoteStore, path: string, matchNumber: number, sectionText: string): Promise<void> {
   await store.process(path, (current) => replaceMatchSection(current, matchNumber, sectionText));
 }
+
+/** `## <heading>` の節の本文(次の `## ` 見出しの手前まで。コードブロック内の `## ` は見出しとみなさない)。なければ空文字。T-0224 のスタブ。 */
+export function getDaySection(_text: string, _heading: string): string {
+  throw new Error("not implemented");
+}
+/** Day の節を置き換える(なければ追加。`ブリーフィング` は最初の `## ` 見出しの前、ほかは末尾。ほかの部分は変えない)。T-0224 のスタブ。 */
+export function setDaySection(_text: string, _heading: string, _markdown: string): string {
+  throw new Error("not implemented");
+}
+/** 各 `## N戦目` の `### 振り返り` の本文(なければ含めない)。T-0224 のスタブ。 */
+export function getMatchReflections(_text: string): { matchNumber: number; text: string }[] {
+  throw new Error("not implemented");
+}
+/** 新しい構成の試合: `## N戦目` / `### 試合結果`(scoreboard ブロック)/ `### 振り返り`。T-0224 のスタブ。 */
+export function renderMatchBlock(_matchNumber: number, _scoreboardBody: string, _reflectionMarkdown: string): string {
+  throw new Error("not implemented");
+}
