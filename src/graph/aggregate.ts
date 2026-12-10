@@ -3,6 +3,7 @@ import { loadMatches } from "../core/note";
 import { computeDerived, parseScoreboard } from "../core/scoreboard";
 import type { NoteStore } from "../core/types";
 import { summarizeRounds } from "../core/rounds";
+import { parseTeam } from "../core/team";
 import type { Condition, Filter, MatchPoint, MetricId, MissingFilter } from "./types";
 
 export interface MetricDef { id: MetricId; label: string }
@@ -16,6 +17,7 @@ const BASE_METRICS: MetricDef[] = [
   { id: "defuse_r", label: "スパイク解除/R" },
   { id: "atk_w", label: "攻撃ラウンド勝ち" }, { id: "atk_l", label: "攻撃ラウンド負け" }, { id: "def_w", label: "防衛ラウンド勝ち" }, { id: "def_l", label: "防衛ラウンド負け" },
   { id: "atk_wr", label: "攻撃勝率(%)" }, { id: "def_wr", label: "防衛勝率(%)" },
+  { id: "team_ps", label: "味方平均PS" }, { id: "enemy_ps", label: "敵平均PS" }, { id: "ps_gap", label: "PS差(味方−敵)" },
 ];
 
 export function allMetrics(custom: string[]): MetricDef[] {
@@ -45,9 +47,25 @@ export function categoryMetrics(points: MatchPoint[]): MetricDef[] {
     ...uniq(points.map((p) => p.values.map)).map((m) => ({ id: `${MAP_PREFIX}${m}`, label: metricLabel(`${MAP_PREFIX}${m}`) })),
   ];
 }
+/** 味方(自分と他のメンバー)と敵の平均PS、その差と、平均に対する差の割合(%)。敵または味方の PS がなければ null。 */
+export function strengthOf(point: MatchPoint): { ally: number; enemy: number; gap: number; gapPct: number } | null {
+  const avg = (xs: (number | undefined)[]): number | null => {
+    const v = xs.filter((x): x is number => typeof x === "number");
+    return v.length === 0 ? null : v.reduce((a, b) => a + b, 0) / v.length;
+  };
+  const ally = avg([point.values.ps, ...(point.team ?? []).map((m) => m.ps)]);
+  const enemy = avg((point.enemy ?? []).map((m) => m.ps));
+  if (ally === null || enemy === null) return null;
+  const mean = (ally + enemy) / 2;
+  return { ally, enemy, gap: ally - enemy, gapPct: mean === 0 ? 0 : ((ally - enemy) / mean) * 100 };
+}
 /** 試合の指標の値。欠けていれば null。K/D は自動計算。 */
 export function metricValue(point: MatchPoint, metric: MetricId): number | null {
   const v = point.values;
+  if (metric === "team_ps" || metric === "enemy_ps" || metric === "ps_gap") {
+    const s = strengthOf(point);
+    return s === null ? null : metric === "team_ps" ? s.ally : metric === "enemy_ps" ? s.enemy : s.gap;
+  }
   if (/^(atk|def)_(w|l|wr)$/.test(metric)) {
     // ラウンドごとの記録(攻撃/防衛)から出す特徴量。記録がなければ値なし
     if (!v.rounds || v.rounds.length === 0) return null;
@@ -70,7 +88,11 @@ export async function collectPoints(store: NoteStore, folder: string): Promise<M
   const points: MatchPoint[] = [];
   for (const { day, match, path } of await loadMatches(store, folder)) {
     if (match.scoreboardBody === undefined) continue;
-    points.push({ day, matchNumber: match.matchNumber, path, values: parseScoreboard(match.scoreboardBody).values, label: `D${day}-${match.matchNumber}` });
+    points.push({
+      day, matchNumber: match.matchNumber, path, values: parseScoreboard(match.scoreboardBody).values, label: `D${day}-${match.matchNumber}`,
+      ...(match.teamBody ? { team: parseTeam(match.teamBody).members } : {}),
+      ...(match.enemyBody ? { enemy: parseTeam(match.enemyBody).members } : {}),
+    });
   }
   return points;
 }

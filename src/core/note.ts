@@ -1,6 +1,6 @@
 /** ノート内の試合の切り出しと、1試合だけの安全な書き換え(REQ-022, 050, 091, 093)。 */
 import { parseDayNumber } from "./day";
-import { findTeamBlock } from "./team";
+import { findEnemyBlock, findMemberBlock, findTeamBlock } from "./team";
 import type { MatchSection, NoteStore } from "./types";
 
 /** ノート本文を `## N戦目` 単位に分ける。各セクションの最初の scoreboard ブロックだけを対象にする。 */
@@ -34,12 +34,14 @@ export function splitMatches(noteText: string): MatchSection[] {
     const sec = lines.slice(h, end);
     const blk = findScoreboardBlock(sec);
     const team = findTeamBlock(sec);
+    const enemy = findEnemyBlock(sec);
     out.push({
       matchNumber: Number(m[1]),
       headingLine: h,
       text: sec.join("\n"),
       scoreboardBody: blk ? sec.slice(blk.start + 1, blk.end).join("\n") : undefined,
       teamBody: team ? sec.slice(team.start + 1, team.end).join("\n") : undefined,
+      enemyBody: enemy ? sec.slice(enemy.start + 1, enemy.end).join("\n") : undefined,
     });
   });
   return out;
@@ -78,6 +80,13 @@ export function replaceScoreboardBlock(noteText: string, matchNumber: number, ne
 
 /** N戦目の team ブロック(他のメンバーのスコアボード)を、書き換える・足す・消す(body が null)。ほかの部分は 1 文字も変えない。 */
 export function replaceTeamBlock(noteText: string, matchNumber: number, body: string | null): string {
+  return replaceMemberBlock(noteText, matchNumber, "team", body);
+}
+/** N戦目の enemy ブロック(敵チームのスコアボード。T-0343)を、書き換える・足す・消す。 */
+export function replaceEnemyBlock(noteText: string, matchNumber: number, body: string | null): string {
+  return replaceMemberBlock(noteText, matchNumber, "enemy", body);
+}
+function replaceMemberBlock(noteText: string, matchNumber: number, lang: "team" | "enemy", body: string | null): string {
   const lines = noteText.split("\n");
   const heads = level2Headings(lines);
   const idx = heads.findIndex((h) => new RegExp(`^## ${matchNumber}戦目\\s*$`).test(lines[h]));
@@ -86,19 +95,20 @@ export function replaceTeamBlock(noteText: string, matchNumber: number, body: st
   const to = idx + 1 < heads.length ? heads[idx + 1] : lines.length;
   const cr = noteText.includes("\r\n") ? "\r" : "";
   const sec = lines.slice(from, to);
-  const team = findTeamBlock(sec);
-  if (team) {
-    if (body === null) lines.splice(from + team.start, team.end - team.start + 1);
-    else lines.splice(from + team.start + 1, team.end - team.start - 1, ...body.split(/\r?\n/).map((l) => l + cr));
+  const block = findMemberBlock(sec, lang);
+  if (block) {
+    if (body === null) lines.splice(from + block.start, block.end - block.start + 1);
+    else lines.splice(from + block.start + 1, block.end - block.start - 1, ...body.split(/\r?\n/).map((l) => l + cr));
   } else if (body !== null) {
     const bodyLines = body.split(/\r?\n/).map((l) => l + cr);
-    const blk = findScoreboardBlock(sec);
-    if (blk) {
-      lines.splice(from + blk.end + 1, 0, "```team" + cr, ...bodyLines, "```" + cr);
+    // 置く位置: enemy は team の次(なければ scoreboard の次)、team は scoreboard の次
+    const anchor = (lang === "enemy" ? findTeamBlock(sec) : null) ?? findScoreboardBlock(sec);
+    if (anchor) {
+      lines.splice(from + anchor.end + 1, 0, `\`\`\`${lang}` + cr, ...bodyLines, "```" + cr);
     } else {
       let p = to;
       while (p > from + 1 && lines[p - 1].trim() === "") p--;
-      lines.splice(p, 0, "```team" + cr, ...bodyLines, "```" + cr);
+      lines.splice(p, 0, `\`\`\`${lang}` + cr, ...bodyLines, "```" + cr);
     }
   }
   return lines.join("\n");
@@ -182,9 +192,10 @@ export function getMatchReflections(text: string): { matchNumber: number; text: 
   return out;
 }
 /** 新しい構成の試合: `## N戦目` / `### 試合結果`(scoreboard ブロック)/ `### 振り返り`(空なら出さない)。 */
-export function renderMatchBlock(matchNumber: number, scoreboardBody: string, reflectionMarkdown: string, teamBody = ""): string {
+export function renderMatchBlock(matchNumber: number, scoreboardBody: string, reflectionMarkdown: string, teamBody = "", enemyBody = ""): string {
   const lines = [`## ${matchNumber}戦目`, "### 試合結果", "```scoreboard", scoreboardBody, "```"];
   if (teamBody.trim() !== "") lines.push("```team", teamBody, "```");
+  if (enemyBody.trim() !== "") lines.push("```enemy", enemyBody, "```");
   if (reflectionMarkdown.trim() !== "") lines.push("", "### 振り返り", reflectionMarkdown.trim());
   return lines.join("\n") + "\n";
 }

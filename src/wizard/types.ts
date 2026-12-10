@@ -39,6 +39,8 @@ export interface WizardState {
   scoreboard: ScoreboardInput;
   /** 他のメンバー(味方)のスコアボードの入力。1人1行(キーは name・agent・ps・k・d・a・trade・fb・plants・defuses。T-0267 で追加)。 */
   team?: TeamMemberInput[];
+  /** 敵チームのスコアボードの入力(PS と K/D/A のみ。最大5人。T-0343 で追加)。 */
+  enemy?: TeamMemberInput[];
 }
 
 export interface FieldError {

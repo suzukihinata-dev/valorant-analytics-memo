@@ -1,6 +1,6 @@
 import { ItemView, MarkdownRenderer, Modal, Notice, Plugin, PluginSettingTab, type App, type MarkdownPostProcessorContext, type WorkspaceLeaf } from "obsidian";
 import { copyDayForAi, currentDay } from "./ai/copy";
-import { renameCustomKey, replaceScoreboardBlock, replaceTeamBlock, splitMatches } from "./core/note";
+import { renameCustomKey, replaceEnemyBlock, replaceScoreboardBlock, replaceTeamBlock, splitMatches } from "./core/note";
 import { parseScoreboard, serializeScoreboard } from "./core/scoreboard";
 import { parseTeam, serializeTeam, teamToInput, toTeamMembers, type TeamMemberInput } from "./core/team";
 import type { NoteStore, ScoreboardValues } from "./core/types";
@@ -37,6 +37,7 @@ export default class MatchMemoPlugin extends Plugin {
     this.registerView(DASHBOARD_VIEW_TYPE, (leaf) => new DashboardView(leaf, this));
     this.registerMarkdownCodeBlockProcessor("scoreboard", (source, el, ctx) => this.renderBlock(source, el, ctx));
     this.registerMarkdownCodeBlockProcessor("team", (source, el) => { renderTeamTable(el, parseTeam(source).members); }); // 他のメンバーのスコアボード(REQ-115)
+    this.registerMarkdownCodeBlockProcessor("enemy", (source, el) => { renderTeamTable(el, parseTeam(source).members, "enemy"); }); // 敵チームのスコアボード(T-0343)
 
     const actions: Record<string, () => Promise<void>> = {
       "start-new-day": () => this.startDay(),
@@ -136,7 +137,8 @@ export default class MatchMemoPlugin extends Plugin {
       if (!owner) throw new Error("この scoreboard が属する N戦目が見つかりません");
       const input: ScoreboardInput = scoreboardToInput(parsed.values);
       const team = parseTeam(owner.teamBody ?? "");
-      new WizardModal(this.app, this, { kind: "block", path: ctx.sourcePath, matchNumber: owner.matchNumber, input, unknownLines: parsed.unknownLines, team: teamToInput(team.members), teamUnreadable: team.unreadable.map((u) => u.text) }).open();
+      const enemy = parseTeam(owner.enemyBody ?? "");
+      new WizardModal(this.app, this, { kind: "block", path: ctx.sourcePath, matchNumber: owner.matchNumber, input, unknownLines: parsed.unknownLines, team: teamToInput(team.members), teamUnreadable: team.unreadable.map((u) => u.text), enemy: teamToInput(enemy.members), enemyUnreadable: enemy.unreadable.map((u) => u.text) }).open();
     });
     renderCard(el, buildCardModel(parsed), onEdit);
     // この試合と Day の平均の比較(Day に2試合以上あるとき。REQ-048)
@@ -186,7 +188,7 @@ class DayModal extends Modal {
 
 type WizardTarget =
   | { kind: "new"; path: string }
-  | { kind: "block"; path: string; matchNumber: number; input: ScoreboardInput; unknownLines: string[]; team: TeamMemberInput[]; teamUnreadable: string[] };
+  | { kind: "block"; path: string; matchNumber: number; input: ScoreboardInput; unknownLines: string[]; team: TeamMemberInput[]; teamUnreadable: string[]; enemy: TeamMemberInput[]; enemyUnreadable: string[] };
 
 class WizardModal extends Modal {
   private state!: WizardState;
@@ -200,7 +202,7 @@ class WizardModal extends Modal {
     this.modalEl.classList.add("mm-modal-wizard"); // 表が見切れないよう、ウィンドウを広げる
     const matches = (await loadMatches(this.plugin.store, this.plugin.settings.folder)).map((m) => m.match);
     if (this.target.kind === "block") {
-      this.state = { step: "result", matchNumber: this.target.matchNumber, fields: {}, scoreboard: this.target.input, team: this.target.team };
+      this.state = { step: "result", matchNumber: this.target.matchNumber, fields: {}, scoreboard: this.target.input, team: this.target.team, enemy: this.target.enemy };
     } else {
       const draft = await createDraftManager(this.plugin.kv).load();
       const here = matches.length; // 1つ前までの試合から、前回値を初期値にする
@@ -252,7 +254,9 @@ class WizardModal extends Modal {
         // 他のメンバーのブロックも書き換える(読めなかった行は残す。メンバーも読めない行もなければブロックを消す)
         const teamLines = [serializeTeam(toTeamMembers(this.state.team ?? [])), ...this.target.teamUnreadable].filter((l) => l !== "");
         const teamBody = teamLines.length === 0 ? null : teamLines.join("\n");
-        await this.plugin.store.process(this.target.path, (t) => replaceTeamBlock(replaceScoreboardBlock(t, n, body), n, teamBody));
+        const enemyLines = [serializeTeam(toTeamMembers(this.state.enemy ?? [])), ...this.target.enemyUnreadable].filter((l) => l !== "");
+        const enemyBody = enemyLines.length === 0 ? null : enemyLines.join("\n");
+        await this.plugin.store.process(this.target.path, (t) => replaceEnemyBlock(replaceTeamBlock(replaceScoreboardBlock(t, n, body), n, teamBody), n, enemyBody));
       } else {
         await saveMatch(this.plugin.store, this.target.path, this.state, this.plugin.settings, "append");
         await createDraftManager(this.plugin.kv).clear();
