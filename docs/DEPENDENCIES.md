@@ -227,6 +227,5 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i297["T-0297 · IMP<br/>試合結果のカードにアウトパフォーム/アンダーパフォーム…"]:::ready
   i298["T-0298 · IMP<br/>ダッシュボードのフィルターに欠損値の有無とホワイトリス…"]:::ready
 ```
