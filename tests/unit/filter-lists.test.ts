@@ -88,6 +88,22 @@ describe("画面: 欠損値", () => {
     (rowOf(on.el, ".mm-filter", "missing").querySelector('button[data-missing="all"]') as HTMLElement).click();
     expect(on.states.at(-1)?.filter.missing).toBeUndefined();
   });
+  it("対象の特徴量を「すべて選択」「すべて解除」でまとめて切り替えられる(全体・一覧表とも)", () => {
+    const m = mount(ST({ filter: { ...F, performance: "all", missing: { mode: "without", metrics: ["ps"] } } }));
+    const row = rowOf(m.el, ".mm-filter", "missing");
+    const ids = Array.from(row.querySelectorAll<HTMLButtonElement>("button.mm-missing-metric")).map((b) => b.dataset.metric);
+    (row.querySelector("button.mm-missing-all") as HTMLElement).click();
+    expect(m.states.at(-1)?.filter.missing).toEqual({ mode: "without", metrics: ids });
+    expect(ids.length).toBeGreaterThan(10);
+    (row.querySelector("button.mm-missing-none") as HTMLElement).click();
+    expect(m.states.at(-1)?.filter.missing).toEqual({ mode: "without", metrics: [] });
+    const t = mount(ST({ table: { metrics: ["ps"], filter: { missing: { mode: "with", metrics: [] } } } }));
+    (rowOf(t.el, ".mm-table-filter", "missing").querySelector("button.mm-missing-all") as HTMLElement).click();
+    expect(t.states.at(-1)?.table.filter?.missing?.metrics.length).toBeGreaterThan(10);
+  });
+  it("モードが「すべて」のときは、まとめて選ぶボタンを出さない", () => {
+    expect(mount(ST()).el.querySelector(".mm-missing-all")).toBeNull();
+  });
   it("一覧表にも欠損値の行がある", () => {
     const { el, states } = mount(ST());
     (rowOf(el, ".mm-table-filter", "missing").querySelector('button[data-missing="without"]') as HTMLElement).click();

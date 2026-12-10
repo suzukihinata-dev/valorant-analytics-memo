@@ -57,4 +57,10 @@ describe("styles.css", () => {
     expect(css).toMatch(/\.modal\.mm-modal-wizard\s*\{[^}]*width:\s*min\(\d+px,\s*9\dvw\)/);
     expect(css).toMatch(/\.mm-day-ref-rendered/);
   });
+  it("試合ウィンドウは Obsidian 標準の幅指定に負けず、内容が見切れないようスクロールできる", () => {
+    expect(css).toMatch(/\.modal-container \.modal\.mm-modal-wizard\s*\{[^}]*width:\s*min\(1100px,\s*96vw\)[^}]*max-width:\s*96vw/);
+    expect(css).toMatch(/\.modal-container \.modal\.mm-modal-wizard \.modal-content\s*\{[^}]*overflow:\s*auto/);
+    expect(css).toMatch(/\.mm-modal-wizard \.mm-wizard\s*\{[^}]*min-width:\s*0/);
+    expect(css).toMatch(/\.mm-modal-wizard \.mm-team-table select\s*\{[^}]*width:\s*auto/); // メンバーの表のエージェント欄が幅いっぱいに広がらない
+  });
 });

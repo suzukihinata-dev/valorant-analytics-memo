@@ -1,0 +1,52 @@
+// @vitest-environment happy-dom
+// 今の Valorant は試合後に ACS を表示しないので、ACS を画面から外す(昔の ACS のデータがあるときだけ出す。T-0329)
+import { describe, expect, it } from "vitest";
+import { parseScoreboard, serializeScoreboard } from "../../src/core/scoreboard";
+import { defaultDashboard } from "../../src/graph/refresh";
+import { renderDashboard, renderGraphView, renderWizardStep } from "../../src/shell/dom";
+import { defaultTemplates } from "../../src/wizard/flow";
+import { scoreboardToInput, toScoreboardValues } from "../../src/wizard/validation";
+import type { MatchPoint } from "../../src/graph/types";
+
+const pt = (n: number, v: object): MatchPoint => ({ day: 1, matchNumber: n, path: "p.md", label: `D1-${n}`, values: { custom: {}, ps: 50 * n, k: 1, d: 1, a: 1, result: "VICTORY", ...v } as MatchPoint["values"] });
+const none = [pt(1, {}), pt(2, {})];
+const legacy = [pt(1, { acs: 200 }), pt(2, {})];
+const graph = (pts: MatchPoint[]) => {
+  const el = document.createElement("div");
+  renderGraphView(el, pts, { filter: { range: { kind: "all" }, agents: [], maps: [] }, metrics: ["ps"], movingAverage: false }, [], { onState() {}, onOpenMatch() {}, onRecord() {} });
+  return el;
+};
+const dash = (pts: MatchPoint[]) => {
+  const el = document.createElement("div");
+  renderDashboard(el, pts, defaultDashboard(), { customMetrics: [], derived: [] }, { onState() {}, onOpenMatch() {}, onRecord() {} });
+  return el;
+};
+
+describe("ACS を画面から外す", () => {
+  it("入力画面に ACS の欄がない", () => {
+    const el = document.createElement("div");
+    renderWizardStep(el, { step: "result", matchNumber: 1, fields: {}, scoreboard: {} }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
+    expect(el.querySelector('[data-field="acs"]')).toBeNull();
+  });
+  it("ACS のデータがなければ、スコアの推移・ダッシュボードの特徴量の選択肢、一覧表の列、まとめに出さない", () => {
+    const g = graph(none);
+    expect(g.querySelector('button.mm-chip[data-metric="acs"]')).toBeNull();
+    expect(g.querySelector('th[data-sort="acs"]')).toBeNull();
+    expect(g.querySelector(".mm-summary")?.textContent).not.toContain("ACS");
+    const d = dash(none);
+    expect(d.querySelector('button[data-metric="acs"]')).toBeNull();
+    expect(d.querySelector(".mm-dash-summary")?.textContent).not.toContain("ACS");
+  });
+  it("昔の ACS のデータがあるときは、これまでどおり選択肢・列・まとめに出す", () => {
+    const g = graph(legacy);
+    expect(g.querySelector('button.mm-chip[data-metric="acs"]')).not.toBeNull();
+    expect(g.querySelector('th[data-sort="acs"]')).not.toBeNull();
+    expect(g.querySelector(".mm-summary")?.textContent).toContain("平均ACS");
+    expect(dash(legacy).querySelector('button.mm-heat-metric[data-metric="acs"]')).not.toBeNull();
+  });
+  it("昔の ACS の値は、カードの編集で開いて保存しても消えない", () => {
+    const parsed = parseScoreboard("result: VICTORY\nps: 57\nacs: 200\nkda: 1/2/3");
+    const body = serializeScoreboard(toScoreboardValues(scoreboardToInput(parsed.values)));
+    expect(body).toContain("acs: 200");
+  });
+});

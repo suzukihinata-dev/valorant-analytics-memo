@@ -12,7 +12,7 @@ import { applyDerived, formulaNames } from "../graph/formula";
 import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, applyTableFilter, performanceOf, isSignificant, pairKey, relatedOpacity, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
 import { buildRadarModel, defaultRadar, renderRadarSvg } from "../graph/radar";
 import { computeSummary } from "../graph/summary";
-import { addDerived, removeDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
+import { addDerived, removeDerived, renameCustom, updateDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
 import type { Condition, DashboardState, MissingFilter, DashboardView, NamedView, DerivedDef, Filter, GraphViewState, MatchPoint } from "../graph/types";
 
 export interface WizardHandlers {
@@ -126,7 +126,7 @@ function renderCompare(compare: MatchCompare): HTMLElement {
 }
 const NUM_FIELDS: [string, string][] = [
   ["score_ally", "味方スコア"], ["score_enemy", "敵スコア"], ["ps", "PS"], ["k", "キル"], ["d", "デス"], ["a", "アシスト"],
-  ["trade", "トレード"], ["fb", "ファーストブラッド"], ["plants", "スパイク設置"], ["defuses", "スパイク解除"], ["acs", "ACS"],
+  ["trade", "トレード"], ["fb", "ファーストブラッド"], ["plants", "スパイク設置"], ["defuses", "スパイク解除"],
   ["dmg_r", "ダメージ/R"], ["kill_r", "調整済みキル/R"], ["death_r", "調整済みデス/R"], ["trade_r", "トレード/R"], ["assist_r", "アシスト/R"],
   ["ability_r", "補助系使用量/R"], ["plant_r", "スパイク設置/R"], ["defuse_r", "スパイク解除/R"],
 ];
@@ -357,10 +357,20 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     const rerr = errorOf("result");
     if (rerr) root.append(node("div", "mm-error", rerr.message));
     root.append(choiceSelect("agent", "エージェント"), choiceSelect("map", "マップ"));
+    // 追加した特徴量(手入力。AFK など)は、長い数値表の下に埋もれないよう、見出しをつけて数値表の上に出す
+    if ((options.customMetrics ?? []).length > 0) {
+      const section = node("div", "mm-custom-section");
+      section.append(node("div", "mm-custom-title", "追加の指標"));
+      const ctable = node("table", "mm-num-table mm-custom-table");
+      const cbody = node("tbody", "");
+      for (const name of options.customMetrics ?? []) cbody.append(customRow(name));
+      ctable.append(cbody);
+      section.append(ctable);
+      root.append(section);
+    }
     const table = node("table", "mm-num-table");
     const tbody = node("tbody", "");
     for (const [k, label] of NUM_FIELDS) tbody.append(numRow(k, label));
-    for (const name of options.customMetrics ?? []) tbody.append(customRow(name));
     table.append(tbody);
     root.append(table);
     root.append(teamEditor());
@@ -409,6 +419,9 @@ function styleToneCell(td: HTMLElement, c: CellClass): void {
   if (c.tone === "bad") td.classList.add("mm-bad");
   if (c.strong) td.classList.add("mm-strong");
 }
+/** 今の Valorant は試合後に ACS を表示しないので、ACS の値がある昔のデータがあるときだけ、特徴量の選択肢・表の列に出す。 */
+const hasAcs = (points: MatchPoint[]): boolean => points.some((p) => p.values.acs !== undefined);
+const visibleMetrics = (points: MatchPoint[], custom: string[]) => allMetrics(custom).filter((m) => m.id !== "acs" || hasAcs(points));
 const TABLE_COLUMNS: { key: SortKey; label: string; metric?: string; cell: (p: MatchPoint) => string }[] = [
   { key: "match", label: "Dayと試合", cell: (p) => p.label },
   { key: "result", label: "結果", cell: (p) => p.values.result ?? missing(p, ["result"]) },
@@ -543,6 +556,14 @@ function missingEditor(cur: MissingFilter | undefined, defs: { id: string; label
     box.append(node("div", "mm-filter-note", cur.mode === "with"
       ? "選んだ特徴量のどれかが欠損(未入力・不明)の試合だけを残します"
       : "選んだ特徴量は欠損を許さず、欠損のある試合を除きます。選ばなかった特徴量の欠損は許容します(特徴量を選んでください)"));
+    // まとめて選ぶ・解除する
+    const bulk = node("div", "mm-filter-chips");
+    const all = node("button", "mm-bulk mm-missing-all", "すべて選択");
+    all.addEventListener("click", () => onChange({ mode: cur.mode, metrics: defs.map((d) => d.id) }));
+    const none = node("button", "mm-bulk mm-missing-none", "すべて解除");
+    none.addEventListener("click", () => onChange({ mode: cur.mode, metrics: [] }));
+    bulk.append(all, none);
+    box.append(bulk);
     const chips = node("div", "mm-filter-chips");
     for (const m of defs) {
       const on = cur.metrics.includes(m.id);
@@ -670,8 +691,9 @@ function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewSt
   filterRow.append(options("mm-agent", uniq(points.map((p) => p.values.agent)), state.filter.agents), options("mm-map", uniq(points.map((p) => p.values.map)), state.filter.maps));
   root.append(filterRow);
   // 指標のチップ
+  const metricDefs = visibleMetrics(points, customMetrics);
   const chips = node("div", "mm-chips");
-  for (const m of allMetrics(customMetrics)) {
+  for (const m of metricDefs) {
     const on = state.metrics.includes(m.id);
     const chip = node("button", `mm-chip${on ? " mm-on" : ""}`, m.label);
     chip.dataset.metric = m.id;
@@ -714,7 +736,7 @@ function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewSt
   radarBox.append(node("div", "mm-chart-title", "レーダーチャート"));
   const controls = node("div", "mm-radar-controls");
   const emitRadar = (next: typeof radar) => handlers.onState({ ...state, radar: next });
-  for (const m of allMetrics(customMetrics)) {
+  for (const m of metricDefs) {
     const label = node("label", "mm-check");
     const box = document.createElement("input");
     box.type = "checkbox";
@@ -722,7 +744,7 @@ function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewSt
     box.value = m.id;
     box.checked = radar.metrics.includes(m.id);
     box.addEventListener("change", () => {
-      const next = box.checked ? allMetrics(customMetrics).map((x) => x.id).filter((id) => id === m.id || radar.metrics.includes(id)) : radar.metrics.filter((id) => id !== m.id);
+      const next = box.checked ? metricDefs.map((x) => x.id).filter((id) => id === m.id || radar.metrics.includes(id)) : radar.metrics.filter((id) => id !== m.id);
       if (next.length < 3) { box.checked = true; return; } // 軸は3つ以上
       emitRadar({ ...radar, metrics: next });
     });
@@ -768,13 +790,14 @@ function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewSt
   const thead = document.createElement("thead");
   const headRow = document.createElement("tr");
   const tbody = document.createElement("tbody");
-  const stats = Object.fromEntries(TABLE_COLUMNS.flatMap((c) => (c.metric ? [[c.metric, metricStats(filtered, c.metric)]] : [])));
+  const columns = TABLE_COLUMNS.filter((c) => c.key !== "acs" || hasAcs(points)); // ACS の列は、昔の ACS のデータがあるときだけ
+  const stats = Object.fromEntries(columns.flatMap((c) => (c.metric ? [[c.metric, metricStats(filtered, c.metric)]] : [])));
   const fill = () => {
     tbody.replaceChildren();
     for (const p of sortPoints(filtered, sortKey, asc)) {
       const tr = document.createElement("tr");
       tr.addEventListener("click", () => handlers.onOpenMatch(p.path, p.matchNumber));
-      for (const c of TABLE_COLUMNS) {
+      for (const c of columns) {
         const td = node("td", "", c.cell(p));
         if (c.key === "diff") styleDiffCell(td, scoreDiffOf(p));
         if (c.metric) {
@@ -786,7 +809,7 @@ function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewSt
       tbody.append(tr);
     }
   };
-  for (const c of TABLE_COLUMNS) {
+  for (const c of columns) {
     const th = node("th", "", c.label);
     th.dataset.sort = c.key;
     th.addEventListener("click", () => {
@@ -803,13 +826,18 @@ function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewSt
 }
 
 /** 設定画面を描く。変更のたびに onChange を呼ぶ。 */
-export function renderSettings(el: HTMLElement, settings: PluginSettings, onChange: (next: PluginSettings) => void): void {
+export interface SettingsHooks {
+  /** 特徴量の名前を変えたとき(保存済みの設定やノートの値を新しい名前に移すため。T-0323 で追加)。 */
+  onRenameMetric?(kind: "custom" | "derived", from: string, to: string): void;
+}
+export function renderSettings(el: HTMLElement, settings: PluginSettings, onChange: (next: PluginSettings) => void, hooks: SettingsHooks = {}, editing: { kind: "custom" | "derived"; name: string } | null = null): void {
   let cur = settings;
   const apply = (next: PluginSettings, rerender = false) => {
     cur = next;
     onChange(cur);
-    if (rerender) renderSettings(el, cur, onChange);
+    if (rerender) renderSettings(el, cur, onChange, hooks);
   };
+  const edit = (kind: "custom" | "derived", name: string | null) => renderSettings(el, cur, onChange, hooks, name === null ? null : { kind, name });
   el.replaceChildren();
   const root = node("div", "mm-settings");
   const row = (label: string, control: HTMLElement) => {
@@ -826,9 +854,32 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
   const metrics = node("div", "mm-setting-metrics");
   cur.customMetrics.forEach((name, i) => {
     const line = node("div", "mm-metric-row");
+    if (editing?.kind === "custom" && editing.name === name) {
+      // 名前の編集(ノートに書いてある値も新しい名前に移す)
+      const input = document.createElement("input");
+      input.className = "mm-metric-edit-name";
+      input.value = name;
+      const err = node("div", "mm-metric-edit-error mm-error", "");
+      const save = node("button", "mm-metric-save", "保存");
+      save.addEventListener("click", () => {
+        const r = renameCustom(cur, name, input.value);
+        if (r.error !== null) { err.textContent = r.error; return; }
+        const to = input.value.trim();
+        apply(r.settings);
+        if (to !== name) hooks.onRenameMetric?.("custom", name, to);
+        edit("custom", null);
+      });
+      const cancel = node("button", "mm-metric-cancel", "キャンセル");
+      cancel.addEventListener("click", () => edit("custom", null));
+      line.append(input, save, cancel, node("div", "mm-metric-edit-note mm-derived-hint", "名前を変えると、ノートの scoreboard に書いてあるこの特徴量の値と、ダッシュボード・グラフの保存設定も新しい名前に書き換えます。"), err);
+      metrics.append(line);
+      return;
+    }
+    const editBtn = node("button", "mm-metric-edit", "編集");
+    editBtn.addEventListener("click", () => edit("custom", name));
     const del = node("button", "mm-remove-metric", "削除");
     del.addEventListener("click", () => apply({ ...cur, customMetrics: cur.customMetrics.filter((_, j) => j !== i) }, true));
-    line.append(node("span", "mm-metric-name", name), del);
+    line.append(node("span", "mm-metric-name", name), editBtn, del);
     metrics.append(line);
   });
   const newMetric = document.createElement("input");
@@ -848,9 +899,35 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
   derived.append(node("span", "mm-setting-label", "計算で作る特徴量"));
   for (const d of cur.derivedMetrics) {
     const line = node("div", "mm-derived-row");
+    if (editing?.kind === "derived" && editing.name === d.name) {
+      // 名前と式の編集
+      const eName = document.createElement("input");
+      eName.className = "mm-derived-edit-name";
+      eName.value = d.name;
+      const eFormula = document.createElement("input");
+      eFormula.className = "mm-derived-edit-formula";
+      eFormula.value = d.formula;
+      const eErr = node("div", "mm-derived-error mm-error", "");
+      const save = node("button", "mm-derived-save", "保存");
+      save.addEventListener("click", () => {
+        const r = updateDerived(cur, d.name, eName.value, eFormula.value);
+        if (r.error !== null) { eErr.textContent = r.error; return; }
+        const to = eName.value.trim();
+        apply(r.settings);
+        if (to !== d.name) hooks.onRenameMetric?.("derived", d.name, to);
+        edit("derived", null);
+      });
+      const cancel = node("button", "mm-derived-cancel", "キャンセル");
+      cancel.addEventListener("click", () => edit("derived", null));
+      line.append(eName, eFormula, save, cancel, eErr);
+      derived.append(line);
+      continue;
+    }
+    const editBtn = node("button", "mm-derived-edit", "編集");
+    editBtn.addEventListener("click", () => edit("derived", d.name));
     const del = node("button", "mm-derived-remove", "削除");
     del.addEventListener("click", () => apply(removeDerived(cur, d.name), true));
-    line.append(node("span", "mm-derived-name-text", d.name), node("span", "mm-derived-formula-text", d.formula), del);
+    line.append(node("span", "mm-derived-name-text", d.name), node("span", "mm-derived-formula-text", d.formula), editBtn, del);
     derived.append(line);
   }
   const dName = document.createElement("input");
@@ -1007,7 +1084,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   const custom = [...new Set([...ctx.customMetrics, ...ctx.derived.map((d) => d.name)])];
   const all = applyDerived(points, ctx.derived, ctx.customMetrics);
   const filtered = applyDashboardFilter(all, state.filter, state.trend.metrics);
-  const defs = allMetrics(custom);
+  const defs = visibleMetrics(points, custom);
   const emit = (next: Partial<DashboardState>) => handlers.onState({ ...state, ...next });
   const w = el.clientWidth;
   // テンプレート(推移・ヒートマップ)と分析設定(ページ全体)。空になったらキーごと消す

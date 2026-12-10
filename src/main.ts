@@ -1,12 +1,12 @@
 import { ItemView, MarkdownRenderer, Modal, Notice, Plugin, PluginSettingTab, type App, type MarkdownPostProcessorContext, type WorkspaceLeaf } from "obsidian";
 import { copyDayForAi, currentDay } from "./ai/copy";
-import { replaceScoreboardBlock, replaceTeamBlock, splitMatches } from "./core/note";
+import { renameCustomKey, replaceScoreboardBlock, replaceTeamBlock, splitMatches } from "./core/note";
 import { parseScoreboard, serializeScoreboard } from "./core/scoreboard";
 import { parseTeam, serializeTeam, teamToInput, toTeamMembers, type TeamMemberInput } from "./core/team";
 import type { NoteStore, ScoreboardValues } from "./core/types";
 import { collectPoints } from "./graph/aggregate";
 import { applyDerived } from "./graph/formula";
-import { createDebouncer, isTargetPath, loadDashboardState, loadGraphState, saveDashboardState, saveGraphState } from "./graph/refresh";
+import { createDebouncer, isTargetPath, loadDashboardState, loadGraphState, renameMetricRefs, saveDashboardState, saveGraphState } from "./graph/refresh";
 import { loadSettings, saveSettings, type PluginSettings } from "./settings/settings";
 import { commandDefinitions, currentDayPath, saveDaySection, saveMatch, startNewDay } from "./shell/commands";
 import { renderCard, renderDashboard, renderDayForm, renderGraphView, renderSettings, renderTeamTable, renderWizardStep } from "./shell/dom";
@@ -59,6 +59,18 @@ export default class MatchMemoPlugin extends Plugin {
   async persistSettings(next: PluginSettings): Promise<void> {
     this.settings = next;
     await saveSettings(this.kv, next);
+  }
+
+  /** 特徴量の名前を変えたとき、保存済みのダッシュボード・グラフの設定と(手入力の特徴量なら)ノートの値を新しい名前に移す。 */
+  async migrateMetricName(kind: "custom" | "derived", from: string, to: string): Promise<void> {
+    const fromId = `custom.${from}`;
+    const toId = `custom.${to}`;
+    await saveDashboardState(this.kv, renameMetricRefs(await loadDashboardState(this.kv), fromId, toId));
+    await saveGraphState(this.kv, renameMetricRefs(await loadGraphState(this.kv), fromId, toId));
+    if (kind === "custom") {
+      const n = await renameCustomKey(this.store, this.settings.folder, from, to);
+      new Notice(`「${from}」を「${to}」に変えました(${n}件のノートを書き換えました)`);
+    }
   }
 
   /** 失敗は Notice で通知する(保存・コピーの Error など)。 */
@@ -326,6 +338,6 @@ class MatchMemoSettingTab extends PluginSettingTab {
     super(app, plugin);
   }
   display(): void {
-    renderSettings(this.containerEl, this.plugin.settings, (next) => void this.plugin.persistSettings(next));
+    renderSettings(this.containerEl, this.plugin.settings, (next) => void this.plugin.persistSettings(next), { onRenameMetric: (kind, from, to) => void this.plugin.guard(() => this.plugin.migrateMetricName(kind, from, to)) });
   }
 }
