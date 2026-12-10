@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateScoreboardInput } from "../../src/wizard/validation";
+import { isRequiredNumField, validateScoreboardInput } from "../../src/wizard/validation";
 
 const OK = { result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セージ", acs: "57", k: "1", d: "8", a: "7" };
 const fields = (input: Parameters<typeof validateScoreboardInput>[0]) => validateScoreboardInput(input).map((e) => e.field).sort();
@@ -46,5 +46,14 @@ describe("validateScoreboardInput", () => {
   it("すべて正しければ空配列", () => {
     expect(validateScoreboardInput(OK)).toEqual([]);
     expect(fields({ ...OK, result: "WIN" })).toEqual(["result"]);
+  });
+});
+
+describe("isRequiredNumField", () => {
+  it.fails("score_ally・score_enemy・acs・k・d・a は true [T-0154]", () => {
+    for (const k of ["score_ally", "score_enemy", "acs", "k", "d", "a"]) expect(isRequiredNumField(k)).toBe(true);
+  });
+  it.fails("econ・dmg_r など任意の項目と、未知のキーは false [T-0154]", () => {
+    for (const k of ["econ", "dmg_r", "defuse_r", "unknown"]) expect(isRequiredNumField(k)).toBe(false);
   });
 });
