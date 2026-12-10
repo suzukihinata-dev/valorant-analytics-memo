@@ -109,15 +109,22 @@ export default class MatchMemoPlugin extends Plugin {
   async showBestPractice(): Promise<void> {
     new BestPracticeModal(this.app, this).open();
   }
-  /** ベストプラクティス(共通・ステージ・ピック)のノートを、箱に描く。ノートがなければ「作る」ボタンを出す。 */
+  private bpTokens = new WeakMap<HTMLElement, number>();
+  /**
+   * ベストプラクティス(共通・ステージ・ピック)のノートを、箱に描く。ノートがなければ「作る」ボタンを出す。
+   * マップ・エージェントを続けて選び直すと描画が重なって項目が重複したため、描き終えた最新の1回だけを箱に入れる。
+   */
   async fillBestPractice(box: HTMLElement, map: string | undefined, agent: string | undefined): Promise<void> {
-    box.replaceChildren();
+    const token = (this.bpTokens.get(box) ?? 0) + 1;
+    this.bpTokens.set(box, token);
     const env = this.stageEnv();
+    const staging = document.createElement("div");
+    staging.className = "mm-bp-list";
     for (const entry of bestPracticeEntries(this.settings, map, agent)) {
-      const item = box.createDiv({ cls: "mm-bp-item" });
+      const item = staging.createDiv({ cls: `mm-bp-item mm-bp-${entry.kind}` });
       item.createDiv({ cls: "mm-bp-title", text: entry.title });
       if (await env.exists(entry.path)) {
-        const body = item.createDiv({ cls: "mm-bp-body" });
+        const body = item.createDiv({ cls: "mm-bp-body markdown-rendered" });
         await MarkdownRenderer.render(this.app, await env.readText(entry.path), body, entry.path, this);
       } else {
         const empty = item.createDiv({ cls: "mm-bp-empty", text: "メモがありません" });
@@ -128,7 +135,9 @@ export default class MatchMemoPlugin extends Plugin {
           await this.fillBestPractice(box, map, agent);
         }));
       }
+      if (this.bpTokens.get(box) !== token) return; // 後から選び直されたので、この描画は捨てる
     }
+    box.replaceChildren(...Array.from(staging.childNodes));
   }
 
   /** 特徴量の名前を変えたとき、保存済みのダッシュボード・グラフの設定と(手入力の特徴量なら)ノートの値を新しい名前に移す。 */
@@ -355,10 +364,13 @@ class BestPracticeModal extends Modal {
   onOpen(): void {
     this.modalEl.classList.add("mm-modal-wide");
     const s = this.plugin.settings;
+    this.contentEl.addClass("mm-bp-modal");
+    this.contentEl.createEl("h2", { cls: "mm-bp-heading", text: "ベストプラクティス" });
     const bar = this.contentEl.createDiv({ cls: "mm-bp-bar" });
     const select = (label: string, options: string[]) => {
-      bar.createSpan({ text: label });
-      const sel = bar.createEl("select");
+      const field = bar.createDiv({ cls: "mm-bp-field" });
+      field.createSpan({ cls: "mm-bp-label", text: label });
+      const sel = field.createEl("select");
       for (const [v, t] of [["", "選ばない"], ...options.map((o) => [o, o])]) sel.createEl("option", { value: v, text: t });
       return sel;
     };
