@@ -1,7 +1,7 @@
 /** コマンドの中身(REQ-001〜004, 010, 013, 072)。Plugin.addCommand は main.ts が呼ぶだけ。 */
 import { currentDay } from "../ai/copy";
-import { saveMatchSection } from "../core/note";
-import { buildMatchMarkdown } from "../wizard/flow";
+import { saveMatchSection, setDaySection } from "../core/note";
+import { buildDayMarkdown, buildMatchMarkdown } from "../wizard/flow";
 import { dayNoteName, newDayNoteContent, nextDayNumber } from "../core/day";
 import type { NoteStore } from "../core/types";
 import type { PluginSettings } from "../settings/settings";
@@ -9,12 +9,13 @@ import type { WizardState } from "../wizard/types";
 
 export interface CommandDef { id: string; name: string }
 
-/** 登録するコマンド(新しいDayを始める、今のDayに試合を足す、試合を記録、スコアの推移を開く、現在のDayをAI用にコピー)。 */
+/** 登録するコマンド(新しいDayを始める、今のDayに試合を足す、試合を記録、Dayの分析を書く、スコアの推移を開く、現在のDayをAI用にコピー)。 */
 export function commandDefinitions(): CommandDef[] {
   return [
     { id: "start-new-day", name: "新しいDayを始める" },
     { id: "add-match-today", name: "今のDayに試合を足す" },
     { id: "record-match", name: "試合を記録" },
+    { id: "write-day-analysis", name: "Dayの分析を書く" },
     { id: "open-score-graph", name: "スコアの推移を開く" },
     { id: "copy-day-for-ai", name: "現在のDayをAI用にコピー" },
   ];
@@ -48,7 +49,10 @@ export async function saveMatch(store: NoteStore, path: string, state: WizardSta
   await store.process(path, (current) => `${current.replace(/\s*$/, "\n")}\n${markdown}`);
 }
 
-/** Day のブリーフィング・分析を、ノートの `## ブリーフィング`・`## 分析` に書く(あれば置き換え)。空なら何もしない。T-0226 のスタブ。 */
-export async function saveDaySection(_store: NoteStore, _path: string, _kind: "briefing" | "analysis", _fields: WizardState["fields"], _settings: PluginSettings): Promise<void> {
-  throw new Error("not implemented");
+/** Day のブリーフィング・分析を、ノートの `## ブリーフィング`・`## 分析` に書く(あれば置き換え)。空なら何もしない。 */
+export async function saveDaySection(store: NoteStore, path: string, kind: "briefing" | "analysis", fields: WizardState["fields"], settings: PluginSettings): Promise<void> {
+  const markdown = buildDayMarkdown(kind, fields, settings.templates);
+  if (markdown === "") return;
+  const heading = kind === "briefing" ? "ブリーフィング" : "分析";
+  await store.process(path, (current) => setDaySection(current, heading, markdown));
 }

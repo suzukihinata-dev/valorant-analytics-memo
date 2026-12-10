@@ -1,8 +1,9 @@
 /** 基本設計: docs/design/basic/wizard.md */
 import type { ScoreboardValues } from "../core/types";
 
-export type StepId = "info" | "briefing" | "result" | "reflection" | "analysis" | "freeform" | "confirm";
-export const STEP_ORDER: readonly StepId[] = ["info", "briefing", "result", "analysis", "freeform", "confirm"];
+export type StepId = "info" | "briefing" | "result" | "reflection" | "analysis" | "confirm";
+/** 試合ごとのウィザードの画面の順。briefing・analysis は Day の画面のテンプレート用の ID(REQ-010, 015, 016)。 */
+export const STEP_ORDER: readonly StepId[] = ["info", "result", "reflection", "confirm"];
 
 /** 入力の文字列で「不明」(欠損値)を表す印。保存では `キー: ?`(T-0200)。 */
 export const UNKNOWN_MARK = "?";

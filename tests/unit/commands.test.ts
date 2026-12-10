@@ -13,8 +13,8 @@ function store(files: Record<string, string>): NoteStore {
 }
 
 describe("commandDefinitions", () => {
-  it("5つのコマンドを順に返す", () => {
-    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "スコアの推移を開く", "現在のDayをAI用にコピー"]);
+  it("6つのコマンドを順に返す(旧: 5つ。Dayの分析を書く を足した)", () => {
+    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "Dayの分析を書く", "スコアの推移を開く", "現在のDayをAI用にコピー"]);
   });
   it("id は重複せず、英小文字とハイフンだけ", () => {
     const ids = commandDefinitions().map((c) => c.id);
@@ -54,11 +54,11 @@ describe("currentDayPath", () => {
 });
 
 describe("新しいコマンドと保存(T-0226)", () => {
-  it.fails("commandDefinitions が6つのコマンドを順に返す [T-0226]", () => {
+  it("commandDefinitions が6つのコマンドを順に返す", () => {
     expect(commandDefinitions().map((c) => c.id)).toEqual(["start-new-day", "add-match-today", "record-match", "write-day-analysis", "open-score-graph", "copy-day-for-ai"]);
     expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "Dayの分析を書く", "スコアの推移を開く", "現在のDayをAI用にコピー"]);
   });
-  it.fails("saveDaySection がノートの節を置き換え(なければ追加し)、空のときは何もしない [T-0226]", async () => {
+  it("saveDaySection がノートの節を置き換え(なければ追加し)、空のときは何もしない", async () => {
     const files: Record<string, string> = { "試合メモ/Day 1.md": "記入日時: x\n" };
     const S = defaultSettings();
     await saveDaySection(store(files), "試合メモ/Day 1.md", "briefing", { focus: ["詰める"] }, S);
@@ -72,7 +72,7 @@ describe("新しいコマンドと保存(T-0226)", () => {
     await saveDaySection(store(files), "試合メモ/Day 1.md", "analysis", {}, S);
     expect(files["試合メモ/Day 1.md"]).toBe(before);
   });
-  it.fails("saveMatch(append) が新しい構成の試合を末尾に追加する [T-0226]", async () => {
+  it("saveMatch(append) が新しい構成の試合を末尾に追加する", async () => {
     const files: Record<string, string> = { "試合メモ/Day 1.md": "記入日時: x\n" };
     await saveMatch(store(files), "試合メモ/Day 1.md", { step: "confirm", matchNumber: 1, fields: { review: "反省" }, scoreboard: { ps: "57" } }, defaultSettings(), "append");
     expect(files["試合メモ/Day 1.md"]).toContain("## 1戦目\n### 試合結果\n```scoreboard\nps: 57\n```\n\n### 振り返り\n反省");

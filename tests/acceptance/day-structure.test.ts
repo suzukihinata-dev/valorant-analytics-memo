@@ -12,13 +12,13 @@ const NEW_DAY = (briefing: string, analysis?: string) =>
 const OLD_DAY = "## 1戦目\n### ブリーフィング\n旧ブリーフ\n### 分析\n旧分析\n\n```scoreboard\nps: 50\n```\n";
 
 describe("F2 Day のブリーフィングと分析", () => {
-  it.fails("REQ-012 前回の分析・振り返りを参考に出せる(前の Day の分析と各試合の振り返りの取り出し) [T-0223]", () => {
+  it("REQ-012 前回の分析・振り返りを参考に出せる(前の Day の分析と各試合の振り返りの取り出し)", () => {
     const text = NEW_DAY("今日のブリーフ", "前日の分析");
     expect(fn("getDaySection")(text, "分析")).toBe("前日の分析");
     expect(fn("getDaySection")(text, "ブリーフィング")).toBe("今日のブリーフ");
     expect(fn("getMatchReflections")(text)).toEqual([{ matchNumber: 1, text: "1戦目の振り返り" }, { matchNumber: 2, text: "2戦目の振り返り" }]);
   });
-  it.fails("REQ-015 Day のブリーフィングは `## ブリーフィング` に書かれ、書き直すと同じ節を置き換える [T-0223]", () => {
+  it("REQ-015 Day のブリーフィングは `## ブリーフィング` に書かれ、書き直すと同じ節を置き換える", () => {
     const set = fn("setDaySection");
     const base = "記入日時: x\n";
     const once = set(base, "ブリーフィング", "最初") as string;
@@ -33,7 +33,7 @@ describe("F2 Day のブリーフィングと分析", () => {
     expect(withMatches.indexOf("## ブリーフィング")).toBeLessThan(withMatches.indexOf("## 1戦目"));
     expect(withMatches).toContain("1戦目の振り返り");
   });
-  it.fails("REQ-016 Day の分析は末尾の `## 分析` に書かれ、書き直すと同じ節を置き換える [T-0223]", () => {
+  it("REQ-016 Day の分析は末尾の `## 分析` に書かれ、書き直すと同じ節を置き換える", () => {
     const set = fn("setDaySection");
     const once = set(NEW_DAY("b"), "分析", "最初の分析") as string;
     expect(once.trimEnd().endsWith("最初の分析")).toBe(true);

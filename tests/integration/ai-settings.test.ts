@@ -105,7 +105,7 @@ describe("Day の AI 用コピーと設定の補完(REQ-070, 017, 080)", () => {
     expect(got[0]).toBe(text);
     expect(text.indexOf("前の分析")).toBeLessThan(text.indexOf("今のブリーフ"));
   });
-  it.fails("loadSettings: 保存済みのテンプレートに reflection がなければ補い、freeform を取り除く [T-0224]", async () => {
+  it("loadSettings: 保存済みのテンプレートに reflection がなければ補い、freeform を取り除く", async () => {
     const old = { settings: { templates: [{ step: "info", heading: "試合の情報", fields: [] }, { step: "briefing", heading: "ブリーフィング", fields: [{ id: "x", label: "X", kind: "text" }] }, { step: "freeform", heading: "自由記述", fields: [] }] } };
     const s = await loadSettings({ load: async () => old, save: async () => {} });
     expect(s.templates.map((t) => t.step)).toEqual(["info", "briefing", "reflection", "analysis"]);

@@ -11,7 +11,7 @@ import { renderCard, renderGraphView, renderSettings, renderWizardStep } from ".
 import { createVaultNoteStore, type VaultLike } from "./shell/vault-store";
 import { buildCardModel } from "./view/card";
 import { createDraftManager } from "./wizard/draft";
-import { createInitialState, goBack, goNext, suggestionsFromPrevious } from "./wizard/flow";
+import { createInitialState, goBack, goNext } from "./wizard/flow";
 import { applyPaste, parsePaste } from "./wizard/paste";
 import type { FieldError, KeyValueStore, ScoreboardInput, WizardState } from "./wizard/types";
 import { checkConsistency, scoreboardToInput, toScoreboardValues } from "./wizard/validation";
@@ -37,6 +37,7 @@ export default class MatchMemoPlugin extends Plugin {
       "start-new-day": () => this.startDay(),
       "add-match-today": () => this.openWizard(),
       "record-match": () => this.openWizard(),
+      "write-day-analysis": async () => { new Notice("Dayの分析を書く画面は次の変更(T-0234)で追加します"); },
       "open-score-graph": () => this.openGraph(),
       "copy-day-for-ai": () => this.copyDay(),
     };
@@ -110,7 +111,6 @@ type WizardTarget =
 class WizardModal extends Modal {
   private state!: WizardState;
   private errors: FieldError[] = [];
-  private suggestions: string[] = [];
 
   constructor(app: App, private plugin: MatchMemoPlugin, private target: WizardTarget) {
     super(app);
@@ -118,7 +118,6 @@ class WizardModal extends Modal {
 
   async onOpen(): Promise<void> {
     const matches = (await loadMatches(this.plugin.store, this.plugin.settings.folder)).map((m) => m.match);
-    this.suggestions = suggestionsFromPrevious(matches);
     if (this.target.kind === "block") {
       this.state = { step: "result", matchNumber: this.target.matchNumber, fields: {}, scoreboard: this.target.input };
     } else {
@@ -142,12 +141,6 @@ class WizardModal extends Modal {
       onSave: () => void this.save(),
       onPaste: (text) => this.paste(text),
     }, { agents: this.plugin.settings.agents, maps: this.plugin.settings.maps });
-    if (this.state.step === "briefing" && this.suggestions.length > 0) {
-      const hint = document.createElement("div");
-      hint.className = "mm-suggest";
-      hint.textContent = `前の試合の「次の試合で試すこと」: ${this.suggestions.join(" / ")}`;
-      this.contentEl.prepend(hint);
-    }
   }
 
   private async next(): Promise<void> {

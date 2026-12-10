@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { defaultSettings, resetTemplates, addField } from "../../src/settings/settings";
 import { saveMatch } from "../../src/shell/commands";
 import { renderWizardStep } from "../../src/shell/dom";
-import { buildMatchMarkdown, createInitialState, defaultTemplates, goBack, goNext, suggestionsFromPrevious } from "../../src/wizard/flow";
+import { buildDayMarkdown, buildMatchMarkdown, createInitialState, defaultTemplates, goBack, goNext } from "../../src/wizard/flow";
 import { createDraftManager } from "../../src/wizard/draft";
 import { splitMatches } from "../../src/core/note";
 import { STEP_ORDER, type StepId, type WizardState } from "../../src/wizard/types";
@@ -17,7 +17,7 @@ const css = readFileSync(join(__dirname, "..", "..", "styles.css"), "utf-8");
 const handlers = { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} };
 
 describe("F2 ウィザード", () => {
-  it.fails("REQ-010 試合ごとのウィザードの4画面 [T-0223]", () => {
+  it("REQ-010 試合ごとのウィザードの4画面", () => {
     expect([...STEP_ORDER]).toEqual(["info", "result", "reflection", "confirm"]);
     let s: WizardState = { ...createInitialState([], 1), scoreboard: INPUT };
     const seen: string[] = [];
@@ -51,7 +51,7 @@ describe("F2 ウィザード", () => {
     expect(after[0].text).toBe(before[0].text);
     expect(after[1].scoreboardBody).toContain("acs: 99");
   });
-  it.fails("REQ-014 入力欄のテンプレートの初期値 [T-0223]", () => {
+  it("REQ-014 入力欄のテンプレートの初期値", () => {
     const T0 = defaultSettings().templates;
     expect(T0.map((t) => t.step)).toEqual(["info", "briefing", "reflection", "analysis"]);
     const labels = (step: string) => T0.find((t) => t.step === step)!.fields.map((f) => f.label);
@@ -79,8 +79,8 @@ describe("F3 Markdown を直接書かない入力", () => {
     renderWizardStep(el, { ...createInitialState([], 1), step: "briefing" }, T, [], handlers);
     expect(el.querySelector("button.mm-add")).toBeNull();
     expect(el.querySelector('[data-field="focus"] textarea')).not.toBeNull();
-    const state = { ...createInitialState([], 1), scoreboard: INPUT, fields: { focus: ["詰める", "", "- 引く"] } };
-    expect(buildMatchMarkdown(state, T)).toContain("#### この試合で意識すること\n- 詰める\n- 引く");
+    // 箇条書きの欄は Day のブリーフィング・分析で使う
+    expect(buildDayMarkdown("briefing", { focus: ["詰める", "", "- 引く"] }, T)).toContain("#### このDayで意識すること\n- 詰める\n- 引く");
   });
   it("REQ-023 エディター風の入力欄", () => {
     const el = document.createElement("div");
@@ -90,7 +90,7 @@ describe("F3 Markdown を直接書かない入力", () => {
     expect(css).toMatch(/\.mm-wizard textarea[^}]*border:\s*none/);
     expect(css).toMatch(/\.mm-wizard textarea:focus/);
   });
-  it.fails("REQ-022 新しい見出し構成での出力 [T-0223]", () => {
+  it("REQ-022 新しい見出し構成での出力", () => {
     const md = buildMatchMarkdown({ ...createInitialState([], 1), fields: { review: "反省" }, scoreboard: INPUT }, T);
     const heads = md.split("\n").filter((l) => /^#{2,3} /.test(l));
     expect(heads).toEqual(["## 1戦目", "### 試合結果", "### 振り返り"]);

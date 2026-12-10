@@ -60,7 +60,7 @@ describe("createDraftManager", () => {
 });
 
 describe("旧版の下書き(T-0226)", () => {
-  it.fails("旧版の画面(freeform・briefing・analysis)の下書きは読まなかったことにする [T-0226]", async () => {
+  it("旧版の画面(freeform・briefing・analysis)の下書きは読まなかったことにする", async () => {
     for (const step of ["freeform", "briefing", "analysis"]) {
       const m = createDraftManager(memory({ draft: { ...draft(), state: { ...draft().state, step } } }).store);
       expect(await m.load()).toBeNull();
