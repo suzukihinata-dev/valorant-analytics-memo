@@ -1,7 +1,7 @@
 /** 更新の間引きと、画面の状態の保存(REQ-054, 058)。 */
 import { defaultMetrics } from "./aggregate";
 import type { KeyValueStore } from "../wizard/types";
-import type { DashboardState, GraphViewState } from "./types";
+import type { DashboardState, Filter, GraphViewState } from "./types";
 
 export interface Debounced { call(): void; cancel(): void }
 /** 最後の呼び出しから ms 待って1回だけ fn を呼ぶ(既定 500ms)。 */
@@ -35,19 +35,27 @@ function initialState(): GraphViewState {
 
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
 
-function parseState(v: unknown): GraphViewState | null {
+/** 絞り込み(範囲・エージェント・マップ)を読む。壊れていれば null。 */
+function parseFilter(v: unknown): Filter | null {
   if (typeof v !== "object" || v === null) return null;
-  const o = v as Record<string, unknown>;
-  const f = o.filter as Record<string, unknown> | undefined;
-  const r = f?.range as Record<string, unknown> | undefined;
-  if (typeof f !== "object" || f === null || typeof r !== "object" || r === null) return null;
-  if (!isStrings(f.agents) || !isStrings(f.maps) || !isStrings(o.metrics) || typeof o.movingAverage !== "boolean") return null;
-  let range: GraphViewState["filter"]["range"];
+  const f = v as Record<string, unknown>;
+  const r = f.range as Record<string, unknown> | undefined;
+  if (typeof r !== "object" || r === null || !isStrings(f.agents) || !isStrings(f.maps)) return null;
+  let range: Filter["range"];
   if (r.kind === "all") range = { kind: "all" };
   else if (r.kind === "recent" && typeof r.count === "number") range = { kind: "recent", count: r.count };
   else if (r.kind === "day" && typeof r.day === "number") range = { kind: "day", day: r.day };
+  else if (r.kind === "days" && typeof r.from === "number" && typeof r.to === "number") range = { kind: "days", from: r.from, to: r.to };
   else return null;
-  const state: GraphViewState = { filter: { range, agents: [...f.agents], maps: [...f.maps] }, metrics: [...o.metrics], movingAverage: o.movingAverage };
+  return { range, agents: [...f.agents], maps: [...f.maps] };
+}
+
+function parseState(v: unknown): GraphViewState | null {
+  if (typeof v !== "object" || v === null) return null;
+  const o = v as Record<string, unknown>;
+  const filter = parseFilter(o.filter);
+  if (filter === null || !isStrings(o.metrics) || typeof o.movingAverage !== "boolean") return null;
+  const state: GraphViewState = { filter, metrics: [...o.metrics], movingAverage: o.movingAverage };
   // 棒・レーダーの設定は、正しいときだけ読む(壊れていれば取り除き、画面は初期値で描く)
   const kinds = o.chartKinds;
   if (typeof kinds === "object" && kinds !== null && !Array.isArray(kinds) && Object.values(kinds).every((k) => k === "line" || k === "bar")) {
@@ -68,14 +76,32 @@ export async function saveGraphState(store: KeyValueStore, state: GraphViewState
   await store.save({ ...(await store.load()), [STATE_KEY]: JSON.parse(JSON.stringify(state)) });
 }
 
-/** ダッシュボードの初期の状態(REQ-107)。T-0243 のスタブ。 */
+const DASHBOARD_KEY = "dashboardState";
+/** ダッシュボードの初期の状態(REQ-107)。 */
 export function defaultDashboard(): DashboardState {
-  throw new Error("not implemented");
+  return {
+    filter: { range: { kind: "all" }, agents: [], maps: [] },
+    trend: { metrics: ["ps", "kd", "dmg_r", "ability_r"], overlay: false },
+    heatmap: { metrics: ["ps", "k", "d", "a", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"] },
+    table: { metrics: ["ps", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"] },
+  };
 }
-/** 保存したダッシュボードの状態を読む。壊れた項目は初期値で補う。T-0243 のスタブ。 */
-export async function loadDashboardState(_store: KeyValueStore): Promise<DashboardState> {
-  throw new Error("not implemented");
+/** 保存したダッシュボードの状態を読む。壊れた項目だけ初期値で補う。 */
+export async function loadDashboardState(store: KeyValueStore): Promise<DashboardState> {
+  const d = defaultDashboard();
+  const raw = (await store.load())[DASHBOARD_KEY];
+  if (typeof raw !== "object" || raw === null) return d;
+  const o = raw as Record<string, unknown>;
+  const trend = o.trend as Record<string, unknown> | undefined;
+  const heat = o.heatmap as Record<string, unknown> | undefined;
+  const table = o.table as Record<string, unknown> | undefined;
+  return {
+    filter: parseFilter(o.filter) ?? d.filter,
+    trend: trend && isStrings(trend.metrics) && typeof trend.overlay === "boolean" ? { metrics: [...trend.metrics], overlay: trend.overlay } : d.trend,
+    heatmap: heat && isStrings(heat.metrics) ? { metrics: [...heat.metrics] } : d.heatmap,
+    table: table && isStrings(table.metrics) ? { metrics: [...table.metrics] } : d.table,
+  };
 }
-export async function saveDashboardState(_store: KeyValueStore, _state: DashboardState): Promise<void> {
-  throw new Error("not implemented");
+export async function saveDashboardState(store: KeyValueStore, state: DashboardState): Promise<void> {
+  await store.save({ ...(await store.load()), [DASHBOARD_KEY]: JSON.parse(JSON.stringify(state)) });
 }

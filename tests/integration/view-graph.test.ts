@@ -99,13 +99,13 @@ describe("レーダーチャート(REQ-062)", () => {
 
 describe("ダッシュボードの統計・相関・色分け・期間・重ね合わせ(REQ-101〜107)", () => {
   const P5 = [100, 100, 100, 100, 500].map((ps, i) => pt(1, i + 1, { ps, d: ps === 500 ? 2 : 10 }));
-  it.fails("metricStats: 値のある試合の数・平均・標準偏差(母集団) [T-0243]", () => {
+  it("metricStats: 値のある試合の数・平均・標準偏差(母集団)", () => {
     const s = metricStats(P5, "ps");
     expect([s.n, s.mean, s.std]).toEqual([5, 180, 160]);
     expect(metricStats([pt(1, 1, { ps: 5 })], "ps")).toEqual({ n: 1, mean: 5, std: null });
     expect(metricStats([pt(1, 1, {})], "ps")).toEqual({ n: 0, mean: null, std: null });
   });
-  it.fails("correlationMatrix: ピアソンの r と試合数。3試合未満の組は null [T-0243]", () => {
+  it("correlationMatrix: ピアソンの r と試合数。3試合未満の組は null", () => {
     const pts = [1, 2, 3, 4].map((n) => pt(1, n, { ps: n * 100, k: n, d: 10 - n * 2, ...(n <= 2 ? { trade_r: n / 10 } : {}) }));
     const m = correlationMatrix(pts, ["ps", "k", "d", "trade_r", "dmg_r"]);
     expect(m.metrics.map((x) => x.id)).toEqual(["ps", "k", "d", "trade_r", "dmg_r"]);
@@ -119,11 +119,11 @@ describe("ダッシュボードの統計・相関・色分け・期間・重ね�
     expect(m.n[0][3]).toBe(2);
     expect(r(0, 1)).toBe(r(1, 0)); // 対称
   });
-  it.fails("correlationMatrix: 片方の値が全部同じ(分散0)の組は null [T-0243]", () => {
+  it("correlationMatrix: 片方の値が全部同じ(分散0)の組は null", () => {
     const pts = [1, 2, 3].map((n) => pt(1, n, { ps: n * 10, k: 5 }));
     expect(correlationMatrix(pts, ["ps", "k"]).r[0][1]).toBeNull();
   });
-  it.fails("classifyCell: 平均との差で good・bad、良いほうに標準偏差1つ分以上なら strong、小さいほうが良い指標は逆 [T-0243]", () => {
+  it("classifyCell: 平均との差で good・bad、良いほうに標準偏差1つ分以上なら strong、小さいほうが良い指標は逆", () => {
     const st = metricStats(P5, "ps");
     expect(classifyCell(500, st)).toEqual({ tone: "good", strong: true });
     expect(classifyCell(100, st)).toEqual({ tone: "bad", strong: false });
@@ -136,7 +136,7 @@ describe("ダッシュボードの統計・相関・色分け・期間・重ね�
     expect(classifyCell(5, { n: 1, mean: 5, std: null })).toEqual({ tone: "neutral", strong: false });
     expect(classifyCell(9, { n: 3, mean: 5, std: 0 })).toEqual({ tone: "good", strong: false }); // 標準偏差0は太字にしない
   });
-  it.fails("applyFilter: Day の範囲(from〜to。逆なら入れ替え) [T-0243]", () => {
+  it("applyFilter: Day の範囲(from〜to。逆なら入れ替え)", () => {
     const pts = [1, 2, 3, 4].map((d) => pt(d, 1, { ps: d }));
     expect(applyFilter(pts, { range: { kind: "days", from: 2, to: 3 }, agents: [], maps: [] }).map((p) => p.day)).toEqual([2, 3]);
     expect(applyFilter(pts, { range: { kind: "days", from: 3, to: 2 }, agents: [], maps: [] }).map((p) => p.day)).toEqual([2, 3]);
@@ -162,7 +162,7 @@ describe("ダッシュボードの統計・相関・色分け・期間・重ね�
     expect(svg).toContain('data-match="2"');
     expect(svg).toMatch(/<title>[^<]*PS/);
   });
-  it.fails("defaultDashboard・loadDashboardState・saveDashboardState: 保存・復元し、壊れた値は初期値で補う [T-0243]", async () => {
+  it("defaultDashboard・loadDashboardState・saveDashboardState: 保存・復元し、壊れた値は初期値で補う", async () => {
     let data: Record<string, unknown> = {};
     const kv: KeyValueStore = { load: async () => data, save: async (d) => { data = d; } };
     const d = defaultDashboard();

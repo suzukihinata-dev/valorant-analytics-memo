@@ -73,7 +73,7 @@ describe("graphState の棒・レーダー(T-0215)", () => {
 
 describe("ダッシュボードの状態(T-0245)", () => {
   const SAVED_D = { filter: { range: { kind: "days" as const, from: 2, to: 4 }, agents: ["セージ"], maps: ["アセント"] }, trend: { metrics: ["ps", "kd"], overlay: true }, heatmap: { metrics: ["ps", "k", "d"] }, table: { metrics: ["ps"] } };
-  it.fails("defaultDashboard が初期値を返し、呼ぶたびに別のオブジェクト [T-0245]", () => {
+  it("defaultDashboard が初期値を返し、呼ぶたびに別のオブジェクト", () => {
     const d = defaultDashboard();
     expect(d).toEqual({
       filter: { range: { kind: "all" }, agents: [], maps: [] },
@@ -83,12 +83,12 @@ describe("ダッシュボードの状態(T-0245)", () => {
     });
     expect(defaultDashboard()).not.toBe(d);
   });
-  it.fails("保存して復元できる(days の範囲を含む) [T-0245]", async () => {
+  it("保存して復元できる(days の範囲を含む)", async () => {
     const { store } = memory();
     await saveDashboardState(store, SAVED_D);
     expect(await loadDashboardState(store)).toEqual(SAVED_D);
   });
-  it.fails("壊れた項目だけ初期値にし、壊れていない項目は保つ。保存がなければ初期値 [T-0245]", async () => {
+  it("壊れた項目だけ初期値にし、壊れていない項目は保つ。保存がなければ初期値", async () => {
     const d = defaultDashboard();
     expect(await loadDashboardState(memory().store)).toEqual(d);
     const l = await loadDashboardState(memory({ dashboardState: { ...SAVED_D, filter: { range: { kind: "weird" }, agents: [], maps: [] }, trend: { metrics: "x", overlay: 1 }, table: 5 } }).store);
@@ -98,7 +98,7 @@ describe("ダッシュボードの状態(T-0245)", () => {
     expect(l.heatmap).toEqual(SAVED_D.heatmap);
     expect(await loadDashboardState(memory({ dashboardState: "壊れた" }).store)).toEqual(d);
   });
-  it.fails("loadGraphState が days の範囲を読める [T-0245]", async () => {
+  it("loadGraphState が days の範囲を読める", async () => {
     const days = { ...SAVED, filter: { range: { kind: "days" as const, from: 1, to: 3 }, agents: [], maps: [] } };
     const { store } = memory();
     await saveGraphState(store, days);

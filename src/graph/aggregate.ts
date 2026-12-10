@@ -46,6 +46,10 @@ export function applyFilter(points: MatchPoint[], filter: Filter): MatchPoint[] 
   if (filter.range.kind === "day") {
     const day = filter.range.day;
     r = r.filter((p) => p.day === day);
+  } else if (filter.range.kind === "days") {
+    const lo = Math.min(filter.range.from, filter.range.to);
+    const hi = Math.max(filter.range.from, filter.range.to);
+    r = r.filter((p) => p.day >= lo && p.day <= hi);
   } else if (filter.range.kind === "recent") {
     r = r.slice(Math.max(0, r.length - filter.range.count));
   }

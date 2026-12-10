@@ -2,6 +2,8 @@
 import { DEFAULT_FOLDER } from "../core/day";
 import { defaultInstruction } from "../ai/prompt";
 import { defaultTemplates } from "../wizard/flow";
+import { allMetrics } from "../graph/aggregate";
+import { formulaNames, parseFormula } from "../graph/formula";
 import type { DerivedDef } from "../graph/types";
 import type { StepId, StepTemplate, KeyValueStore } from "../wizard/types";
 
@@ -25,6 +27,7 @@ export function defaultSettings(): PluginSettings {
 
 const KEY = "settings";
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
+const isDerived = (v: unknown): v is DerivedDef => typeof v === "object" && v !== null && typeof (v as DerivedDef).name === "string" && (v as DerivedDef).name !== "" && typeof (v as DerivedDef).formula === "string" && (v as DerivedDef).formula !== "";
 const isTemplates = (v: unknown): v is StepTemplate[] =>
   Array.isArray(v) && v.every((t) => typeof t === "object" && t !== null && typeof t.step === "string" && typeof t.heading === "string" && Array.isArray(t.fields));
 /** 旧版の初期の表示名 → 新しい名前(ユーザーが変えた名前は保つ)。 */
@@ -50,7 +53,7 @@ export async function loadSettings(store: KeyValueStore): Promise<PluginSettings
     movingAverage: typeof o.movingAverage === "boolean" ? o.movingAverage : base.movingAverage,
     agents: isStrings(o.agents) ? [...o.agents] : base.agents,
     maps: isStrings(o.maps) ? [...o.maps] : base.maps,
-    derivedMetrics: base.derivedMetrics,
+    derivedMetrics: Array.isArray(o.derivedMetrics) ? o.derivedMetrics.filter(isDerived).map((d) => ({ name: d.name, formula: d.formula })) : base.derivedMetrics,
   };
 }
 export async function saveSettings(store: KeyValueStore, settings: PluginSettings): Promise<void> {
@@ -130,11 +133,18 @@ export function optionsWithCurrent(options: string[], current: string | undefine
   return current !== undefined && current !== "" && !options.includes(current) ? [...options, current] : [...options];
 }
 
-/** 計算で作る特徴量を足す。式・名前の誤り(式が読めない、未知の名前、名前の重複)は error に理由を入れ、設定は変えない。T-0243 のスタブ。 */
-export function addDerived(_s: PluginSettings, _name: string, _formula: string): { settings: PluginSettings; error: string | null } {
-  throw new Error("not implemented");
+/** 計算で作る特徴量を足す。式・名前の誤り(名前が空、重複、式が読めない)は error に理由を入れ、設定は変えない。 */
+export function addDerived(s: PluginSettings, name: string, formula: string): { settings: PluginSettings; error: string | null } {
+  const n = name.trim();
+  const f = formula.trim();
+  const fail = (error: string) => ({ settings: s, error });
+  if (n === "") return fail("名前を入力してください");
+  if (allMetrics([]).some((m) => m.id === n) || s.customMetrics.includes(n) || s.derivedMetrics.some((d) => d.name === n)) return fail(`「${n}」はすでにある特徴量の名前です`);
+  const parsed = parseFormula(f, formulaNames(s.customMetrics));
+  if (!parsed.ok) return fail(parsed.error);
+  return { settings: { ...s, derivedMetrics: [...s.derivedMetrics, { name: n, formula: f }] }, error: null };
 }
-/** 計算で作る特徴量を消す(元は変更しない)。T-0243 のスタブ。 */
-export function removeDerived(_s: PluginSettings, _name: string): PluginSettings {
-  throw new Error("not implemented");
+/** 計算で作る特徴量を消す(元は変更しない)。 */
+export function removeDerived(s: PluginSettings, name: string): PluginSettings {
+  return { ...s, derivedMetrics: s.derivedMetrics.filter((d) => d.name !== name) };
 }

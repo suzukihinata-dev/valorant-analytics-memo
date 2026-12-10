@@ -1,4 +1,5 @@
 /** 特徴量の統計・相関・色分け(REQ-103, 106)。基本設計: docs/design/basic/view-graph.md */
+import { allMetrics, metricValue } from "./aggregate";
 import type { MatchPoint, MetricId } from "./types";
 
 export interface MetricStats {
@@ -12,9 +13,15 @@ export interface MetricStats {
 /** 小さいほうが良い指標(デス数・調整済みデス/R)。色分けの向きを逆にする。 */
 export const LOWER_IS_BETTER: readonly string[] = ["d", "death_r"];
 
-/** 試合の集合での、ある指標の統計。T-0243 のスタブ。 */
-export function metricStats(_points: MatchPoint[], _metric: MetricId, _custom?: string[]): MetricStats {
-  throw new Error("not implemented");
+const valuesOf = (points: MatchPoint[], metric: MetricId): number[] => points.map((p) => metricValue(p, metric)).filter((v): v is number => v !== null);
+
+/** 試合の集合での、ある指標の統計。 */
+export function metricStats(points: MatchPoint[], metric: MetricId, _custom: string[] = []): MetricStats {
+  const vals = valuesOf(points, metric);
+  if (vals.length === 0) return { n: 0, mean: null, std: null };
+  const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const std = vals.length < 2 ? null : Math.sqrt(vals.reduce((a, v) => a + (v - mean) ** 2, 0) / vals.length);
+  return { n: vals.length, mean, std };
 }
 
 export interface CorrelationMatrix {
@@ -24,13 +31,51 @@ export interface CorrelationMatrix {
   /** 組ごとの、どちらの値もある試合の数。 */
   n: number[][];
 }
-/** 指標の組ごとの相関行列。T-0243 のスタブ。 */
-export function correlationMatrix(_points: MatchPoint[], _metrics: MetricId[], _custom?: string[]): CorrelationMatrix {
-  throw new Error("not implemented");
+
+/** 2つの系列(同じ長さ)のピアソンの r。分散が 0 なら null。 */
+function pearson(xs: number[], ys: number[]): number | null {
+  const n = xs.length;
+  const mx = xs.reduce((a, b) => a + b, 0) / n;
+  const my = ys.reduce((a, b) => a + b, 0) / n;
+  let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < n; i++) {
+    sxy += (xs[i] - mx) * (ys[i] - my);
+    sxx += (xs[i] - mx) ** 2;
+    syy += (ys[i] - my) ** 2;
+  }
+  if (sxx === 0 || syy === 0) return null;
+  return Math.max(-1, Math.min(1, sxy / Math.sqrt(sxx * syy)));
+}
+
+/** 指標の組ごとの相関行列。 */
+export function correlationMatrix(points: MatchPoint[], metrics: MetricId[], custom: string[] = []): CorrelationMatrix {
+  const defs = allMetrics(custom);
+  const cols = metrics.map((id) => points.map((p) => metricValue(p, id)));
+  const size = metrics.length;
+  const r: (number | null)[][] = Array.from({ length: size }, () => Array<number | null>(size).fill(null));
+  const n: number[][] = Array.from({ length: size }, () => Array<number>(size).fill(0));
+  for (let i = 0; i < size; i++) {
+    for (let j = i; j < size; j++) {
+      const xs: number[] = [];
+      const ys: number[] = [];
+      cols[i].forEach((v, k) => {
+        const w = cols[j][k];
+        if (v !== null && w !== null) { xs.push(v); ys.push(w); }
+      });
+      const value = i === j ? (xs.length >= 3 ? 1 : null) : xs.length >= 3 ? pearson(xs, ys) : null;
+      r[i][j] = r[j][i] = value;
+      n[i][j] = n[j][i] = xs.length;
+    }
+  }
+  return { metrics: metrics.map((id) => ({ id, label: defs.find((m) => m.id === id)?.label ?? id })), r, n };
 }
 
 export interface CellClass { tone: "good" | "bad" | "neutral"; strong: boolean }
-/** セルの色分け: 平均を上回れば good、下回れば bad(lowerIsBetter なら逆)。良いほうに標準偏差1つ分以上なら strong。T-0243 のスタブ。 */
-export function classifyCell(_value: number | null, _stats: MetricStats, _lowerIsBetter?: boolean): CellClass {
-  throw new Error("not implemented");
+/** セルの色分け: 平均を上回れば good、下回れば bad(lowerIsBetter なら逆)。良いほうに標準偏差1つ分以上なら strong。 */
+export function classifyCell(value: number | null, stats: MetricStats, lowerIsBetter = false): CellClass {
+  if (value === null || stats.mean === null) return { tone: "neutral", strong: false };
+  const d = lowerIsBetter ? stats.mean - value : value - stats.mean;
+  if (d === 0) return { tone: "neutral", strong: false };
+  if (d < 0) return { tone: "bad", strong: false };
+  return { tone: "good", strong: stats.std !== null && stats.std > 0 && d >= stats.std };
 }
