@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v0.5.0 より 25 コミット先行（マージした PR 4 件。前回のリリース v0.5.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v0.5.0 より 29 コミット先行（マージした PR 5 件。前回のリリース v0.5.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -48,14 +48,19 @@
 
 ## v0.6.0 棒グラフとレーダーチャート
 
-進捗：3 / 4 件完了
-完了見込み：2026-12-11（直近の実績 53.75 人日/日、残り 2 人日）
+進捗：4 / 4 件完了
 
 - [x] T-0212 [REQ] 棒グラフとレーダーチャート (#212) @suzukihinata-dev
 - [x] T-0213 [BD] 棒グラフとレーダーチャート (#213)
 - [x] T-0215 [DD] 棒グラフとレーダーチャートのモデル・描画・状態・UI (#215)
-- [ ] T-0217 [IMP] 棒グラフとレーダーチャートの実装 (#217)
+- [x] T-0217 [IMP] 棒グラフとレーダーチャートの実装 (#217)
 
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
+
+## Backlog（Milestone 未設定）
+
+どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
+
+- [ ] T-0220 [IMP] バージョンを 0.6.0 に上げる (#220)
