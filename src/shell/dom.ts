@@ -8,7 +8,7 @@ import { UNKNOWN_MARK } from "../wizard/types";
 import { allMetrics, applyFilter, categoryMetrics, metricLabel, metricValue, sortPoints, WIN_METRIC, type SortKey } from "../graph/aggregate";
 import { buildChartModel, buildOverlayModel, formatTick, renderChartSvg, renderOverlaySvg } from "../graph/chart";
 import { applyDerived, formulaNames } from "../graph/formula";
-import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, isSignificant, pairKey, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
+import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, isSignificant, pairKey, relatedOpacity, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
 import { buildRadarModel, defaultRadar, renderRadarSvg } from "../graph/radar";
 import { computeSummary } from "../graph/summary";
 import { addDerived, removeDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
@@ -1005,6 +1005,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
     const charts = node("div", "mm-charts");
     for (const id of state.trend.metrics) {
       const card = node("div", "mm-chart-card");
+      card.dataset.metric = id;
       card.append(node("div", "mm-chart-title", defs.find((m) => m.id === id)?.label ?? id));
       const holder = node("div", "mm-chart");
       holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: trendKind, highlight: true }));
@@ -1013,8 +1014,22 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
     }
     trend.append(charts);
   }
+  // 関連の強調: 線(重ね合わせ)かグラフ(並べる)にカーソルを載せると、ほかの特徴量を相関の絶対値に比例して薄くする(REQ-119)
+  trend.append(node("div", "mm-filter-note", "線やグラフにカーソルを載せると、相関の強い特徴量ほど濃く、弱いほど薄く表示されます(最小12%)"));
+  const related = correlationMatrix(filtered, state.trend.metrics, custom);
+  const dim = (metric: string | null) => {
+    const o = metric === null ? {} : relatedOpacity(related, metric);
+    trend.querySelectorAll<HTMLElement>("[data-metric]").forEach((n) => {
+      const v = o[n.dataset.metric ?? ""];
+      if (n instanceof HTMLElement) n.style.opacity = v === undefined ? "" : String(v);
+      else (n as unknown as SVGElement).style.opacity = v === undefined ? "" : String(v);
+    });
+  };
+  const metricAt = (e: Event) => (e.target as Element).closest?.("[data-metric]")?.getAttribute("data-metric") ?? null;
+  trend.addEventListener("mouseover", (e) => dim(metricAt(e)));
+  trend.addEventListener("mouseout", (e) => { if (metricAt(e) !== null) dim(null); });
   trend.addEventListener("click", (e) => {
-    const c = (e.target as Element).closest?.("rect.mm-bar[data-path], rect.mm-overlay-bar[data-path], circle.mm-dot[data-path], circle.mm-overlay-dot[data-path]") as SVGElement | null;
+    const c = (e.target as Element).closest?.("rect.mm-bar[data-path], rect.mm-overlay-bar[data-path], circle.mm-dot[data-path], circle.mm-dot-ring[data-path], circle.mm-overlay-dot[data-path], circle.mm-overlay-dot-ring[data-path]") as SVGElement | null;
     if (c) handlers.onOpenMatch(c.getAttribute("data-path") ?? "", Number(c.getAttribute("data-match")));
   });
   root.append(trend);
