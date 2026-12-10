@@ -228,4 +228,5 @@ flowchart LR
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i371["T-0371 · IMP<br/>入力ボックスで下矢印(↓)を押すと、下の入力ボックスへ…"]:::ready
+  i373["T-0373 · IMP<br/>試合カードのアウトパフォーム・レーダーの比較を、Day…"]:::ready
 ```
