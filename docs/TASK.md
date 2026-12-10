@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v1.0.2 より 12 コミット先行（マージした PR 2 件。前回のリリース v1.0.2 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v1.0.2 より 15 コミット先行（マージした PR 3 件。前回のリリース v1.0.2 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -98,9 +98,3 @@
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
-
-## Backlog（Milestone 未設定）
-
-どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
-
-- [ ] T-0325 [IMP] 試合結果の記入ウィンドウの見切れを直す (#325)
