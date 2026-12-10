@@ -2,7 +2,7 @@
 import { currentDay } from "../ai/copy";
 import { saveMatchSection, setDaySection } from "../core/note";
 import { buildDayMarkdown, buildMatchMarkdown } from "../wizard/flow";
-import { dayNoteName, newDayNoteContent, nextDayNumber } from "../core/day";
+import { dayNoteName, newDayNoteContent, nextDayNumber, setDayLevel } from "../core/day";
 import type { NoteStore } from "../core/types";
 import type { PluginSettings } from "../settings/settings";
 import type { WizardState } from "../wizard/types";
@@ -58,4 +58,9 @@ export async function saveDaySection(store: NoteStore, path: string, kind: "brie
   if (markdown === "") return;
   const heading = kind === "briefing" ? "ブリーフィング" : "分析";
   await store.process(path, (current) => setDaySection(current, heading, markdown));
+}
+
+/** Day の終わりのプレーヤーレベルを、Day ノートの `レベル: N` に書く(null なら消す。T-0391)。 */
+export async function saveDayLevel(store: NoteStore, path: string, level: number | null): Promise<void> {
+  await store.process(path, (current) => setDayLevel(current, level));
 }

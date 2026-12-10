@@ -213,7 +213,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     const el = document.createElement("div");
     const st: DashboardState = { filter: { range: { kind: "all" }, agents: [], maps: [] }, trend: { metrics: ["ps"], overlay: false }, heatmap: { metrics: ["ps", "k", "d"] }, table: { metrics: ["ps", "d"] } };
     renderDashboard(el, pts, st, { customMetrics: [], derived: [] }, { onState: (s) => states.push(s), onOpenMatch() {}, onRecord() {} });
-    expect(Array.from(el.querySelector(".mm-dashboard")!.children).map((c) => c.className.split(" ")[0])).toEqual(["mm-dash-summary", "mm-filter", "mm-dash-trend", "mm-dash-heatmap", "mm-dash-table"]);
+    expect(Array.from(el.querySelector(".mm-dashboard")!.children).map((c) => c.className.split(" ")[0])).toEqual(["mm-dash-summary", "mm-filter", "mm-dash-level", "mm-dash-trend", "mm-dash-heatmap", "mm-dash-table"]);
     expect(el.querySelectorAll(".mm-dash-heatmap td[data-x]")).toHaveLength(9);
     expect(el.querySelectorAll(".mm-dash-table tbody tr")).toHaveLength(4);
     (el.querySelector(".mm-dash-trend button.mm-overlay-toggle") as HTMLButtonElement).click();

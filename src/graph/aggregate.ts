@@ -1,4 +1,5 @@
 /** 集計・絞り込み・並べ替え・指標(REQ-050〜054, 057)。 */
+import { parseDayLevel, parseDayNumber } from "../core/day";
 import { loadMatches } from "../core/note";
 import { computeDerived, parseScoreboard } from "../core/scoreboard";
 import type { NoteStore } from "../core/types";
@@ -165,4 +166,23 @@ export function sortPoints(points: MatchPoint[], key: SortKey, ascending: boolea
     return dir * (typeof x === "string" ? x.localeCompare(y as string, "ja") : x - (y as number));
   };
   return [...points].sort(cmp);
+}
+
+/** Day ごとのプレーヤーレベル(Day ノートの `レベル: N`。T-0391)。 */
+export interface LevelEntry { day: number; level: number; path: string }
+/** 保存先フォルダの Day ノートから、レベルのある Day だけを Day 番号順に集める。 */
+export async function collectLevels(store: NoteStore, folder: string): Promise<LevelEntry[]> {
+  const out: LevelEntry[] = [];
+  for (const path of await store.listNotes(folder)) {
+    const day = parseDayNumber(path);
+    if (day === null) continue;
+    const level = parseDayLevel(await store.read(path));
+    if (level !== null) out.push({ day, level, path });
+  }
+  return out.sort((a, b) => a.day - b.day);
+}
+/** レベルの推移のグラフ用に、Day ごとの点にする(値は custom.レベル)。 */
+export const LEVEL_METRIC = "custom.レベル";
+export function levelPoints(levels: LevelEntry[]): MatchPoint[] {
+  return levels.map((e) => ({ day: e.day, matchNumber: 0, path: e.path, label: `Day ${e.day}`, values: { custom: { レベル: e.level }, unknown: [] } as MatchPoint["values"] }));
 }
