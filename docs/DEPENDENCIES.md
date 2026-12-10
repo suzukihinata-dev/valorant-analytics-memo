@@ -32,7 +32,7 @@ flowchart LR
 
 ## v0.3.0 入力画面のエディター化
 
-進捗：1 / 4 件完了
+進捗：2 / 4 件完了
 
 ```mermaid
 flowchart LR
@@ -43,9 +43,9 @@ flowchart LR
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i164["✓ T-0164 · REQ<br/>入力欄のエディター化とエージェント・マップの選択式"]:::done
-  i165["T-0165 · BD<br/>エディター風の入力欄とエージェント・マップの選択式"]:::ready
-  i167["T-0167 · DD<br/>エディター風の入力欄とエージェント・マップの sele…"]:::wait
-  i168["T-0168 · DD<br/>エージェント・マップの一覧の設定と編集 UI"]:::wait
+  i165["✓ T-0165 · BD<br/>エディター風の入力欄とエージェント・マップの選択式"]:::done
+  i167["T-0167 · DD<br/>エディター風の入力欄とエージェント・マップの sele…"]:::ready
+  i168["T-0168 · DD<br/>エージェント・マップの一覧の設定と編集 UI"]:::ready
   i164 --> i165
   i165 --> i167
   i165 --> i168
