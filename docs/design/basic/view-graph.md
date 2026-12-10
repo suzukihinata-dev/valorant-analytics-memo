@@ -28,7 +28,7 @@ scoreboard のカード表示と、グラフ画面の**モデルと計算**。Ob
 
 | 関数 | 責務 | 要件 |
 |---|---|---|
-| `buildCardModel(parsed)` | 3段のモデル(中の段は `ps`、`acs`(値があれば)、`kda`、`kd`)と「読めない行があります(N行目)」 | REQ-042, 044 |
+| `buildCardModel(parsed)` | 3段のモデル(`unknown` に「不明」と表示するキー。中の段は `ps`、`acs`(値があれば)、`kda`、`kd`)と「読めない行があります(N行目)」 | REQ-042, 044 |
 | `resultClass(result)` | 勝ち・負け・引き分けの CSS クラス | REQ-045 |
 | `allMetrics(custom)` / `defaultMetrics()` | 全指標(custom 含む。`trade` を含む)と初期の4指標(`ps`、`kd`、`dmg_r`、`ability_r`) | REQ-054 |
 | `metricValue(point, metric)` | 指標の値。欠けていれば null、K/D は自動計算 | REQ-052 |

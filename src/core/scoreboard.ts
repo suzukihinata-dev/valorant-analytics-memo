@@ -23,6 +23,7 @@ export function parseScoreboard(body: string): ParsedScoreboard {
   const values: ScoreboardValues = { custom: {} };
   const unknownLines: string[] = [];
   const unreadable: UnreadableLine[] = [];
+  const unknown = new Set<string>();
   let legacy = false;
   const lines = body.split(/\r?\n/);
   lines.forEach((line, i) => {
@@ -40,6 +41,11 @@ export function parseScoreboard(body: string): ParsedScoreboard {
     }
     const bad = () => unreadable.push({ line: i + 1, text: line });
     const v = values as unknown as Record<string, unknown>;
+    // `キー: ?` はデータを持っていない(不明)という明示。score は score_ally・score_enemy、kda は k・d・a を不明にする
+    if (val === "?" && (key === "result" || key === "score" || key === "kda" || STRING_KEYS.includes(key) || NUMBER_KEYS.includes(key))) {
+      for (const k of key === "score" ? ["score_ally", "score_enemy"] : key === "kda" ? ["k", "d", "a"] : [key]) unknown.add(k);
+      return;
+    }
     if (key === "result") {
       if (RESULTS.includes(val)) values.result = val as ScoreboardValues["result"];
       else bad();
@@ -61,6 +67,9 @@ export function parseScoreboard(body: string): ParsedScoreboard {
       unknownLines.push(line);
     }
   });
+  // 値のある行があれば、同じキーの不明より値を優先する
+  const missing = [...unknown].filter((k) => (values as unknown as Record<string, unknown>)[k] === undefined);
+  if (missing.length > 0) values.unknown = missing;
   return { values, unknownLines, unreadable, legacy };
 }
 
@@ -68,13 +77,18 @@ export function parseScoreboard(body: string): ParsedScoreboard {
 export function serializeScoreboard(values: ScoreboardValues, unknownLines: string[] = []): string {
   const out: string[] = [];
   const v = values as unknown as Record<string, unknown>;
+  const unk = new Set(values.unknown ?? []);
   for (const key of SCOREBOARD_KEY_ORDER) {
     if (key === "score") {
       if (values.score_ally !== undefined && values.score_enemy !== undefined) out.push(`score: ${values.score_ally}-${values.score_enemy}`);
+      else if (unk.has("score_ally") || unk.has("score_enemy")) out.push("score: ?");
     } else if (key === "kda") {
       if (values.k !== undefined && values.d !== undefined && values.a !== undefined) out.push(`kda: ${values.k}/${values.d}/${values.a}`);
+      else if (unk.has("k") || unk.has("d") || unk.has("a")) out.push("kda: ?");
     } else if (v[key] !== undefined) {
       out.push(`${key}: ${v[key]}`);
+    } else if (unk.has(key)) {
+      out.push(`${key}: ?`);
     }
   }
   for (const [name, n] of Object.entries(values.custom)) out.push(`custom.${name}: ${n}`);

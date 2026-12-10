@@ -29,8 +29,8 @@ Obsidian の `Vault`・`TFile` は `NoteStore` の実装(別モジュール)に�
 | `nextDayNumber(names)` | 最大番号 + 1(なければ 1)。欠番は埋めない。日付は使わない | REQ-001, 004 |
 | `dayNoteName(n)` | `Day N.md` | REQ-002 |
 | `newDayNoteContent(date)` | 先頭に記入日時を置く初期本文 | REQ-003 |
-| `parseScoreboard(body)` | ブロック本文を読む。知らないキーは `unknownLines` に保持、読めない行は `unreadable`(行番号つき)、日本語キーなら `legacy` | REQ-040〜043 |
-| `serializeScoreboard(values, unknown?)` | F4-1 の順(`result`、`score`、`agent`、`map`、`ps`、`acs`、`kda`、`trade`、`econ`、`fb`、`plants`、`defuses`、`dmg_r` 以降)で `キー: 値`。`trade`(トレード数)を新しく扱う。空欄は書かない。`score` は `味方-敵`、`kda` は `K/D/A`。unknown は末尾に残す | REQ-040, 041 |
+| `parseScoreboard(body)` | ブロック本文を読む。`キー: ?` は不明として `values.unknown` に入れ(`score: ?` は score_ally・score_enemy、`kda: ?` は k・d・a)、`unreadable` にしない。知らないキーは `unknownLines` に保持、読めない行は `unreadable`(行番号つき)、日本語キーなら `legacy` | REQ-040〜043 |
+| `serializeScoreboard(values, unknown?)` | 値がなく `values.unknown` に入っているキーは `キー: ?` で書く(値があれば値が優先。`score`・`kda` は構成する値のどれかが不明のとき `score: ?`・`kda: ?`)。F4-1 の順(`result`、`score`、`agent`、`map`、`ps`、`acs`、`kda`、`trade`、`econ`、`fb`、`plants`、`defuses`、`dmg_r` 以降)で `キー: 値`。`trade`(トレード数)を新しく扱う。空欄は書かない。`score` は `味方-敵`、`kda` は `K/D/A`。unknown は末尾に残す | REQ-040, 041 |
 | `normalizeDecimal(input)` | 全角数字・「,」区切りを半角の小数にする。数値でなければ `null` | REQ-036(表示側 #7 が使う) |
 | `computeDerived(values)` | ラウンド数(0 や未入力は `null`)、K/D(d=0 は k、小数2桁)。保存しない | REQ-033 |
 | `splitMatches(text)` | `## N戦目` から次の `##` 見出しまでに分け、最初の scoreboard ブロックだけを取る | REQ-050 |

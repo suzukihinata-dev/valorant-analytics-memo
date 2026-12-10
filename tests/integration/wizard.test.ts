@@ -2,7 +2,7 @@
 // すべて pending(失敗を期待する)。理由の欄のタスクIDは、印を外す実装 Issue に置き換える。
 import { describe, expect, it } from "vitest";
 import { buildMatchMarkdown, createInitialState, defaultTemplates, goBack, goNext, suggestionsFromPrevious } from "../../src/wizard/flow";
-import { checkConsistency, toScoreboardValues, validateScoreboardInput } from "../../src/wizard/validation";
+import { checkConsistency, scoreboardToInput, toScoreboardValues, validateScoreboardInput } from "../../src/wizard/validation";
 import { applyPaste, parsePaste } from "../../src/wizard/paste";
 import { createDraftManager } from "../../src/wizard/draft";
 import type { KeyValueStore } from "../../src/wizard/types";
@@ -83,6 +83,26 @@ describe("PS・trade の入力チェックと貼り付け(REQ-030, 034, 037)", (
   it("parsePaste: 1列目は ps、K/D/A の後ろは trade・fb・plants・defuses で、足りないのは末尾", () => {
     expect(parsePaste("57 | 1 / 8 / 7 | 2 | 0 | 1 | 1").input).toEqual({ ps: "57", k: "1", d: "8", a: "7", trade: "2", fb: "0", plants: "1", defuses: "1" });
     expect(parsePaste("74 | 7 / 16 / 5 | 0 | 2 | 0").input).toEqual({ ps: "74", k: "7", d: "16", a: "5", trade: "0", fb: "2", plants: "0" });
+  });
+});
+
+describe("不明 `?`(REQ-034, 039)", () => {
+  const base = { result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セージ", ps: "57", k: "1", d: "8", a: "7" };
+  it("validateScoreboardInput: `?` の欄は必須でも範囲でも検査しない", () => {
+    expect(validateScoreboardInput({ ...base, result: "?", agent: "?", ps: "?", k: "?", score_ally: "?" })).toEqual([]);
+    expect(validateScoreboardInput({ ...base, ps: "" }).map((e) => e.field)).toEqual(["ps"]); // 空欄は従来どおりエラー
+  });
+  it("toScoreboardValues: `?` の欄は値にせず unknown に入れる", () => {
+    const v = toScoreboardValues({ ...base, result: "?", ps: "?", k: "?", score_ally: "?" });
+    expect(v.ps).toBeUndefined();
+    expect(v.result).toBeUndefined();
+    expect(v.unknown).toEqual(expect.arrayContaining(["result", "ps", "k", "score_ally"]));
+    expect(v.d).toBe(8);
+  });
+  it("scoreboardToInput: 値を文字列に、不明のキーを `?` にする", () => {
+    const i = scoreboardToInput({ custom: { x: 2 }, result: "DEFEAT", score_ally: 8, score_enemy: 13, agent: "セージ", k: 9, d: 19, a: 4, unknown: ["ps"] });
+    expect(i).toMatchObject({ result: "DEFEAT", score_ally: "8", score_enemy: "13", agent: "セージ", k: "9", d: "19", a: "4", ps: "?" });
+    expect(i.custom).toEqual({ x: "2" });
   });
 });
 

@@ -11,6 +11,8 @@ export interface CardModel {
   grid: { label: string; value: number }[];
   /** 「読めない行があります(N行目)」。なければ null。 */
   unreadableNotice: string | null;
+  /** 「不明」と表示するキー(result、score、agent、map、ps、kda など)。なければ空配列。 */
+  unknown?: string[];
 }
 
 const GRID: { key: keyof ScoreboardValues; label: string }[] = [
@@ -34,7 +36,9 @@ export function buildCardModel(parsed: ParsedScoreboard): CardModel {
   if (kd !== null) main.kd = kd;
   const grid = GRID.filter((g) => typeof v[g.key] === "number").map((g) => ({ label: g.label, value: v[g.key] as number }));
   const unreadableNotice = parsed.unreadable.length > 0 ? `読めない行があります(${parsed.unreadable[0].line}行目)` : null;
-  return { header, main, grid, unreadableNotice };
+  // 「不明」と表示するキー(score・kda は構成する値のどれかが不明のとき)
+  const unknown = [...new Set((v.unknown ?? []).map((k) => (k === "score_ally" || k === "score_enemy" ? "score" : k === "k" || k === "d" || k === "a" ? "kda" : k)))];
+  return { header, main, grid, unreadableNotice, unknown };
 }
 
 /** 結果の色の CSS クラス(勝ち=緑、負け=赤、引き分け=灰色)。色そのものは Obsidian の CSS 変数で styles.css に定義する。 */

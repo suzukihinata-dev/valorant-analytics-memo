@@ -57,3 +57,19 @@ describe("renderCard の PS(T-0188)", () => {
     expect(labels("acs: 40\nkda: 1/8/7")).toEqual(["ACS", "K/D/A", "K/D"]);
   });
 });
+
+describe("renderCard の不明(T-0202)", () => {
+  it("result が不明なら結果なしの色のクラスと「不明」を出す", () => {
+    const el = render("result: ?\nps: 57");
+    expect(el.querySelector(".mm-result-none")).not.toBeNull();
+    expect(el.querySelector(".mm-card-header")?.textContent).toContain("不明");
+  });
+  it("score・agent が不明なら、ヘッダーに「不明」を出す", () => {
+    const t = render("result: VICTORY\nscore: ?\nagent: ?").querySelector(".mm-card-header")?.textContent ?? "";
+    expect(t.match(/不明/g)?.length).toBe(2);
+  });
+  it("ps・kda が不明なら、中の段に値の代わりに「不明」を出す", () => {
+    const stats = Array.from(render("ps: ?\nkda: ?").querySelectorAll(".mm-card-main .mm-stat")).map((e) => e.textContent);
+    expect(stats).toEqual(["PS不明", "K/D/A不明"]);
+  });
+});

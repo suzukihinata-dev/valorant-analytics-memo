@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v0.3.1 より 38 コミット先行（マージした PR 6 件。前回のリリース v0.3.1 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v0.4.0 より 26 コミット先行（マージした PR 4 件。前回のリリース v0.4.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -37,6 +37,15 @@
 - [x] T-0190 [IMP] PS・trade のデータ基盤と入力の実装 (#190)
 - [x] T-0192 [IMP] PS の表示と集計の実装 (#192)
 
+## v0.5.0 欠損値の明示
+
+進捗：4 / 4 件完了
+
+- [x] T-0199 [REQ] 欠損値(不明)の明示 (#199) @suzukihinata-dev
+- [x] T-0200 [BD] 欠損値(不明)の明示 (#200)
+- [x] T-0202 [DD] 欠損値(不明)の読み書き・検査・UI・表示 (#202)
+- [x] T-0204 [IMP] 欠損値(不明)の読み書き・検査・UI・表示の実装 (#204)
+
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
@@ -45,4 +54,4 @@ Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-p
 
 どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
 
-- [ ] T-0196 [IMP] バージョンを 0.4.0 に上げる (#196)
+- [ ] T-0207 [IMP] バージョンを 0.5.0 に上げる (#207)

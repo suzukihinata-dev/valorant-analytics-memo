@@ -80,6 +80,27 @@ flowchart LR
   i188 --> i192
 ```
 
+## v0.5.0 欠損値の明示
+
+進捗：4 / 4 件完了
+
+```mermaid
+flowchart LR
+  classDef done fill:#dafbe1,stroke:#1a7f37,color:#0f3d1c
+  classDef doing fill:#fff8c5,stroke:#9a6700,color:#3d2e00
+  classDef wait fill:#f6f8fa,stroke:#8c959f,stroke-dasharray:4 3,color:#57606a
+  classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
+  classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
+  classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
+  i199["✓ T-0199 · REQ<br/>欠損値(不明)の明示"]:::done
+  i200["✓ T-0200 · BD<br/>欠損値(不明)の明示"]:::done
+  i202["✓ T-0202 · DD<br/>欠損値(不明)の読み書き・検査・UI・表示"]:::done
+  i204["✓ T-0204 · IMP<br/>欠損値(不明)の読み書き・検査・UI・表示の実装"]:::done
+  i199 --> i200
+  i200 --> i202
+  i202 --> i204
+```
+
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
@@ -96,5 +117,5 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i196["T-0196 · IMP<br/>バージョンを 0.4.0 に上げる"]:::ready
+  i207["T-0207 · IMP<br/>バージョンを 0.5.0 に上げる"]:::ready
 ```

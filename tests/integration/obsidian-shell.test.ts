@@ -121,7 +121,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     const map = el.querySelector('select[data-field="map"]') as HTMLSelectElement;
     expect(Array.from(agent.options).map((o) => o.value)).toEqual(expect.arrayContaining(["ジェット", "セージ", "旧エージェント"]));
     expect(agent.value).toBe("旧エージェント");
-    expect(Array.from(map.options).map((o) => o.value)).toEqual(["", "アセント"]);
+    expect(Array.from(map.options).map((o) => o.value)).toEqual(["", "?", "アセント"]);
     agent.value = "セージ";
     agent.dispatchEvent(new Event("change"));
     expect(changes.at(-1)?.scoreboard.agent).toBe("セージ");
@@ -134,6 +134,29 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     input.value = "新エージェント";
     (el.querySelector('[data-options="agents"] button.mm-option-add') as HTMLButtonElement).click();
     expect(next.agents).toEqual(["ジェット", "新エージェント"]);
+  });
+  it("renderWizardStep: 結果の「不明」ボタン、数値欄の「不明」チェック、エージェントの「不明」の選択肢", () => {
+    const el = document.createElement("div");
+    const changes: WizardState[] = [];
+    renderWizardStep(el, { ...STATE, step: "result", scoreboard: { agent: "セージ" } }, [], [], { onChange: (s) => changes.push(s), onNext() {}, onBack() {}, onSave() {}, onPaste() {} }, { agents: ["セージ"], maps: [] });
+    (el.querySelector('button.mm-result-btn[data-value="?"]') as HTMLButtonElement).click();
+    expect(changes.at(-1)?.scoreboard.result).toBe("?");
+    const box = el.querySelector('input[type="checkbox"][data-unknown="ps"]') as HTMLInputElement;
+    box.checked = true;
+    box.dispatchEvent(new Event("change"));
+    expect(changes.at(-1)?.scoreboard.ps).toBe("?");
+    expect((el.querySelector('input[data-field="ps"]') as HTMLInputElement).disabled).toBe(true);
+    box.checked = false;
+    box.dispatchEvent(new Event("change"));
+    expect(changes.at(-1)?.scoreboard.ps).toBe("");
+    expect((el.querySelector('input[data-field="ps"]') as HTMLInputElement).disabled).toBe(false);
+    expect(Array.from((el.querySelector('select[data-field="agent"]') as HTMLSelectElement).options).map((o) => o.value)).toContain("?");
+  });
+  it("renderCard: 不明のキーは「不明」と表示し、結果が不明なら結果なしの色", () => {
+    const el = document.createElement("div");
+    renderCard(el, buildCardModel(parseScoreboard("result: ?\nps: ?\nkda: 1/8/7")), () => {});
+    expect(el.querySelector(".mm-result-none")).not.toBeNull();
+    expect(el.querySelector(".mm-card-main")?.textContent).toContain("不明");
   });
   it("renderGraphView: 試合が0件のときは案内と「試合を記録」ボタンを出す", () => {
     const el = document.createElement("div");

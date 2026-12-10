@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { computeDerived, normalizeDecimal, serializeScoreboard } from "../../src/core/scoreboard";
+import { computeDerived, normalizeDecimal, parseScoreboard, serializeScoreboard } from "../../src/core/scoreboard";
 import { saveMatch } from "../../src/shell/commands";
 import { renderWizardStep } from "../../src/shell/dom";
 import { defaultSettings } from "../../src/settings/settings";
@@ -35,7 +35,7 @@ describe("F4 スコアボードの入力", () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) {
       expect(r.querySelectorAll("th")).toHaveLength(1);
-      expect(r.querySelectorAll("td input")).toHaveLength(1);
+      expect(r.querySelectorAll("td input[data-field]")).toHaveLength(1);
     }
     expect(el.querySelector(".mm-grid")).toBeNull();
     expect(rows.find((r) => r.querySelector("input")?.getAttribute("data-field") === "ps")?.querySelector("th")?.textContent).toContain("*");
@@ -74,6 +74,36 @@ describe("F4 スコアボードの入力", () => {
     renderWizardStep(el, r.state, defaultTemplates(), r.errors, { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
     expect(el.querySelector('[data-field="ps"].mm-invalid')).not.toBeNull();
     expect(el.querySelector('[data-field="ps"]')?.nextElementSibling?.textContent).toBe(r.errors[0].message);
+  });
+  it("REQ-034 「不明」にした必須の欄は検査せず、先に進める", () => {
+    expect(validateScoreboardInput({ ...INPUT, ps: "?" })).toEqual([]);
+    const r = goNext({ ...createInitialState([], 1), step: "result", scoreboard: { ...INPUT, ps: "?" } });
+    expect(r.errors).toEqual([]);
+    expect(r.state.step).not.toBe("result");
+  });
+  it("REQ-039 「不明」の指定と保存形式", () => {
+    // 結果・スコア・PS を不明にして保存 → `?` で書かれ、読み込んでも不明のまま
+    const unknown = { ...INPUT, result: "?", score_ally: "?", score_enemy: "?", ps: "?" };
+    expect(validateScoreboardInput(unknown)).toEqual([]);
+    const body = serializeScoreboard(toScoreboardValues(unknown));
+    expect(body).toContain("result: ?");
+    expect(body).toContain("score: ?");
+    expect(body).toContain("ps: ?");
+    expect(body).not.toMatch(/ps: 57|VICTORY/);
+    const p = parseScoreboard(body) as unknown as { values: { ps?: number; unknown?: string[] }; unreadable: unknown[] };
+    expect(p.unreadable).toEqual([]);
+    expect(p.values.ps).toBeUndefined();
+    expect(p.values.unknown).toEqual(expect.arrayContaining(["result", "score_ally", "score_enemy", "ps"]));
+    // 空欄(未入力)は書かない(REQ-032)
+    expect(serializeScoreboard(toScoreboardValues({ ...INPUT, map: "" }))).not.toContain("map");
+    // 画面: 結果の「不明」ボタン、数値欄の「不明」チェック、エージェントの選択肢
+    const el = document.createElement("div");
+    renderWizardStep(el, { ...createInitialState([], 1), step: "result", scoreboard: { ...unknown, agent: "?" } }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
+    expect(el.querySelector('button.mm-result-btn[data-value="?"]')?.classList.contains("mm-selected")).toBe(true);
+    const box = el.querySelector('input[type="checkbox"][data-unknown="ps"]') as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect((el.querySelector('input[data-field="ps"]') as HTMLInputElement).disabled).toBe(true);
+    expect((el.querySelector('select[data-field="agent"]') as HTMLSelectElement).value).toBe("?");
   });
   it("REQ-035 勝敗とスコアの矛盾の警告", async () => {
     const v = toScoreboardValues({ ...INPUT, score_ally: "5", score_enemy: "13" });

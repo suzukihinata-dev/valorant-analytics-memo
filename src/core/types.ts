@@ -30,6 +30,8 @@ export interface ScoreboardValues {
   defuse_r?: number;
   /** custom.<名前> の値。キーは「名前」だけ。 */
   custom: Record<string, number>;
+  /** データを持っていないと明示したキー(`キー: ?`。T-0200 で追加。`score: ?` は score_ally・score_enemy、`kda: ?` は k・d・a)。 */
+  unknown?: string[];
 }
 
 /** 読み込めない行(1 始まりのブロック内の行番号)。 */

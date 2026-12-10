@@ -52,6 +52,21 @@ describe("PS・trade の表示と集計(REQ-044, 054, 056, 057)", () => {
   });
 });
 
+describe("不明の表示と集計(REQ-047)", () => {
+  it("buildCardModel: 不明のキーを unknown に入れ、値は入れない", () => {
+    const m = buildCardModel(parseScoreboard("result: ?\nps: ?\nkda: 1/8/7"));
+    expect(m.unknown).toEqual(expect.arrayContaining(["result", "ps"]));
+    expect(m.main.ps).toBeUndefined();
+    expect(m.header.result).toBeUndefined();
+  });
+  it("metricValue: 不明は欠損値(null)、集計は値のある試合だけ", () => {
+    const a = { ...pt(1, 1, {}), values: parseScoreboard("ps: ?").values };
+    const b = pt(1, 2, { ps: 100 });
+    expect(metricValue(a, "ps")).toBeNull();
+    expect(computeSummary([a, b]).avgPs).toBe(100);
+  });
+});
+
 describe("集計・絞り込み・指標(REQ-050〜054, 057)", () => {
   it("allMetrics / defaultMetrics: 全指標と初期の4指標", () => {
     expect(defaultMetrics()).toEqual(["ps", "kd", "dmg_r", "ability_r"]);
