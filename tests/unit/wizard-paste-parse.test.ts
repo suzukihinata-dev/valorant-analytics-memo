@@ -48,18 +48,18 @@ describe("parsePaste", () => {
 });
 
 describe("parsePaste の PS・trade(T-0187)", () => {
-  it.fails("成績の行の1列目を ps に入れ、K/D/A の後ろを trade・fb・plants・defuses の順に拾う [T-0187]", () => {
+  it("成績の行の1列目を ps に入れ、K/D/A の後ろを trade・fb・plants・defuses の順に拾う", () => {
     const r = parsePaste("57 | 1 / 8 / 7 | 2 | 0 | 1 | 1");
     expect(r.input).toEqual({ ps: "57", k: "1", d: "8", a: "7", trade: "2", fb: "0", plants: "1", defuses: "1" });
     expect(r.filled).not.toContain("acs");
     expect(r.filled).not.toContain("econ");
   });
-  it.fails("K/D/A の後ろが3つの行は左詰めで、defuses は拾わない [T-0187]", () => {
+  it("K/D/A の後ろが3つの行は左詰めで、defuses は拾わない", () => {
     const r = parsePaste("74 | 7 / 16 / 5 | 0 | 2 | 0");
     expect(r.input).toEqual({ ps: "74", k: "7", d: "16", a: "5", trade: "0", fb: "2", plants: "0" });
     expect(r.filled).not.toContain("defuses");
   });
-  it.fails("K/D/A の後ろが5つ以上の行は、先頭の4つだけを使う [T-0187]", () => {
+  it("K/D/A の後ろが5つ以上の行は、先頭の4つだけを使う", () => {
     const r = parsePaste("57 | 1 / 8 / 7 | 2 | 0 | 1 | 1 | 9");
     expect(r.input.trade).toBe("2");
     expect(r.input.defuses).toBe("1");
