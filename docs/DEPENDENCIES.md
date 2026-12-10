@@ -180,6 +180,37 @@ flowchart LR
   i247 --> i253
 ```
 
+## v0.9.0 ダッシュボードの改善とメンバーのスコアボード
+
+進捗：9 / 9 件完了
+
+```mermaid
+flowchart LR
+  classDef done fill:#dafbe1,stroke:#1a7f37,color:#0f3d1c
+  classDef doing fill:#fff8c5,stroke:#9a6700,color:#3d2e00
+  classDef wait fill:#f6f8fa,stroke:#8c959f,stroke-dasharray:4 3,color:#57606a
+  classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
+  classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
+  classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
+  i261["✓ T-0261 · REQ<br/>ダッシュボードの改善とメンバーのスコアボード(REQ-…"]:::done
+  i269["✓ T-0269 · BD<br/>ダッシュボードの改善とメンバーのスコアボード"]:::done
+  i270["✓ T-0270 · DD<br/>ダッシュボードの改善とメンバーのスコアボード"]:::done
+  i262["✓ T-0262 · IMP<br/>スクロール位置の保持(REQ-110)"]:::done
+  i263["✓ T-0263 · IMP<br/>ヒートマップに勝利・ピック・ステージ(REQ-111)"]:::done
+  i264["✓ T-0264 · IMP<br/>まとめボードの拡大(REQ-114)"]:::done
+  i265["✓ T-0265 · IMP<br/>絞り込みUIの改善(REQ-113)"]:::done
+  i266["✓ T-0266 · IMP<br/>棒/折れ線の切り替えとアウトパフォームの拡大(REQ-…"]:::done
+  i267["✓ T-0267 · IMP<br/>他のメンバーのスコアボード(REQ-115)"]:::done
+  i261 --> i269
+  i269 --> i270
+  i270 --> i262
+  i270 --> i263
+  i270 --> i264
+  i270 --> i265
+  i270 --> i266
+  i270 --> i267
+```
+
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
@@ -196,5 +227,5 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i258["T-0258 · IMP<br/>バージョンを 0.8.0 に上げる"]:::ready
+  i279["T-0279 · IMP<br/>バージョンを 0.9.0 に上げる"]:::ready
 ```

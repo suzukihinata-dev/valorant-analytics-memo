@@ -64,3 +64,6 @@ Issue #7 (T-0007) / 親の要件: #3 `docs/requirements/match-memo-plugin.md` / 
 | 入力チェック | `validation.ts` |
 | 貼り付け | `paste.ts` |
 | 下書き | `draft.ts` |
+
+## 8. v0.9.0 の追加(REQ-115。#269)
+- `WizardState.team`(メンバーごとの文字列の入力)。`buildMatchMarkdown` が team ブロックを書き、`goNext` の入力チェックにメンバーの検査を含める。下書き(`draft.ts`)は team を保つ。

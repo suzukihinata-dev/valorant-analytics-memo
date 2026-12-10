@@ -47,7 +47,9 @@ function parseFilter(v: unknown): Filter | null {
   else if (r.kind === "day" && typeof r.day === "number") range = { kind: "day", day: r.day };
   else if (r.kind === "days" && typeof r.from === "number" && typeof r.to === "number") range = { kind: "days", from: r.from, to: r.to };
   else return null;
-  return { range, agents: [...f.agents], maps: [...f.maps] };
+  const filter: Filter = { range, agents: [...f.agents], maps: [...f.maps] };
+  if (f.performance === "out" || f.performance === "under") filter.performance = f.performance;
+  return filter;
 }
 
 function parseState(v: unknown): GraphViewState | null {
@@ -80,9 +82,9 @@ const DASHBOARD_KEY = "dashboardState";
 /** ダッシュボードの初期の状態(REQ-107)。 */
 export function defaultDashboard(): DashboardState {
   return {
-    filter: { range: { kind: "all" }, agents: [], maps: [] },
+    filter: { range: { kind: "all" }, agents: [], maps: [], performance: "all" },
     trend: { metrics: ["ps", "kd", "dmg_r", "ability_r"], overlay: false },
-    heatmap: { metrics: ["ps", "k", "d", "a", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"] },
+    heatmap: { metrics: ["ps", "k", "d", "a", "kd", "dmg_r", "ability_r", "trade_r", "assist_r", "win"] },
     table: { metrics: ["ps", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"] },
   };
 }
@@ -96,8 +98,8 @@ export async function loadDashboardState(store: KeyValueStore): Promise<Dashboar
   const heat = o.heatmap as Record<string, unknown> | undefined;
   const table = o.table as Record<string, unknown> | undefined;
   return {
-    filter: parseFilter(o.filter) ?? d.filter,
-    trend: trend && isStrings(trend.metrics) && typeof trend.overlay === "boolean" ? { metrics: [...trend.metrics], overlay: trend.overlay } : d.trend,
+    filter: ((f) => (f ? { ...f, performance: f.performance ?? "all" } : d.filter))(parseFilter(o.filter)),
+    trend: trend && isStrings(trend.metrics) && typeof trend.overlay === "boolean" ? { metrics: [...trend.metrics], overlay: trend.overlay, ...(trend.kind === "bar" || trend.kind === "line" ? { kind: trend.kind } : {}) } : d.trend,
     heatmap: heat && isStrings(heat.metrics) ? { metrics: [...heat.metrics] } : d.heatmap,
     table: table && isStrings(table.metrics) ? { metrics: [...table.metrics] } : d.table,
   };

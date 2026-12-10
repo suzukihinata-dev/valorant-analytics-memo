@@ -173,7 +173,7 @@ describe("F8 ダッシュボード", () => {
     const save = (refresh as unknown as Record<string, Fn>).saveDashboardState;
     let data: Record<string, unknown> = {};
     const kv = { load: async () => data, save: async (d: Record<string, unknown>) => { data = d; } };
-    const saved = state({ filter: { range: { kind: "days", from: 2, to: 4 }, agents: ["セージ"], maps: [] }, trend: { metrics: ["ps", "kd"], overlay: true }, heatmap: { metrics: ["ps", "k", "d"] }, table: { metrics: ["ps"] } });
+    const saved = state({ filter: { range: { kind: "days", from: 2, to: 4 }, agents: ["セージ"], maps: [], performance: "all" }, trend: { metrics: ["ps", "kd"], overlay: true }, heatmap: { metrics: ["ps", "k", "d"] }, table: { metrics: ["ps"] } });
     await save(kv, saved);
     expect(await load(kv)).toEqual(saved);
     const broken = (await load({ load: async () => ({ dashboardState: { filter: 5, trend: { metrics: "x" } } }), save: async () => {} })) as { filter: { range: { kind: string } }; trend: { overlay: boolean; metrics: string[] } };

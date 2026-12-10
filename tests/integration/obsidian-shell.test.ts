@@ -218,9 +218,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     expect(el.querySelectorAll(".mm-dash-table tbody tr")).toHaveLength(4);
     (el.querySelector(".mm-dash-trend button.mm-overlay-toggle") as HTMLButtonElement).click();
     expect(states.at(-1)?.trend.overlay).toBe(true);
-    const sel = el.querySelector("select.mm-range") as HTMLSelectElement;
-    sel.value = "days";
-    sel.dispatchEvent(new Event("change"));
+    (el.querySelector('.mm-filter-row[data-row="period"] button[data-range="days"]') as HTMLButtonElement).click();
     expect(states.at(-1)?.filter.range.kind).toBe("days");
     const hm = el.querySelector('.mm-dash-heatmap input.mm-heat-metric[value="k"]') as HTMLInputElement;
     hm.checked = false;

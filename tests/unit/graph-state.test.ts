@@ -72,13 +72,13 @@ describe("graphState の棒・レーダー(T-0215)", () => {
 });
 
 describe("ダッシュボードの状態(T-0245)", () => {
-  const SAVED_D = { filter: { range: { kind: "days" as const, from: 2, to: 4 }, agents: ["セージ"], maps: ["アセント"] }, trend: { metrics: ["ps", "kd"], overlay: true }, heatmap: { metrics: ["ps", "k", "d"] }, table: { metrics: ["ps"] } };
+  const SAVED_D = { filter: { range: { kind: "days" as const, from: 2, to: 4 }, agents: ["セージ"], maps: ["アセント"], performance: "all" as const }, trend: { metrics: ["ps", "kd"], overlay: true }, heatmap: { metrics: ["ps", "k", "d"] }, table: { metrics: ["ps"] } };
   it("defaultDashboard が初期値を返し、呼ぶたびに別のオブジェクト", () => {
     const d = defaultDashboard();
     expect(d).toEqual({
-      filter: { range: { kind: "all" }, agents: [], maps: [] },
+      filter: { range: { kind: "all" }, agents: [], maps: [], performance: "all" },
       trend: { metrics: ["ps", "kd", "dmg_r", "ability_r"], overlay: false },
-      heatmap: { metrics: ["ps", "k", "d", "a", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"] },
+      heatmap: { metrics: ["ps", "k", "d", "a", "kd", "dmg_r", "ability_r", "trade_r", "assist_r", "win"] },
       table: { metrics: ["ps", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"] },
     });
     expect(defaultDashboard()).not.toBe(d);

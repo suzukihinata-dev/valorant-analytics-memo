@@ -1,6 +1,6 @@
 /** 特徴量の統計・相関・色分け(REQ-103, 106)。基本設計: docs/design/basic/view-graph.md */
-import { allMetrics, metricValue } from "./aggregate";
-import type { MatchPoint, MetricId } from "./types";
+import { applyFilter, metricLabel, metricValue } from "./aggregate";
+import type { Filter, MatchPoint, MetricId } from "./types";
 
 export interface MetricStats {
   /** 値のある試合の数。 */
@@ -49,7 +49,6 @@ function pearson(xs: number[], ys: number[]): number | null {
 
 /** 指標の組ごとの相関行列。 */
 export function correlationMatrix(points: MatchPoint[], metrics: MetricId[], custom: string[] = []): CorrelationMatrix {
-  const defs = allMetrics(custom);
   const cols = metrics.map((id) => points.map((p) => metricValue(p, id)));
   const size = metrics.length;
   const r: (number | null)[][] = Array.from({ length: size }, () => Array<number | null>(size).fill(null));
@@ -67,7 +66,7 @@ export function correlationMatrix(points: MatchPoint[], metrics: MetricId[], cus
       n[i][j] = n[j][i] = xs.length;
     }
   }
-  return { metrics: metrics.map((id) => ({ id, label: defs.find((m) => m.id === id)?.label ?? id })), r, n };
+  return { metrics: metrics.map((id) => ({ id, label: metricLabel(id, custom) })), r, n };
 }
 
 export interface CellClass { tone: "good" | "bad" | "neutral"; strong: boolean }
@@ -78,4 +77,34 @@ export function classifyCell(value: number | null, stats: MetricStats, lowerIsBe
   if (d === 0) return { tone: "neutral", strong: false };
   if (d < 0) return { tone: "bad", strong: false };
   return { tone: "good", strong: stats.std !== null && stats.std > 0 && d >= stats.std };
+}
+
+export type Performance = "out" | "under" | "even";
+/**
+ * 試合ごとの成績(REQ-113)。選んだ特徴量のどれかが平均より標準偏差1つ分以上良く(デス数などは小さいほうが良い)、
+ * 1つ分以上悪いものがなければ out、逆なら under、それ以外は even。平均と標準偏差は渡した試合から出す。
+ */
+export function performanceOf(points: MatchPoint[], metrics: MetricId[]): Map<MatchPoint, Performance> {
+  const stats = metrics.map((id) => metricStats(points, id));
+  const out = new Map<MatchPoint, Performance>();
+  for (const p of points) {
+    let good = false;
+    let bad = false;
+    metrics.forEach((id, i) => {
+      const v = metricValue(p, id);
+      const lower = LOWER_IS_BETTER.includes(id);
+      if (classifyCell(v, stats[i], lower).strong) good = true;
+      if (classifyCell(v, stats[i], !lower).strong) bad = true; // 向きを逆にして強く「良い」なら、元の向きでは強く悪い
+    });
+    out.set(p, good && !bad ? "out" : bad && !good ? "under" : "even");
+  }
+  return out;
+}
+/** ダッシュボードの絞り込み: 期間 → ピック・ステージ で絞った試合で成績を判定し、成績で絞る(REQ-113)。 */
+export function applyDashboardFilter(points: MatchPoint[], filter: Filter, metrics: MetricId[]): MatchPoint[] {
+  const base = applyFilter(points, filter);
+  const want = filter.performance ?? "all";
+  if (want === "all") return base;
+  const perf = performanceOf(base, metrics);
+  return base.filter((p) => perf.get(p) === want);
 }

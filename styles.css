@@ -36,7 +36,7 @@
 .mm-graph { display: flex; flex-direction: column; gap: 12px; }
 .mm-filter, .mm-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .mm-chip.mm-on { background-color: var(--interactive-accent); color: var(--text-on-accent); }
-.mm-summary { display: flex; gap: 24px; flex-wrap: wrap; }
+.mm-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .mm-charts { display: grid; gap: 12px; }
 .mm-cols-1 .mm-charts { grid-template-columns: 1fr; }
 .mm-cols-2 .mm-charts { grid-template-columns: 1fr 1fr; }
@@ -120,7 +120,15 @@
 
 /* ダッシュボード */
 .mm-dashboard { display: flex; flex-direction: column; gap: 24px; }
-.mm-dash-summary { display: flex; flex-wrap: wrap; gap: 16px; }
+.mm-dash-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.mm-stat-tile { padding: 14px 16px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m, 8px); background: var(--background-secondary); gap: 2px; }
+.mm-stat-tile .mm-stat-label { font-size: var(--font-ui-small); }
+.mm-stat-tile .mm-stat-value { font-size: 2em; line-height: 1.15; font-weight: 700; }
+.mm-stat-sub { color: var(--text-muted); font-size: var(--font-ui-small); }
+.mm-stat-diff { font-size: var(--font-ui-smaller); }
+.mm-diff-pos { color: var(--color-green); }
+.mm-diff-neg { color: var(--color-red); }
+.mm-diff-zero { color: var(--text-muted); }
 .mm-dash-trend .mm-overlay svg, .mm-dash-trend .mm-chart svg { max-width: 100%; height: auto; }
 .mm-overlay-toggle { margin: 8px 0; }
 .mm-dash-heatmap, .mm-dash-table { overflow-x: auto; }
@@ -142,3 +150,33 @@
 .mm-derived-formula-text { color: var(--text-muted); font-family: var(--font-monospace); }
 .mm-derived-error { color: var(--text-error); }
 .mm-derived-hint { color: var(--text-faint); font-size: var(--font-ui-smaller); }
+.mm-heat-groups { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; }
+.mm-heat-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.mm-heat-group-title { min-width: 5em; font-size: 0.85em; color: var(--text-muted); }
+.mm-filter-panel { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 14px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m, 8px); background: var(--background-secondary); }
+.mm-filter-head { display: flex; justify-content: space-between; align-items: center; }
+.mm-filter-count { font-weight: 600; }
+.mm-filter-row { display: flex; align-items: center; gap: 12px; }
+.mm-filter-label { min-width: 4.5em; color: var(--text-muted); font-size: var(--font-ui-small); }
+.mm-filter-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mm-filter-chips input[type="number"] { width: 4.5em; }
+.mm-filter-note { color: var(--text-faint); font-size: var(--font-ui-smaller); }
+.mm-trend-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.mm-kind-group { display: inline-flex; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s, 6px); overflow: hidden; }
+.mm-kind-group .mm-kind-toggle { border: none; border-radius: 0; box-shadow: none; background: transparent; }
+.mm-kind-group .mm-kind-toggle.mm-on { background: var(--interactive-accent); color: var(--text-on-accent); }
+.mm-dot-out { stroke: var(--text-normal); stroke-width: 2; }
+
+/* 他のメンバーのスコアボード */
+.mm-team-editor { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+.mm-team-title { font-weight: 600; }
+.mm-team-hint { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.mm-team-table { border-collapse: collapse; width: 100%; }
+.mm-team-table th { font-weight: normal; color: var(--text-muted); font-size: var(--font-ui-smaller); text-align: left; padding: 2px 4px; white-space: nowrap; }
+.mm-team-table td { padding: 2px 4px; }
+.mm-team-table input.mm-team-num { width: 3.6em; }
+.mm-team-table input.mm-team-name { width: 8em; }
+.mm-team-add { align-self: flex-start; }
+.mm-team { border-collapse: collapse; margin: 8px 0; }
+.mm-team th { font-weight: normal; color: var(--text-muted); padding: 4px 10px; text-align: left; white-space: nowrap; }
+.mm-team td { padding: 4px 10px; border-top: 1px solid var(--background-modifier-border); }

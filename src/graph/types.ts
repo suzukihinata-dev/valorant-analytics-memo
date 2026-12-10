@@ -14,10 +14,14 @@ export interface MatchPoint {
 }
 
 export type RangeFilter = { kind: "all" } | { kind: "recent"; count: number } | { kind: "day"; day: number } | { kind: "days"; from: number; to: number };
+/** 成績の絞り込み(ダッシュボード。REQ-113): すべて/アウトパフォームのみ/アンダーパフォームのみ。 */
+export type PerformanceFilter = "all" | "out" | "under";
 export interface Filter {
   range: RangeFilter;
   agents: string[];
   maps: string[];
+  /** ダッシュボードだけが使う。なければ all(T-0265 で追加)。 */
+  performance?: PerformanceFilter;
 }
 
 /** 指標ごとのグラフの種類(REQ-061)。 */
@@ -63,6 +67,8 @@ export interface ChartDot {
   tooltip: string;
   path: string;
   matchNumber: number;
+  /** この指標でアウトパフォーム(平均より標準偏差1つ分以上良い)。highlight 指定のときだけ(T-0266 で追加)。 */
+  outperform?: boolean;
 }
 /** 棒グラフの1本(値のある試合だけ。y は棒の上端、height は 0 の線までの長さ)。 */
 export interface ChartBar {
@@ -75,6 +81,7 @@ export interface ChartBar {
   tooltip: string;
   path: string;
   matchNumber: number;
+  outperform?: boolean;
 }
 export interface ChartModel {
   width: number;
@@ -97,7 +104,7 @@ export interface ChartModel {
 export interface DashboardState {
   filter: Filter;
   /** 棒グラフ: 出す特徴量と、重ね合わせ(1枚にまとめる)かどうか。 */
-  trend: { metrics: MetricId[]; overlay: boolean };
+  trend: { metrics: MetricId[]; overlay: boolean; /** 棒か折れ線か。なければ棒(T-0266 で追加) */ kind?: ChartKind };
   /** 相関のヒートマップの特徴量。 */
   heatmap: { metrics: MetricId[] };
   /** 表の特徴量。 */

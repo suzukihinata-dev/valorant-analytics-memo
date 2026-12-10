@@ -1,4 +1,5 @@
 /** 基本設計: docs/design/basic/wizard.md */
+import type { TeamMemberInput } from "../core/team";
 import type { ScoreboardValues } from "../core/types";
 
 export type StepId = "info" | "briefing" | "result" | "reflection" | "analysis" | "confirm";
@@ -36,6 +37,8 @@ export interface WizardState {
   /** info・briefing・analysis・freeform の入力。キーは FieldDef.id。text は文字列、list は文字列配列。 */
   fields: Record<string, string | string[]>;
   scoreboard: ScoreboardInput;
+  /** 他のメンバー(味方)のスコアボードの入力。1人1行(キーは name・agent・ps・k・d・a・trade・fb・plants・defuses。T-0267 で追加)。 */
+  team?: TeamMemberInput[];
 }
 
 export interface FieldError {

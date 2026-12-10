@@ -22,9 +22,32 @@ export function allMetrics(custom: string[]): MetricDef[] {
 export function defaultMetrics(): MetricId[] {
   return ["ps", "kd", "dmg_r", "ability_r"];
 }
+/** 勝利の指標の ID。VICTORY=1、DEFEAT=0、ほかは値なし(REQ-111)。 */
+export const WIN_METRIC = "win";
+const AGENT_PREFIX = "agent:";
+const MAP_PREFIX = "map:";
+/** 指標の表示名(標準の指標・手入力・勝利・ピック・ステージ)。知らない ID はそのまま。 */
+export function metricLabel(id: MetricId, custom: string[] = []): string {
+  if (id === WIN_METRIC) return "勝利";
+  if (id.startsWith(AGENT_PREFIX)) return `ピック: ${id.slice(AGENT_PREFIX.length)}`;
+  if (id.startsWith(MAP_PREFIX)) return `ステージ: ${id.slice(MAP_PREFIX.length)}`;
+  if (id.startsWith("custom.")) return id.slice("custom.".length);
+  return allMetrics(custom).find((m) => m.id === id)?.label ?? id;
+}
+/** 試合にあるエージェント(ピック)とマップ(ステージ)を、出てきた順に指標として列挙する。 */
+export function categoryMetrics(points: MatchPoint[]): MetricDef[] {
+  const uniq = (xs: (string | undefined)[]) => [...new Set(xs.filter((x): x is string => x !== undefined && x !== ""))];
+  return [
+    ...uniq(points.map((p) => p.values.agent)).map((a) => ({ id: `${AGENT_PREFIX}${a}`, label: metricLabel(`${AGENT_PREFIX}${a}`) })),
+    ...uniq(points.map((p) => p.values.map)).map((m) => ({ id: `${MAP_PREFIX}${m}`, label: metricLabel(`${MAP_PREFIX}${m}`) })),
+  ];
+}
 /** 試合の指標の値。欠けていれば null。K/D は自動計算。 */
 export function metricValue(point: MatchPoint, metric: MetricId): number | null {
   const v = point.values;
+  if (metric === WIN_METRIC) return v.result === "VICTORY" ? 1 : v.result === "DEFEAT" ? 0 : null;
+  if (metric.startsWith(AGENT_PREFIX)) return v.agent === undefined ? null : v.agent === metric.slice(AGENT_PREFIX.length) ? 1 : 0;
+  if (metric.startsWith(MAP_PREFIX)) return v.map === undefined ? null : v.map === metric.slice(MAP_PREFIX.length) ? 1 : 0;
   if (metric === "kd") return computeDerived(v).kd;
   if (metric.startsWith("custom.")) return v.custom[metric.slice("custom.".length)] ?? null;
   if (!BASE_METRICS.some((m) => m.id === metric)) return null;

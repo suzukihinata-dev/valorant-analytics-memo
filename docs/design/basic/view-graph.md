@@ -78,3 +78,9 @@ scoreboard のカード表示と、グラフ画面の**モデルと計算**。Ob
 | 集計と指標 | `aggregate.ts` |
 | グラフ | `chart.ts` |
 | まとめと更新 | `summary.ts`、`refresh.ts` |
+
+## 8. v0.9.0 の追加(REQ-110〜114。#269)
+- **ダッシュボードの絞り込み**: `Filter.performance`(all/out/under)と、成績の判定 `performanceOf`・`applyDashboardFilter`(`stats.ts`)を足す。期間 → ピック・ステージ → 成績 の順に絞り、平均・標準偏差は成績で絞る前の試合から出す。
+- **特徴量の追加**: 勝利(`win`)、ピック(`agent:<名前>`)、ステージ(`map:<名前>`)を `metricValue` が扱い、`categoryMetrics(points)` で候補を列挙する。ヒートマップだけが選択肢に出す。
+- **折れ線と棒・強調**: `DashboardState.trend.kind`。`buildChartModel`・`buildOverlayModel` に `highlight`・`kind`。アウトパフォームは `classifyCell` の strong good。
+- **画面**: `keepScroll`(描き直しでスクロール位置を保つ)、まとめのタイル(`.mm-stat-tile`)、絞り込みのチップ。
