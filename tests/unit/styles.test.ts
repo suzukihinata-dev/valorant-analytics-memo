@@ -24,6 +24,12 @@ describe("styles.css", () => {
     expect(css).toMatch(/\.mm-result-buttons button\.mm-result-btn\.mm-selected:hover/);
     expect(css).toMatch(/\.mm-result-buttons button\.mm-result-btn\.mm-selected[^{]*\{[^}]*font-weight:\s*(?:600|bold)/);
   });
+  it("入力欄用のスタイルはチェックボックスに当てない(input:not([type=checkbox])に限定する)", () => {
+    // `.mm-wizard input` のような素の input 指定は、「不明」のチェックボックスにも当たって崩れる
+    expect(css).not.toMatch(/\.mm-wizard input(?!:not)/);
+    expect(css).toMatch(/\.mm-wizard input:not\(\[type="checkbox"\]\)/);
+    expect(css).toMatch(/\.mm-wizard input:not\(\[type="checkbox"\]\):focus/);
+  });
   it("色は Obsidian の CSS 変数(var(--...))だけで、固定の色を書かない", () => {
     expect(css).toContain("var(--");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
