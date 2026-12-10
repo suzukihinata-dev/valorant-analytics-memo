@@ -36,40 +36,40 @@ Issue #245 (T-0245) / 親の基本設計: `docs/design/basic/view-graph.md`、`a
 
 ## stats のテストリスト
 
-- [ ] `metricStats` が n・平均・標準偏差(母集団)を返し、値がなければ null、1つなら標準偏差は null [T-0245]
-- [ ] `metricStats` が custom の名前(`custom.名前`)・`kd` の指標も扱う [T-0245]
-- [ ] `correlationMatrix` が完全な正の相関で 1、負の相関で -1、無相関に近い値で 0 付近を返す [T-0245]
-- [ ] `correlationMatrix` は対称で、対角線は値が3つ以上あれば 1、なければ null [T-0245]
-- [ ] `correlationMatrix` は同時に値のある試合が3未満の組、分散が 0 の組、値のない指標の組を null にし、試合数 `n` を返す [T-0245]
-- [ ] `correlationMatrix` は指標の順と表示名を保ち、r を -1〜1 に収める [T-0245]
-- [ ] `classifyCell` の good・bad・neutral(平均との差、値なし、標準偏差なし) [T-0245]
-- [ ] `classifyCell` の strong(標準偏差1つ分以上、ちょうど1つ分、標準偏差 0 は strong にしない) [T-0245]
-- [ ] `classifyCell` は `lowerIsBetter` で向きが逆になる [T-0245]
+- [x] `metricStats` が n・平均・標準偏差(母集団)を返し、値がなければ null、1つなら標準偏差は null [T-0245]
+- [x] `metricStats` が custom の名前(`custom.名前`)・`kd` の指標も扱う [T-0245]
+- [x] `correlationMatrix` が完全な正の相関で 1、負の相関で -1、無相関に近い値で 0 付近を返す [T-0245]
+- [x] `correlationMatrix` は対称で、対角線は値が3つ以上あれば 1、なければ null [T-0245]
+- [x] `correlationMatrix` は同時に値のある試合が3未満の組、分散が 0 の組、値のない指標の組を null にし、試合数 `n` を返す [T-0245]
+- [x] `correlationMatrix` は指標の順と表示名を保ち、r を -1〜1 に収める [T-0245]
+- [x] `classifyCell` の good・bad・neutral(平均との差、値なし、標準偏差なし) [T-0245]
+- [x] `classifyCell` の strong(標準偏差1つ分以上、ちょうど1つ分、標準偏差 0 は strong にしない) [T-0245]
+- [x] `classifyCell` は `lowerIsBetter` で向きが逆になる [T-0245]
 
 ## formula のテストリスト
 
-- [ ] `formulaNames` が標準の指標・kd・rounds・手入力の特徴量の名前を返す [T-0245]
-- [ ] `parseFormula`・`evalFormula` が四則演算・かっこ・小数・単項マイナス・優先順位・左結合を扱う [T-0245]
-- [ ] 日本語の名前、数字を含む名前、前後・途中の空白を扱う [T-0245]
-- [ ] 値のない名前・0 で割る・有限でない結果は null [T-0245]
-- [ ] 空の式・未知の名前(名前を含む理由)・かっこの不一致・演算子の連続・式の途中での終わり・名前や数の連続・使えない文字は、理由つきのエラー [T-0245]
-- [ ] `applyDerived` が計算結果を足した新しい試合を返し、元を変えず、値が出ない試合には足さない [T-0245]
-- [ ] `applyDerived` は `rounds`・標準の指標・手入力の特徴量を使え、読めない定義は飛ばす [T-0245]
+- [x] `formulaNames` が標準の指標・kd・rounds・手入力の特徴量の名前を返す [T-0245]
+- [x] `parseFormula`・`evalFormula` が四則演算・かっこ・小数・単項マイナス・優先順位・左結合を扱う [T-0245]
+- [x] 日本語の名前、数字を含む名前、前後・途中の空白を扱う [T-0245]
+- [x] 値のない名前・0 で割る・有限でない結果は null [T-0245]
+- [x] 空の式・未知の名前(名前を含む理由)・かっこの不一致・演算子の連続・式の途中での終わり・名前や数の連続・使えない文字は、理由つきのエラー [T-0245]
+- [x] `applyDerived` が計算結果を足した新しい試合を返し、元を変えず、値が出ない試合には足さない [T-0245]
+- [x] `applyDerived` は `rounds`・標準の指標・手入力の特徴量を使え、読めない定義は飛ばす [T-0245]
 
 ## settings のテストリスト
 
-- [ ] `addDerived` が検査して足し、元を変えず、名前の前後の空白を除く [T-0245]
-- [ ] `addDerived` が名前の空・重複(標準の指標・手入力・計算で作るもの)・式の誤りを error にし、設定を変えない [T-0245]
-- [ ] `removeDerived` が名前で消す [T-0245]
-- [ ] `loadSettings`・`saveSettings` が `derivedMetrics` を保存・復元し、壊れた要素を取り除く [T-0245]
+- [x] `addDerived` が検査して足し、元を変えず、名前の前後の空白を除く [T-0245]
+- [x] `addDerived` が名前の空・重複(標準の指標・手入力・計算で作るもの)・式の誤りを error にし、設定を変えない [T-0245]
+- [x] `removeDerived` が名前で消す [T-0245]
+- [x] `loadSettings`・`saveSettings` が `derivedMetrics` を保存・復元し、壊れた要素を取り除く [T-0245]
 
 ## applyFilter・ダッシュボードの状態のテストリスト
 
-- [ ] `applyFilter` の `days`: 範囲(両端を含む)、逆の指定、範囲外、エージェント・マップとの併用 [T-0245]
-- [ ] `defaultDashboard` が初期値を返し、呼ぶたびに別のオブジェクト [T-0245]
-- [ ] `saveDashboardState`・`loadDashboardState` が保存して復元する(`days` の範囲を含む) [T-0245]
-- [ ] 壊れた項目だけ初期値にし、壊れていない項目は保つ。保存がなければ初期値 [T-0245]
-- [ ] `loadGraphState` が `days` の範囲を読める [T-0245]
+- [x] `applyFilter` の `days`: 範囲(両端を含む)、逆の指定、範囲外、エージェント・マップとの併用 [T-0245]
+- [x] `defaultDashboard` が初期値を返し、呼ぶたびに別のオブジェクト [T-0245]
+- [x] `saveDashboardState`・`loadDashboardState` が保存して復元する(`days` の範囲を含む) [T-0245]
+- [x] 壊れた項目だけ初期値にし、壊れていない項目は保つ。保存がなければ初期値 [T-0245]
+- [x] `loadGraphState` が `days` の範囲を読める [T-0245]
 
 ## 実装の Issue への分け方
 

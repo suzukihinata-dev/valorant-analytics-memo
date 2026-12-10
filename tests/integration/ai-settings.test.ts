@@ -123,22 +123,22 @@ describe("計算で作る特徴量(REQ-105)", () => {
     if (!r.ok) throw new Error(r.error);
     return evalFormula(r.ast, (n) => vars[n] ?? null);
   };
-  it.fails("formulaNames: 標準の指標のキー・kd・rounds・手入力の特徴量の名前 [T-0243]", () => {
+  it("formulaNames: 標準の指標のキー・kd・rounds・手入力の特徴量の名前", () => {
     for (const n of ["ps", "k", "d", "a", "dmg_r", "trade_r", "kd", "rounds", "ヘッドショット"]) expect(names()).toContain(n);
   });
-  it.fails("parseFormula / evalFormula: 四則演算・かっこ・数・符号・優先順位 [T-0243]", () => {
+  it("parseFormula / evalFormula: 四則演算・かっこ・数・符号・優先順位", () => {
     expect(calc("(k+a)/d", { k: 4, a: 2, d: 3 })).toBe(2);
     expect(calc("k+a*2", { k: 1, a: 3 })).toBe(7);
     expect(calc("-(k-5)*2", { k: 3 })).toBe(4);
     expect(calc("ps / 2.5", { ps: 10 })).toBe(4);
     expect(calc("ヘッドショット/k", { ヘッドショット: 3, k: 6 })).toBe(0.5);
   });
-  it.fails("evalFormula: 値のない名前・0で割る・有限でない結果は null [T-0243]", () => {
+  it("evalFormula: 値のない名前・0で割る・有限でない結果は null", () => {
     expect(calc("k/d", { k: 1, d: 0 })).toBeNull();
     expect(calc("k/d", { k: 1 })).toBeNull();
     expect(calc("k+1", {})).toBeNull();
   });
-  it.fails("parseFormula: 構文の誤り・未知の名前は理由つきのエラー [T-0243]", () => {
+  it("parseFormula: 構文の誤り・未知の名前は理由つきのエラー", () => {
     for (const bad of ["(k+", "k+*2", "", "k k", "foo+1", "k)", "1/"]) {
       const r = parseFormula(bad, names());
       expect(r.ok).toBe(false);
@@ -146,7 +146,7 @@ describe("計算で作る特徴量(REQ-105)", () => {
     }
     expect((parseFormula("foo+1", names()) as { error: string }).error).toContain("foo");
   });
-  it.fails("applyDerived: 計算結果を values.custom に足した試合を返し、元は変えず、値が出ない試合には足さない [T-0243]", () => {
+  it("applyDerived: 計算結果を values.custom に足した試合を返し、元は変えず、値が出ない試合には足さない", () => {
     const pts = [pt(1, 1, { k: 4, a: 2, d: 3 }), pt(1, 2, { k: 5, a: 1, d: 0 })];
     const out = applyDerived(pts, [{ name: "KA/D", formula: "(k+a)/d" }]);
     expect(out[0].values.custom["KA/D"]).toBe(2);
@@ -155,7 +155,7 @@ describe("計算で作る特徴量(REQ-105)", () => {
     expect(metricValue(out[0], "custom.KA/D")).toBe(2);
     expect(applyDerived(pts, [{ name: "bad", formula: "(k+" }])[0].values.custom).toEqual({});
   });
-  it.fails("addDerived / removeDerived: 検査して足し、元を変えない [T-0243]", () => {
+  it("addDerived / removeDerived: 検査して足し、元を変えない", () => {
     const base = { ...defaultSettings(), customMetrics: ["ヘッドショット"] };
     const ok = addDerived(base, "KA/D", "(k+a)/d");
     expect(ok.error).toBeNull();
@@ -168,7 +168,7 @@ describe("計算で作る特徴量(REQ-105)", () => {
     }
     expect(removeDerived(ok.settings, "KA/D").derivedMetrics).toEqual([]);
   });
-  it.fails("saveSettings / loadSettings: derivedMetrics を保存して復元し、壊れた値は取り除く [T-0243]", async () => {
+  it("saveSettings / loadSettings: derivedMetrics を保存して復元し、壊れた値は取り除く", async () => {
     let data: Record<string, unknown> = {};
     const store: KeyValueStore = { load: async () => data, save: async (d) => { data = d; } };
     await saveSettings(store, { ...defaultSettings(), derivedMetrics: [{ name: "KA/D", formula: "(k+a)/d" }] });

@@ -168,7 +168,7 @@ describe("F8 ダッシュボード", () => {
     expect(graph.querySelector("table.mm-table tbody td.mm-diff-pos, table.mm-table tbody td.mm-diff-neg")).not.toBeNull();
     expect(graph.querySelectorAll("table.mm-table tbody td.mm-good, table.mm-table tbody td.mm-bad").length).toBeGreaterThan(0);
   });
-  it.fails("REQ-107 ダッシュボードの設定の保存 [T-0242]", async () => {
+  it("REQ-107 ダッシュボードの設定の保存", async () => {
     const load = (refresh as unknown as Record<string, Fn>).loadDashboardState;
     const save = (refresh as unknown as Record<string, Fn>).saveDashboardState;
     let data: Record<string, unknown> = {};
