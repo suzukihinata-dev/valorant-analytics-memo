@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v0.1.0 より 26 コミット先行（マージした PR 4 件。前回のリリース v0.1.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v0.2.0 より 41 コミット先行（マージした PR 7 件。前回のリリース v0.2.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -15,6 +15,17 @@
 - [x] T-0154 [DD] 数値欄のテーブル描画(renderWizardStep) (#154)
 - [x] T-0156 [IMP] 数値欄のテーブル描画の実装 (#156)
 
+## v0.3.0 入力画面のエディター化
+
+進捗：6 / 6 件完了
+
+- [x] T-0164 [REQ] 入力欄のエディター化とエージェント・マップの選択式 (#164) @suzukihinata-dev
+- [x] T-0165 [BD] エディター風の入力欄とエージェント・マップの選択式 (#165)
+- [x] T-0167 [DD] エディター風の入力欄とエージェント・マップの select(renderWizardStep) (#167)
+- [x] T-0168 [DD] エージェント・マップの一覧の設定と編集 UI (#168)
+- [x] T-0170 [IMP] 複数行のテキスト欄とエージェント・マップの select の実装 (#170)
+- [x] T-0171 [IMP] エージェント・マップの一覧の設定と編集 UI の実装 (#171)
+
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
@@ -23,4 +34,4 @@ Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-p
 
 どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
 
-- [ ] T-0159 [IMP] バージョンを 0.2.0 に上げる (#159)
+- [ ] T-0176 [IMP] バージョンを 0.3.0 に上げる (#176)

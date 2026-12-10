@@ -16,6 +16,7 @@ function mount(state: WizardState, errors: FieldError[] = []) {
   });
   return { el, calls, changes, pastes };
 }
+const noop = { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} };
 const q = <E extends Element>(el: Element, sel: string) => el.querySelector(sel) as E;
 
 describe("renderWizardStep", () => {
@@ -25,11 +26,11 @@ describe("renderWizardStep", () => {
     expect(q<HTMLInputElement>(el, '[data-field="agent"]').value).toBe("セージ");
     expect(q(el, '[data-field="map"]')).not.toBeNull();
   });
-  it("briefing・analysis・freeform はテンプレートの欄を出す(list は「＋項目を追加」ボタンつき)", () => {
+  it("briefing・analysis・freeform はテンプレートの欄を出す(list も複数行の textarea で、追加ボタンはない)", () => {
     const b = mount(base("briefing", { fields: { focus: ["詰める"] } })).el;
     expect(b.textContent).toContain("この試合で意識すること");
-    expect(q<HTMLInputElement>(b, '[data-field="focus"] input').value).toBe("詰める");
-    expect(b.querySelectorAll("button.mm-add").length).toBe(2);
+    expect(q<HTMLTextAreaElement>(b, '[data-field="focus"] textarea').value).toBe("詰める");
+    expect(b.querySelectorAll("textarea.mm-editor").length).toBe(2);
     expect(q(mount(base("freeform")).el, 'textarea[data-field="free"]')).not.toBeNull();
   });
   it("result の画面は数値欄を table.mm-num-table の行で出し、各入力欄に data-field を付ける", () => {
@@ -54,6 +55,70 @@ describe("renderWizardStep", () => {
     expect(q(el, '[data-field="acs"].mm-invalid')).not.toBeNull();
     expect(q(el, '[data-field="acs"]').closest("tr")!.querySelector("td .mm-error")?.textContent).toBe("ACSを入力してください");
     expect(el.querySelectorAll(".mm-invalid")).toHaveLength(1);
+  });
+  it("結果ボタンを押すと、押したボタンだけに mm-selected と aria-pressed が付き、onChange に result が渡る", () => {
+    const m = mount(base("result"));
+    const btn = (v: string) => q<HTMLButtonElement>(m.el, `button.mm-result-btn[data-value="${v}"]`);
+    btn("DEFEAT").click();
+    expect(btn("DEFEAT").classList.contains("mm-selected")).toBe(true);
+    expect(btn("DEFEAT").getAttribute("aria-pressed")).toBe("true");
+    expect(btn("VICTORY").classList.contains("mm-selected")).toBe(false);
+    expect(m.changes.at(-1)?.scoreboard.result).toBe("DEFEAT");
+    btn("DRAW").click();
+    expect(m.el.querySelectorAll("button.mm-selected")).toHaveLength(1);
+    expect(btn("DRAW").classList.contains("mm-selected")).toBe(true);
+    expect(btn("DEFEAT").getAttribute("aria-pressed")).toBe("false");
+  });
+  it("箇条書き(list)・テキスト(text)の欄は rows が 5 以上の textarea で、button.mm-add と .mm-list がない", () => {
+    const b = mount(base("briefing", { fields: { focus: ["詰める"] } })).el;
+    expect(b.querySelector("button.mm-add")).toBeNull();
+    expect(b.querySelector(".mm-list")).toBeNull();
+    expect(Number(q<HTMLTextAreaElement>(b, '[data-field="focus"] textarea').rows)).toBeGreaterThanOrEqual(5);
+    expect(Number(q<HTMLTextAreaElement>(mount(base("freeform")).el, '[data-field="free"] textarea, textarea[data-field="free"]').rows)).toBeGreaterThanOrEqual(5);
+  });
+  it("list の textarea の値は項目を改行でつないだもので、入力すると空行を捨て行頭の「- 」を取った配列が onChange に渡る", () => {
+    const m = mount(base("briefing", { fields: { focus: ["詰める", "引く"] } }));
+    const ta = q<HTMLTextAreaElement>(m.el, '[data-field="focus"] textarea');
+    expect(ta.value).toBe("詰める\n引く");
+    ta.value = "  - 詰める  \n\n* 引く\n";
+    ta.dispatchEvent(new Event("input"));
+    expect(m.changes.at(-1)?.fields.focus).toEqual(["詰める", "引く"]);
+  });
+  it("text の textarea の入力は文字列のまま onChange に渡る", () => {
+    const m = mount(base("freeform"));
+    const ta = q<HTMLTextAreaElement>(m.el, '[data-field="free"] textarea, textarea[data-field="free"]');
+    ta.value = "自由\n記述";
+    ta.dispatchEvent(new Event("input"));
+    expect(m.changes.at(-1)?.fields.free).toBe("自由\n記述");
+  });
+  it("エージェントの select は先頭が空の選択肢で、一覧と一覧にない保存済みの値が選択肢になり、保存済みの値が選ばれる", () => {
+    const el = document.createElement("div");
+    renderWizardStep(el, base("info", { scoreboard: { agent: "旧" } }), T, [], noop, { agents: ["ジェット", "セージ"], maps: [] });
+    const sel = q<HTMLSelectElement>(el, 'select[data-field="agent"]');
+    expect(Array.from(sel.options).map((o) => o.value)).toEqual(["", "ジェット", "セージ", "旧"]);
+    expect(sel.value).toBe("旧");
+  });
+  it("マップの select の先頭は「未選択」の空の選択肢で、change で scoreboard.map が更新される", () => {
+    const el = document.createElement("div");
+    const changes: WizardState[] = [];
+    renderWizardStep(el, base("info"), T, [], { ...noop, onChange: (s) => changes.push(s) }, { agents: [], maps: ["アセント", "バインド"] });
+    const sel = q<HTMLSelectElement>(el, 'select[data-field="map"]');
+    expect(sel.options[0].value).toBe("");
+    expect(sel.options[0].textContent).toBe("未選択");
+    sel.value = "バインド";
+    sel.dispatchEvent(new Event("change"));
+    expect(changes.at(-1)?.scoreboard.map).toBe("バインド");
+  });
+  it("options を省略しても select は描かれる(選択肢は空の選択肢と現在の値だけ)", () => {
+    const { el } = mount(base("info", { scoreboard: { agent: "セージ" } }));
+    expect(Array.from(q<HTMLSelectElement>(el, 'select[data-field="agent"]').options).map((o) => o.value)).toEqual(["", "セージ"]);
+    expect(Array.from(q<HTMLSelectElement>(el, 'select[data-field="map"]').options).map((o) => o.value)).toEqual([""]);
+  });
+  it("select のエラー欄に mm-invalid が付き、理由が select の次の要素に出る", () => {
+    const { el } = mount(base("info"), [{ field: "agent", message: "エージェントを選んでください" }]);
+    const sel = q<HTMLSelectElement>(el, 'select[data-field="agent"]');
+    expect(sel.classList.contains("mm-invalid")).toBe(true);
+    expect(sel.nextElementSibling?.textContent).toBe("エージェントを選んでください");
   });
   it("欄の入力で onChange を新しい state で呼ぶ", () => {
     const m = mount(base("result"));
@@ -85,11 +150,5 @@ describe("renderWizardStep", () => {
     ta.dispatchEvent(new Event("input"));
     expect(m.pastes).toEqual(["VICTORY 13 : 2"]);
   });
-  it("list の「＋項目を追加」で入力行が1行増える", () => {
-    const m = mount(base("briefing", { fields: { focus: ["a"] } }));
-    const before = m.el.querySelectorAll('[data-field="focus"] input').length;
-    q<HTMLButtonElement>(m.el, '[data-field="focus"] button.mm-add').click();
-    expect(m.el.querySelectorAll('[data-field="focus"] input').length).toBe(before + 1);
-    expect(m.changes.at(-1)?.fields.focus).toEqual(["a", ""]);
-  });
+
 });

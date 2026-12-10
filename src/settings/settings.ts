@@ -10,10 +10,14 @@ export interface PluginSettings {
   templates: StepTemplate[];
   instruction: string;
   movingAverage: boolean;
+  /** ウィザードのエージェントの選択肢 */
+  agents: string[];
+  /** ウィザードのマップの選択肢 */
+  maps: string[];
 }
 
 export function defaultSettings(): PluginSettings {
-  return { folder: DEFAULT_FOLDER, customMetrics: [], templates: defaultTemplates(), instruction: defaultInstruction(), movingAverage: false };
+  return { folder: DEFAULT_FOLDER, customMetrics: [], templates: defaultTemplates(), instruction: defaultInstruction(), movingAverage: false, agents: defaultAgents(), maps: defaultMaps() };
 }
 
 const KEY = "settings";
@@ -32,6 +36,8 @@ export async function loadSettings(store: KeyValueStore): Promise<PluginSettings
     templates: isTemplates(o.templates) ? (JSON.parse(JSON.stringify(o.templates)) as StepTemplate[]) : base.templates,
     instruction: typeof o.instruction === "string" ? o.instruction : base.instruction,
     movingAverage: typeof o.movingAverage === "boolean" ? o.movingAverage : base.movingAverage,
+    agents: isStrings(o.agents) ? [...o.agents] : base.agents,
+    maps: isStrings(o.maps) ? [...o.maps] : base.maps,
   };
 }
 export async function saveSettings(store: KeyValueStore, settings: PluginSettings): Promise<void> {
@@ -67,4 +73,46 @@ export function moveField(s: PluginSettings, step: StepId, fieldId: string, toIn
 /** 各ステップの入力欄を初期値(仮のテンプレート)に戻す。 */
 export function resetTemplates(s: PluginSettings): PluginSettings {
   return { ...s, templates: defaultTemplates() };
+}
+
+/** 選択肢の一覧のキー。 */
+export type OptionKey = "agents" | "maps";
+/** エージェントの標準の一覧(カタカナ表記)。新しいエージェントは設定で足す。 */
+export function defaultAgents(): string[] {
+  return [
+    "アストラ", "ブリムストーン", "ブリーチ", "チェンバー", "クローブ", "サイファー", "デッドロック", "フェード", "ゲッコー", "ハーバー", "アイソ", "ジェット", "KAY/O", "キルジョイ",
+    "ネオン", "オーメン", "フェニックス", "レイズ", "レイナ", "セージ", "スカイ", "ソーヴァ", "テホ", "ヴァイパー", "ヴァイス", "ウェイレイ", "ヨル",
+  ];
+}
+/** マップの標準の一覧(カタカナ表記)。 */
+export function defaultMaps(): string[] {
+  return ["アビス", "アセント", "バインド", "ブリーズ", "コロード", "フラクチャー", "ヘイヴン", "アイスボックス", "ロータス", "パール", "スプリット", "サンセット"];
+}
+const defaultOptions = (key: OptionKey): string[] => (key === "agents" ? defaultAgents() : defaultMaps());
+/** 一覧に名前を足す。前後の空白は取り、空・重複は足さない(元は変更しない)。 */
+export function addOption(s: PluginSettings, key: OptionKey, name: string): PluginSettings {
+  const n = name.trim();
+  if (n === "" || s[key].includes(n)) return { ...s, [key]: [...s[key]] };
+  return { ...s, [key]: [...s[key], n] };
+}
+/** 一覧から名前を消す(元は変更しない)。 */
+export function removeOption(s: PluginSettings, key: OptionKey, name: string): PluginSettings {
+  return { ...s, [key]: s[key].filter((x) => x !== name) };
+}
+/** 一覧の名前を指定の位置へ動かす。範囲外は端に丸め、ない名前なら変えない(元は変更しない)。 */
+export function moveOption(s: PluginSettings, key: OptionKey, name: string, toIndex: number): PluginSettings {
+  const list = [...s[key]];
+  const from = list.indexOf(name);
+  if (from < 0) return { ...s, [key]: list };
+  list.splice(from, 1);
+  list.splice(Math.max(0, Math.min(toIndex, list.length)), 0, name);
+  return { ...s, [key]: list };
+}
+/** 指定のキーの一覧を標準に戻す。 */
+export function resetOptions(s: PluginSettings, key: OptionKey): PluginSettings {
+  return { ...s, [key]: defaultOptions(key) };
+}
+/** 一覧に現在の値がなければ末尾に足した新しい配列を返す(保存済みの値を消さないため)。 */
+export function optionsWithCurrent(options: string[], current: string | undefined): string[] {
+  return current !== undefined && current !== "" && !options.includes(current) ? [...options, current] : [...options];
 }

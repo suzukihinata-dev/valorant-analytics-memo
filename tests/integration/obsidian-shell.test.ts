@@ -6,6 +6,7 @@ import { createVaultNoteStore, type VaultLike } from "../../src/shell/vault-stor
 import { commandDefinitions, currentDayPath, saveMatch, startNewDay } from "../../src/shell/commands";
 import { renderCard, renderGraphView, renderSettings, renderWizardStep } from "../../src/shell/dom";
 import { defaultSettings } from "../../src/settings/settings";
+import { defaultTemplates } from "../../src/wizard/flow";
 import { buildCardModel } from "../../src/view/card";
 import { parseScoreboard } from "../../src/core/scoreboard";
 import type { NoteStore } from "../../src/core/types";
@@ -94,6 +95,45 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     expect(row!.querySelector("th")?.textContent).toContain("ACS");
     expect(row!.textContent).toContain("ACSを入力してください");
     expect(row!.querySelector("input.mm-invalid")).not.toBeNull();
+  });
+  it("renderWizardStep: 箇条書き欄は複数行の textarea で、追加ボタンがない", () => {
+    const el = document.createElement("div");
+    renderWizardStep(el, { ...STATE, step: "briefing", fields: { focus: ["詰める", "引く"] } }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
+    expect(el.querySelector("button.mm-add")).toBeNull();
+    const ta = el.querySelector('[data-field="focus"] textarea') as HTMLTextAreaElement;
+    expect(ta.value).toBe("詰める\n引く");
+    expect(Number(ta.rows)).toBeGreaterThanOrEqual(5);
+  });
+  it("renderWizardStep: 箇条書き欄の入力は1行1項目で onChange に渡り、空行は捨てる", () => {
+    const el = document.createElement("div");
+    const changes: WizardState[] = [];
+    renderWizardStep(el, { ...STATE, step: "briefing", fields: {} }, defaultTemplates(), [], { onChange: (s) => changes.push(s), onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
+    const ta = el.querySelector('[data-field="focus"] textarea') as HTMLTextAreaElement;
+    ta.value = "詰める\n\n- 引く";
+    ta.dispatchEvent(new Event("input"));
+    expect(changes.at(-1)?.fields.focus).toEqual(["詰める", "引く"]);
+  });
+  it("renderWizardStep: エージェント・マップは select で、保存済みの値が一覧になくても選択肢に残る", () => {
+    const el = document.createElement("div");
+    const changes: WizardState[] = [];
+    renderWizardStep(el, { ...STATE, step: "info", scoreboard: { agent: "旧エージェント" } }, [], [], { onChange: (s) => changes.push(s), onNext() {}, onBack() {}, onSave() {}, onPaste() {} }, { agents: ["ジェット", "セージ"], maps: ["アセント"] });
+    const agent = el.querySelector('select[data-field="agent"]') as HTMLSelectElement;
+    const map = el.querySelector('select[data-field="map"]') as HTMLSelectElement;
+    expect(Array.from(agent.options).map((o) => o.value)).toEqual(expect.arrayContaining(["ジェット", "セージ", "旧エージェント"]));
+    expect(agent.value).toBe("旧エージェント");
+    expect(Array.from(map.options).map((o) => o.value)).toEqual(["", "アセント"]);
+    agent.value = "セージ";
+    agent.dispatchEvent(new Event("change"));
+    expect(changes.at(-1)?.scoreboard.agent).toBe("セージ");
+  });
+  it("renderSettings: エージェントの一覧に名前を追加すると onChange に渡る", () => {
+    const el = document.createElement("div");
+    let next = defaultSettings();
+    renderSettings(el, { ...defaultSettings(), agents: ["ジェット"] }, (s) => { next = s; });
+    const input = el.querySelector('[data-options="agents"] input.mm-option-new') as HTMLInputElement;
+    input.value = "新エージェント";
+    (el.querySelector('[data-options="agents"] button.mm-option-add') as HTMLButtonElement).click();
+    expect(next.agents).toEqual(["ジェット", "新エージェント"]);
   });
   it("renderGraphView: 試合が0件のときは案内と「試合を記録」ボタンを出す", () => {
     const el = document.createElement("div");

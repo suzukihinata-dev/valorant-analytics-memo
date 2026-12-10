@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { buildAiText, defaultInstruction, extractTexts, previousMatch } from "../../src/ai/prompt";
 import { copyDayForAi, currentDay } from "../../src/ai/copy";
-import { addField, defaultSettings, loadSettings, moveField, removeField, renameField, resetTemplates, saveSettings } from "../../src/settings/settings";
+import { addField, addOption, defaultAgents, defaultMaps, defaultSettings, moveOption, optionsWithCurrent, removeOption, resetOptions, loadSettings, moveField, removeField, renameField, resetTemplates, saveSettings } from "../../src/settings/settings";
 import { findForbiddenImports, missingRootFiles, validateManifest } from "../../src/publish/manifest";
 import type { MatchPoint } from "../../src/graph/types";
 import type { NoteStore } from "../../src/core/types";
@@ -72,6 +72,41 @@ describe("設定(REQ-002, 055, 071, 080, 094)", () => {
   it("resetTemplates: 各ステップの欄を初期値に戻す", () => {
     const changed = addField(defaultSettings(), "analysis", "メモ", "text");
     expect(resetTemplates(changed).templates).toEqual(defaultSettings().templates);
+  });
+});
+
+describe("選択肢の一覧(REQ-024, 025)", () => {
+  it("defaultAgents / defaultMaps: 標準の一覧(カタカナ)で、defaultSettings に入る", () => {
+    expect(defaultAgents()).toContain("ジェット");
+    expect(defaultMaps()).toContain("アセント");
+    expect(new Set(defaultAgents()).size).toBe(defaultAgents().length);
+    expect(defaultSettings().agents).toEqual(defaultAgents());
+    expect(defaultSettings().maps).toEqual(defaultMaps());
+  });
+  it("loadSettings / saveSettings: 一覧を保存して復元し、無い・壊れていれば標準で補う", async () => {
+    let data: Record<string, unknown> = { settings: { agents: 5 } };
+    const store: KeyValueStore = { load: async () => data, save: async (d) => { data = d; } };
+    expect((await loadSettings(store)).agents).toEqual(defaultAgents());
+    await saveSettings(store, { ...defaultSettings(), agents: ["A"], maps: ["M"] });
+    const loaded = await loadSettings(store);
+    expect(loaded.agents).toEqual(["A"]);
+    expect(loaded.maps).toEqual(["M"]);
+  });
+  it("addOption / removeOption / moveOption / resetOptions: 元を変えず、重複と空は足さない", () => {
+    const base = { ...defaultSettings(), agents: ["A", "B"] };
+    expect(addOption(base, "agents", "C").agents).toEqual(["A", "B", "C"]);
+    expect(addOption(base, "agents", "A").agents).toEqual(["A", "B"]);
+    expect(addOption(base, "agents", "  ").agents).toEqual(["A", "B"]);
+    expect(removeOption(base, "agents", "A").agents).toEqual(["B"]);
+    expect(moveOption(base, "agents", "B", 0).agents).toEqual(["B", "A"]);
+    expect(resetOptions(base, "agents").agents).toEqual(defaultAgents());
+    expect(base.agents).toEqual(["A", "B"]);
+  });
+  it("optionsWithCurrent: 現在の値が一覧になければ末尾に足し、あれば一覧のまま", () => {
+    expect(optionsWithCurrent(["A"], "B")).toEqual(["A", "B"]);
+    expect(optionsWithCurrent(["A"], "A")).toEqual(["A"]);
+    expect(optionsWithCurrent(["A"], undefined)).toEqual(["A"]);
+    expect(optionsWithCurrent(["A"], "")).toEqual(["A"]);
   });
 });
 

@@ -66,4 +66,41 @@ describe("renderSettings", () => {
     q<HTMLButtonElement>(m.el, "button.mm-reset").click();
     expect(m.last().templates).toEqual(defaultSettings().templates);
   });
+  it("一覧の名前が行として並び、キーごとの data-options の欄がある", () => {
+    const m = mount({ ...defaultSettings(), agents: ["A", "B"], maps: ["M"] });
+    expect(m.el.querySelectorAll('[data-options="agents"] .mm-option-row')).toHaveLength(2);
+    expect(m.el.querySelectorAll('[data-options="maps"] .mm-option-row')).toHaveLength(1);
+    expect(m.el.querySelector('[data-options="agents"] .mm-option-row')?.textContent).toContain("A");
+  });
+  it("名前を入れて「追加」を押すと onChange に追加後の一覧が渡る", () => {
+    const m = mount({ ...defaultSettings(), agents: ["A"], maps: [] });
+    q<HTMLInputElement>(m.el, '[data-options="agents"] input.mm-option-new').value = "B";
+    q<HTMLButtonElement>(m.el, '[data-options="agents"] button.mm-option-add').click();
+    expect(m.last().agents).toEqual(["A", "B"]);
+  });
+  it("重複・空の名前では onChange を呼ばない", () => {
+    const m = mount({ ...defaultSettings(), agents: ["A"], maps: [] });
+    const input = q<HTMLInputElement>(m.el, '[data-options="agents"] input.mm-option-new');
+    input.value = "A";
+    q<HTMLButtonElement>(m.el, '[data-options="agents"] button.mm-option-add').click();
+    input.value = "  ";
+    q<HTMLButtonElement>(m.el, '[data-options="agents"] button.mm-option-add').click();
+    expect(m.changes).toHaveLength(0);
+  });
+  it("「削除」「↑」「↓」で、その名前が消える・1つ前後に動く", () => {
+    const m = mount({ ...defaultSettings(), agents: ["A", "B", "C"], maps: [] });
+    const row = (i: number) => m.el.querySelectorAll('[data-options="agents"] .mm-option-row')[i];
+    q<HTMLButtonElement>(row(1), "button.mm-option-up").click();
+    expect(m.last().agents).toEqual(["B", "A", "C"]);
+    q<HTMLButtonElement>(m.el.querySelectorAll('[data-options="agents"] .mm-option-row')[0], "button.mm-option-down").click();
+    expect(m.last().agents).toEqual(["A", "B", "C"]);
+    q<HTMLButtonElement>(m.el.querySelectorAll('[data-options="agents"] .mm-option-row')[2], "button.mm-option-remove").click();
+    expect(m.last().agents).toEqual(["A", "B"]);
+  });
+  it("「初期値に戻す」でそのキーの一覧が標準に戻る", () => {
+    const m = mount({ ...defaultSettings(), agents: ["A"], maps: ["M"] });
+    q<HTMLButtonElement>(m.el, '[data-options="maps"] button.mm-option-reset').click();
+    expect(m.last().maps).toContain("アセント");
+    expect(m.last().agents).toEqual(["A"]);
+  });
 });

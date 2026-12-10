@@ -58,3 +58,12 @@
 @media (max-width: 600px) {
   .mm-card-grid { grid-template-columns: repeat(2, 1fr); }
 }
+.mm-result-buttons .mm-result-btn { flex: 1; }
+
+/* ウィザードの入力欄: 枠線で囲まず、薄い面と見出しで区切る */
+.mm-wizard { gap: 16px; }
+.mm-wizard input, .mm-wizard select, .mm-wizard textarea { border: none; background: var(--background-secondary); border-radius: var(--radius-s); padding: 8px 10px; width: 100%; box-sizing: border-box; box-shadow: none; }
+.mm-wizard textarea { min-height: 7.5em; resize: vertical; line-height: 1.6; }
+.mm-wizard input:focus, .mm-wizard select:focus, .mm-wizard textarea:focus { background: var(--background-primary-alt); box-shadow: 0 0 0 2px var(--interactive-accent); }
+.mm-wizard .mm-invalid { box-shadow: 0 0 0 2px var(--text-error); }
+.mm-wizard .mm-label { font-weight: 600; color: var(--text-normal); margin-bottom: 4px; }

@@ -30,6 +30,31 @@ flowchart LR
   i154 --> i156
 ```
 
+## v0.3.0 入力画面のエディター化
+
+進捗：6 / 6 件完了
+
+```mermaid
+flowchart LR
+  classDef done fill:#dafbe1,stroke:#1a7f37,color:#0f3d1c
+  classDef doing fill:#fff8c5,stroke:#9a6700,color:#3d2e00
+  classDef wait fill:#f6f8fa,stroke:#8c959f,stroke-dasharray:4 3,color:#57606a
+  classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
+  classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
+  classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
+  i164["✓ T-0164 · REQ<br/>入力欄のエディター化とエージェント・マップの選択式"]:::done
+  i165["✓ T-0165 · BD<br/>エディター風の入力欄とエージェント・マップの選択式"]:::done
+  i167["✓ T-0167 · DD<br/>エディター風の入力欄とエージェント・マップの sele…"]:::done
+  i168["✓ T-0168 · DD<br/>エージェント・マップの一覧の設定と編集 UI"]:::done
+  i170["✓ T-0170 · IMP<br/>複数行のテキスト欄とエージェント・マップの selec…"]:::done
+  i171["✓ T-0171 · IMP<br/>エージェント・マップの一覧の設定と編集 UI の実装"]:::done
+  i164 --> i165
+  i165 --> i167
+  i165 --> i168
+  i167 --> i170
+  i168 --> i171
+```
+
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
@@ -46,5 +71,5 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i159["T-0159 · IMP<br/>バージョンを 0.2.0 に上げる"]:::ready
+  i176["T-0176 · IMP<br/>バージョンを 0.3.0 に上げる"]:::ready
 ```
