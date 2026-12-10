@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// 絞り込みの欠損値(あり/なし)とホワイトリスト/ブラックリスト(T-0298)
+// 絞り込みの欠損値(許容する/許さない/あるものだけ。T-0298、T-0316)
 import { describe, expect, it } from "vitest";
 import { applyFilter, matchesMissing } from "../../src/graph/aggregate";
 import { applyTableFilter } from "../../src/graph/stats";
@@ -18,18 +18,6 @@ const pts = [
 const F = { range: { kind: "all" as const }, agents: [] as string[], maps: [] as string[] };
 const labels = (xs: MatchPoint[]) => xs.map((p) => p.label);
 
-describe("ホワイトリスト/ブラックリスト", () => {
-  it("ピック: 含める(既定)は選んだものだけ、除くは選んだもの以外(エージェントなしの試合は残る)", () => {
-    expect(labels(applyFilter(pts, { ...F, agents: ["セージ"] }))).toEqual(["D1-1", "D1-3"]);
-    expect(labels(applyFilter(pts, { ...F, agents: ["セージ"], agentMode: "exclude" }))).toEqual(["D1-2", "D1-4", "D1-5"]);
-    expect(labels(applyFilter(pts, { ...F, agents: [], agentMode: "exclude" }))).toHaveLength(5); // 選んでいなければ効かない
-  });
-  it("ステージ・結果も同じ", () => {
-    expect(labels(applyFilter(pts, { ...F, maps: ["ヘイヴン"], mapMode: "exclude" }))).toEqual(["D1-1", "D1-4", "D1-5"]);
-    expect(labels(applyFilter(pts, { ...F, results: ["VICTORY"], resultMode: "exclude" }))).toEqual(["D1-2", "D1-3", "D1-5"]);
-    expect(labels(applyFilter(pts, { ...F, results: ["VICTORY"] }))).toEqual(["D1-1", "D1-4"]);
-  });
-});
 describe("欠損値の有無", () => {
   it("あり: 選んだ特徴量のどれかが欠損の試合。なし: どれも欠損でない試合", () => {
     const m = (mode: "with" | "without", metrics: string[]) => labels(pts.filter((p) => matchesMissing(p, { mode, metrics })));
@@ -43,6 +31,12 @@ describe("欠損値の有無", () => {
     expect(pts.every((p) => matchesMissing(p, undefined))).toBe(true);
     expect(labels(applyFilter(pts, { ...F, missing: { mode: "without", metrics: ["ps", "k", "d", "a"] } }))).toEqual(["D1-1", "D1-2", "D1-5"]);
   });
+  it("欠損を許さない(欠損なし)のは選んだ特徴量だけで、選ばなかった特徴量の欠損は許容する", () => {
+    // D1-3 は k・d・a が欠損、D1-4 は ps が欠損。ps だけ許さないなら D1-4 だけが外れる
+    expect(labels(applyFilter(pts, { ...F, missing: { mode: "without", metrics: ["ps"] } }))).toEqual(["D1-1", "D1-2", "D1-3", "D1-5"]);
+    expect(labels(applyFilter(pts, { ...F, missing: { mode: "without", metrics: ["k"] } }))).toEqual(["D1-1", "D1-2", "D1-5", "D1-4"].sort());
+    expect(applyFilter(pts, { ...F })).toHaveLength(5); // 指定しなければ欠損はすべて許容
+  });
   it("計算で作った特徴量・手入力の特徴量も指定できる", () => {
     const withCustom = pts.map((p, i) => (i === 0 ? { ...p, values: { ...p.values, custom: { AFK: 1 } } } : p));
     expect(labels(applyFilter(withCustom, { ...F, missing: { mode: "with", metrics: ["custom.AFK"] } }))).toEqual(["D1-2", "D1-3", "D1-4", "D1-5"]);
@@ -50,8 +44,7 @@ describe("欠損値の有無", () => {
   });
 });
 describe("一覧表のフィルター", () => {
-  it("結果のブラックリストと欠損値", () => {
-    expect(labels(applyTableFilter(pts, { results: ["VICTORY"], resultMode: "exclude" }, ["ps"]))).toEqual(["D1-2", "D1-3", "D1-5"]);
+  it("欠損値", () => {
     expect(labels(applyTableFilter(pts, { missing: { mode: "with", metrics: ["ps"] } }, ["ps"]))).toEqual(["D1-4"]);
   });
 });
@@ -66,36 +59,6 @@ function mount(st: DashboardState) {
 const rowOf = (el: Element, scope: string, r: string) => el.querySelector(`${scope} .mm-filter-row[data-row="${r}"]`) as HTMLElement;
 const rows = (el: Element) => el.querySelectorAll(".mm-dash-table tbody tr").length;
 
-describe("画面: ホワイトリスト/ブラックリストの切り替え", () => {
-  it("ピック・ステージ・結果の行に「含める(ホワイトリスト)/除く(ブラックリスト)」がある。初期は含める", () => {
-    const { el } = mount(ST());
-    for (const r of ["pick", "stage", "result"]) {
-      const btns = Array.from(rowOf(el, ".mm-filter", r).querySelectorAll<HTMLButtonElement>("button.mm-list-mode"));
-      expect(btns.map((b) => [b.dataset.list, b.classList.contains("mm-on")])).toEqual([["include", true], ["exclude", false]]);
-      expect(btns[0].textContent).toContain("ホワイトリスト");
-      expect(btns[1].textContent).toContain("ブラックリスト");
-    }
-  });
-  it("押すと agentMode / mapMode / resultMode が変わり(含めるに戻すとキーごと消える)、結果が絞り込みに効く", () => {
-    const { el, states } = mount(ST({ filter: { ...F, agents: ["セージ"], performance: "all" } }));
-    expect(rows(el)).toBe(2);
-    (rowOf(el, ".mm-filter", "pick").querySelector('button[data-list="exclude"]') as HTMLElement).click();
-    expect(states.at(-1)?.filter.agentMode).toBe("exclude");
-    (rowOf(el, ".mm-filter", "stage").querySelector('button[data-list="exclude"]') as HTMLElement).click();
-    expect(states.at(-1)?.filter.mapMode).toBe("exclude");
-    (rowOf(el, ".mm-filter", "result").querySelector('button[data-list="exclude"]') as HTMLElement).click();
-    expect(states.at(-1)?.filter.resultMode).toBe("exclude");
-    const ex = mount(ST({ filter: { ...F, agents: ["セージ"], agentMode: "exclude", performance: "all" } }));
-    expect(rows(ex.el)).toBe(3);
-    (rowOf(ex.el, ".mm-filter", "pick").querySelector('button[data-list="include"]') as HTMLElement).click();
-    expect("agentMode" in (ex.states.at(-1)?.filter ?? {})).toBe(false);
-  });
-  it("一覧表の結果の行にもある", () => {
-    const { el, states } = mount(ST());
-    (rowOf(el, ".mm-table-filter", "result").querySelector('button[data-list="exclude"]') as HTMLElement).click();
-    expect(states.at(-1)?.table.filter?.resultMode).toBe("exclude");
-  });
-});
 describe("画面: 欠損値", () => {
   it("すべて/欠損あり/欠損なし のチップ。あり・なしのときだけ特徴量のチップが出る", () => {
     const { el, states } = mount(ST());
@@ -104,6 +67,12 @@ describe("画面: 欠損値", () => {
     expect(row.querySelector("button.mm-missing-metric")).toBeNull();
     (row.querySelector('button[data-missing="with"]') as HTMLElement).click();
     expect(states.at(-1)?.filter.missing).toEqual({ mode: "with", metrics: [] });
+  });
+  it("欠損を許容するか・許さないかの意味を画面に書く", () => {
+    const row = rowOf(mount(ST({ filter: { ...F, performance: "all", missing: { mode: "without", metrics: [] } } })).el, ".mm-filter", "missing");
+    expect(row.textContent).toContain("欠損を許容");
+    expect(row.textContent).toContain("欠損を許さない");
+    expect(row.querySelector("button[data-list]")).toBeNull(); // 含める/除くの切り替えはない
   });
   it("特徴量を選ぶと絞り込みに効き、すべてに戻すと消える", () => {
     const st = ST({ filter: { ...F, performance: "all", missing: { mode: "with", metrics: [] } } });
@@ -125,7 +94,7 @@ describe("画面: 欠損値", () => {
     expect(states.at(-1)?.table.filter?.missing).toEqual({ mode: "without", metrics: [] });
   });
   it("条件をリセットで消える", () => {
-    const { el, states } = mount(ST({ filter: { ...F, performance: "all", agentMode: "exclude", missing: { mode: "with", metrics: ["ps"] } } }));
+    const { el, states } = mount(ST({ filter: { ...F, performance: "all", missing: { mode: "with", metrics: ["ps"] } } }));
     (el.querySelector("button.mm-filter-reset") as HTMLElement).click();
     expect(states.at(-1)?.filter).toEqual({ range: { kind: "all" }, agents: [], maps: [], performance: "all" });
   });
@@ -135,13 +104,12 @@ describe("保存", () => {
   it("保存・復元し、壊れた値は無視する", async () => {
     const s = kv();
     const saved = ST({
-      filter: { ...F, performance: "all", agents: ["セージ"], agentMode: "exclude", mapMode: "exclude", resultMode: "exclude", missing: { mode: "without", metrics: ["ps"] } },
-      table: { metrics: ["ps"], filter: { resultMode: "exclude", missing: { mode: "with", metrics: ["k"] } } },
+      filter: { ...F, performance: "all", agents: ["セージ"], missing: { mode: "without", metrics: ["ps"] } },
+      table: { metrics: ["ps"], filter: { missing: { mode: "with", metrics: ["k"] } } },
     });
     await saveDashboardState(s, saved);
     expect(await loadDashboardState(s)).toEqual(saved);
-    const broken = await loadDashboardState({ load: async () => ({ dashboardState: { filter: { ...F, agentMode: "zz", missing: { mode: "x", metrics: ["ps"] } }, table: { metrics: ["ps"], filter: { missing: { mode: "with", metrics: 5 } } } } }), save: async () => {} });
-    expect(broken.filter.agentMode).toBeUndefined();
+    const broken = await loadDashboardState({ load: async () => ({ dashboardState: { filter: { ...F, missing: { mode: "x", metrics: ["ps"] } }, table: { metrics: ["ps"], filter: { missing: { mode: "with", metrics: 5 } } } } }), save: async () => {} });
     expect(broken.filter.missing).toBeUndefined();
     expect(broken.table.filter).toBeUndefined();
   });
