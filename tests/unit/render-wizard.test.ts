@@ -32,16 +32,27 @@ describe("renderWizardStep", () => {
     expect(b.querySelectorAll("button.mm-add").length).toBe(2);
     expect(q(mount(base("freeform")).el, 'textarea[data-field="free"]')).not.toBeNull();
   });
-  it("result の画面は数値欄を格子で出し、各欄に data-field を付ける", () => {
+  it.fails("result の画面は数値欄を table.mm-num-table の行で出し、各入力欄に data-field を付ける [T-0154]", () => {
     const { el } = mount(base("result"));
-    expect(q(el, ".mm-grid")).not.toBeNull();
-    for (const k of ["score_ally", "score_enemy", "acs", "k", "d", "a", "dmg_r"]) expect(q(el, `[data-field="${k}"]`)).not.toBeNull();
+    expect(q(el, "table.mm-num-table")).not.toBeNull();
+    expect(q(el, ".mm-grid")).toBeNull();
+    for (const k of ["score_ally", "score_enemy", "acs", "k", "d", "a", "dmg_r"]) {
+      const row = q(el, `table.mm-num-table [data-field="${k}"]`)?.closest("tr");
+      expect(row?.querySelectorAll("th")).toHaveLength(1);
+      expect(row?.querySelectorAll("td input")).toHaveLength(1);
+    }
     expect(el.querySelectorAll("button.mm-result-btn")).toHaveLength(3);
   });
-  it("エラーの欄に mm-invalid を付け、理由を欄の下に出す", () => {
+  it.fails("必須の数値欄の項目名に「*」を付け、任意の項目には付けない [T-0154]", () => {
+    const { el } = mount(base("result"));
+    const th = (k: string) => q(el, `table.mm-num-table [data-field="${k}"]`).closest("tr")!.querySelector("th")!.textContent;
+    for (const k of ["score_ally", "score_enemy", "acs", "k", "d", "a"]) expect(th(k)).toContain("*");
+    for (const k of ["econ", "dmg_r", "defuse_r"]) expect(th(k)).not.toContain("*");
+  });
+  it.fails("エラーの欄に mm-invalid を付け、理由を同じ行の入力欄の下に出す [T-0154]", () => {
     const { el } = mount(base("result"), [{ field: "acs", message: "ACSを入力してください" }]);
     expect(q(el, '[data-field="acs"].mm-invalid')).not.toBeNull();
-    expect(q(el, '[data-field="acs"]').nextElementSibling?.textContent).toBe("ACSを入力してください");
+    expect(q(el, '[data-field="acs"]').closest("tr")!.querySelector("td .mm-error")?.textContent).toBe("ACSを入力してください");
     expect(el.querySelectorAll(".mm-invalid")).toHaveLength(1);
   });
   it("欄の入力で onChange を新しい state で呼ぶ", () => {

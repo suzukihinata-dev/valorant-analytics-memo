@@ -88,3 +88,8 @@ export function checkConsistency(values: ScoreboardValues): Warning[] {
   if (result === "DRAW" && a !== e) return [{ message: `結果は DRAW ですが、味方スコア(${a})と敵スコア(${e})が等しくありません` }];
   return [];
 }
+
+/** 数値欄のキーが必須かどうか(T-0154 のスタブ。IMP で実装する)。 */
+export function isRequiredNumField(_key: string): boolean {
+  throw new Error("not implemented");
+}
