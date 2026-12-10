@@ -128,7 +128,16 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     for (const v of ["VICTORY", "DEFEAT", "DRAW"]) {
       const b = node("button", `mm-result-btn${cur.scoreboard.result === v ? " mm-selected" : ""}`, v);
       b.dataset.value = v;
-      b.addEventListener("click", () => setScore("result", v));
+      b.setAttribute("aria-pressed", String(cur.scoreboard.result === v));
+      b.addEventListener("click", () => {
+        // 再描画しないので、押した結果を見た目にもすぐ反映する
+        for (const other of Array.from(buttons.children)) {
+          const on = other === b;
+          other.classList.toggle("mm-selected", on);
+          other.setAttribute("aria-pressed", String(on));
+        }
+        setScore("result", v);
+      });
       buttons.append(b);
     }
     root.append(buttons);
