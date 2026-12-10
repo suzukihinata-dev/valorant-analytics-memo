@@ -497,6 +497,15 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     if (rerr) root.append(node("div", "mm-error", rerr.message));
     root.append(choiceSelect("agent", "エージェント"), choiceSelect("map", "マップ"));
     root.append(roundsEditor());
+    // AFK(いた人数)。有利・不利の判定に使う、実装側が管理する項目(味方・敵)
+    const afkSection = node("div", "mm-afk-section");
+    afkSection.append(node("div", "mm-afk-title", "AFK(いた人数)"));
+    const afkTable = node("table", "mm-afk-table");
+    const afkBody = node("tbody", "");
+    afkBody.append(numRow("afk_ally", "味方のAFK"), numRow("afk_enemy", "敵のAFK"));
+    afkTable.append(afkBody);
+    afkSection.append(afkTable);
+    root.append(afkSection);
     // 追加した特徴量(手入力。AFK など)は、長い数値表の下に埋もれないよう、見出しをつけて数値表の上に出す
     if ((options.customMetrics ?? []).length > 0) {
       const section = node("div", "mm-custom-section");
@@ -1046,7 +1055,7 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
   folder.addEventListener("change", () => apply({ ...cur, folder: folder.value }));
   root.append(row("保存先フォルダ", folder));
   // ステージのキャンバス・ベストプラクティス(T-0345)
-  const textSetting = (name: string, label: string, key: "canvasFolder" | "bestPracticeFolder" | "afkMetric", note: string) => {
+  const textSetting = (name: string, label: string, key: "canvasFolder" | "bestPracticeFolder", note: string) => {
     const input = document.createElement("input");
     input.name = name;
     input.value = cur[key];
@@ -1068,7 +1077,6 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
   root.append(row("ステージのページの形式", formatSel));
   textSetting("canvasFolder", "ステージのキャンバスのフォルダ", "canvasFolder", "マップごとのキャンバス・画像・定点と基本戦術のメモを置きます");
   textSetting("bestPracticeFolder", "ベストプラクティスのフォルダ", "bestPracticeFolder", "共通とピック(エージェント)のメモを置きます");
-  textSetting("afkMetric", "AFK の特徴量の名前", "afkMetric", "手入力の特徴量の名前。試合結果の画面に入力欄が常に出ます(登録は不要)。0より大きい試合を「不利な状況」として、参考の戦いを選びます");
 
   const metrics = node("div", "mm-setting-metrics");
   cur.customMetrics.forEach((name, i) => {

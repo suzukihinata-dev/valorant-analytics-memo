@@ -252,12 +252,12 @@ describe("renderWizardStep の手入力の特徴量(T-0247)", () => {
 });
 
 describe("追加の指標の入力欄(T-0327)", () => {
-  it("手入力の特徴量(AFK など)は「追加の指標」の見出しで、標準の数値表より上に出る", () => {
+  it("手入力の特徴量(HS など)は「追加の指標」の見出しで、標準の数値表より上に出る", () => {
     const el = document.createElement("div");
-    renderWizardStep(el, { step: "result", matchNumber: 1, fields: {}, scoreboard: {} }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} }, { agents: [], maps: [], customMetrics: ["AFK"] });
+    renderWizardStep(el, { step: "result", matchNumber: 1, fields: {}, scoreboard: {} }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} }, { agents: [], maps: [], customMetrics: ["HS"] });
     const section = el.querySelector(".mm-custom-section") as HTMLElement;
     expect(section.querySelector(".mm-custom-title")?.textContent).toBe("追加の指標");
-    expect(section.querySelector('input[data-field="custom.AFK"]')).not.toBeNull();
+    expect(section.querySelector('input[data-field="custom.HS"]')).not.toBeNull();
     const main = el.querySelector("table.mm-num-table:not(.mm-custom-table)") as HTMLElement;
     expect(section.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -297,15 +297,14 @@ describe("試合の最初の画面のベストプラクティス(T-0345)", () =>
   });
 });
 describe("ステージ・ベストプラクティスの設定欄", () => {
-  it("キャンバスのフォルダ・ベストプラクティスのフォルダ・AFK の特徴量の名前を変えられる。空にすると初期値に戻る", () => {
-    const changes: { canvasFolder: string; bestPracticeFolder: string; afkMetric: string }[] = [];
+  it("キャンバスのフォルダ・ベストプラクティスのフォルダを変えられる。空にすると初期値に戻る(AFK の名前の設定はない)", () => {
+    const changes: { canvasFolder: string; bestPracticeFolder: string }[] = [];
     const el = document.createElement("div");
     renderSettings(el, defaultSettings(), (s) => changes.push(s));
     const set = (name: string, v: string) => { const i = el.querySelector(`input[name="${name}"]`) as HTMLInputElement; i.value = v; i.dispatchEvent(new Event("change")); };
     set("canvasFolder", "マップ/");
     expect(changes.at(-1)?.canvasFolder).toBe("マップ/");
-    set("afkMetric", "放置");
-    expect(changes.at(-1)?.afkMetric).toBe("放置");
+    expect(el.querySelector('input[name="afkMetric"]')).toBeNull();
     set("bestPracticeFolder", "  ");
     expect(changes.at(-1)?.bestPracticeFolder).toBe("ベストプラクティス/");
   });

@@ -14,6 +14,9 @@ export interface ScoreboardValues {
   d?: number;
   a?: number;
   econ?: number;
+  /** AFK(試合中に離席・不在)がいた人数: 味方・敵(T-0380 で追加。実装側が管理する項目)。 */
+  afk_ally?: number;
+  afk_enemy?: number;
   /** 1ラウンド目のサイド(T-0341 で追加)。 */
   start_side?: "attack" | "defense";
   /** ラウンドごとの勝敗(攻撃/防衛。T-0341 で追加)。 */

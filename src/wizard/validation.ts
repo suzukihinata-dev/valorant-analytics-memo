@@ -19,6 +19,8 @@ const NUM_RULES: NumRule[] = [
   { key: "fb", label: "ファーストブラッド", min: 0, max: 30, integer: true, required: false },
   { key: "plants", label: "スパイク設置", min: 0, max: 30, integer: true, required: false },
   { key: "defuses", label: "スパイク解除", min: 0, max: 30, integer: true, required: false },
+  { key: "afk_ally", label: "味方のAFK", min: 0, max: 5, integer: true, required: false },
+  { key: "afk_enemy", label: "敵のAFK", min: 0, max: 5, integer: true, required: false },
   { key: "dmg_r", label: "ダメージ/R", min: 0, max: 999.9, integer: false, required: false },
   { key: "kill_r", label: "調整済みキル/R", min: 0, max: 9.99, integer: false, required: false },
   { key: "death_r", label: "調整済みデス/R", min: 0, max: 9.99, integer: false, required: false },

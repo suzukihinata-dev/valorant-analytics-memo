@@ -25,12 +25,10 @@ export interface PluginSettings {
   bestPracticeFolder: string;
   /** ステージのページの形式: Excalidraw(.excalidraw.md。マップの上に描ける)か Canvas(.canvas)か(T-0365 で追加) */
   stageFormat: "excalidraw" | "canvas";
-  /** AFK を入れた手入力の特徴量の名前(キャンバスの参考の戦いの「不利な状況」の判定。T-0345 で追加) */
-  afkMetric: string;
 }
 
 export function defaultSettings(): PluginSettings {
-  return { folder: DEFAULT_FOLDER, customMetrics: [], templates: defaultTemplates(), instruction: defaultInstruction(), movingAverage: false, agents: defaultAgents(), maps: defaultMaps(), derivedMetrics: [], canvasFolder: "ステージ/", bestPracticeFolder: "ベストプラクティス/", stageFormat: "excalidraw", afkMetric: "AFK" };
+  return { folder: DEFAULT_FOLDER, customMetrics: [], templates: defaultTemplates(), instruction: defaultInstruction(), movingAverage: false, agents: defaultAgents(), maps: defaultMaps(), derivedMetrics: [], canvasFolder: "ステージ/", bestPracticeFolder: "ベストプラクティス/", stageFormat: "excalidraw" };
 }
 
 const KEY = "settings";
@@ -65,12 +63,11 @@ export async function loadSettings(store: KeyValueStore): Promise<PluginSettings
     canvasFolder: typeof o.canvasFolder === "string" && o.canvasFolder !== "" ? o.canvasFolder : base.canvasFolder,
     bestPracticeFolder: typeof o.bestPracticeFolder === "string" && o.bestPracticeFolder !== "" ? o.bestPracticeFolder : base.bestPracticeFolder,
     stageFormat: o.stageFormat === "canvas" ? "canvas" : base.stageFormat,
-    afkMetric: typeof o.afkMetric === "string" && o.afkMetric !== "" ? o.afkMetric : base.afkMetric,
   };
 }
-/** 手入力の特徴量の名前。AFK の特徴量(afkMetric)は、設定に登録しなくても常に先頭に含める(記入画面の入力欄・特徴量の選択肢に出すため。T-0361)。 */
+/** 手入力の特徴量の名前(AFK は実装側が管理する項目なので含めない。T-0380)。 */
 export function metricNames(s: PluginSettings): string[] {
-  return [s.afkMetric, ...s.customMetrics.filter((m) => m !== s.afkMetric)];
+  return [...s.customMetrics];
 }
 export async function saveSettings(store: KeyValueStore, settings: PluginSettings): Promise<void> {
   await store.save({ ...(await store.load()), [KEY]: JSON.parse(JSON.stringify(settings)) });
