@@ -49,8 +49,8 @@ describe("Vault の NoteStore(REQ-050, 093)", () => {
 });
 
 describe("コマンド(REQ-001〜004, 010, 013, 072)", () => {
-  it("commandDefinitions: 5つのコマンドを返す", () => {
-    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "スコアの推移を開く", "現在のDayをAI用にコピー"]);
+  it("commandDefinitions: 6つのコマンドを返す(Dayの分析を書く を含む)", () => {
+    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "Dayの分析を書く", "スコアの推移を開く", "現在のDayをAI用にコピー"]);
   });
   it("startNewDay: 最大番号 + 1 のノートを作る", async () => {
     const files: Record<string, string> = { "試合メモ/Day 1.md": "", "試合メモ/Day 3.md": "" };
@@ -175,7 +175,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     expect(states.at(-1)?.radar?.metrics.length).toBe(5);
     expect(el.querySelectorAll("select.mm-radar-match option").length).toBe(3); // なし + 2試合
   });
-  it.fails("commandDefinitions: 6つのコマンド(Dayの分析を書く を含む) [T-0224]", () => {
+  it("commandDefinitions: 6つのコマンド(Dayの分析を書く を含む)", () => {
     expect(commandDefinitions().map((c) => c.id)).toEqual(["start-new-day", "add-match-today", "record-match", "write-day-analysis", "open-score-graph", "copy-day-for-ai"]);
     expect(commandDefinitions().find((c) => c.id === "write-day-analysis")?.name).toBe("Dayの分析を書く");
   });

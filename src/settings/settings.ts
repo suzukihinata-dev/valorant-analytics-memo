@@ -24,6 +24,15 @@ const KEY = "settings";
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string");
 const isTemplates = (v: unknown): v is StepTemplate[] =>
   Array.isArray(v) && v.every((t) => typeof t === "object" && t !== null && typeof t.step === "string" && typeof t.heading === "string" && Array.isArray(t.fields));
+/** 旧版の初期の表示名 → 新しい名前(ユーザーが変えた名前は保つ)。 */
+const RENAMED_LABELS: Record<string, string> = { "この試合で意識すること": "このDayで意識すること", "次の試合で試すこと": "次のDayで試すこと" };
+/** 保存済みのテンプレートを info・briefing・reflection・analysis の順に整える(足りないステップは初期値で補い、廃止した freeform などは取り除く)。 */
+function normalizeTemplates(saved: StepTemplate[]): StepTemplate[] {
+  return defaultTemplates().map((d) => {
+    const t = saved.find((x) => x.step === d.step);
+    return t === undefined ? d : { ...t, fields: t.fields.map((f) => ({ ...f, label: RENAMED_LABELS[f.label] ?? f.label })) };
+  });
+}
 /** 保存済みの設定を読む。壊れた・足りない項目は初期値で補う。 */
 export async function loadSettings(store: KeyValueStore): Promise<PluginSettings> {
   const raw = (await store.load())[KEY];
@@ -33,7 +42,7 @@ export async function loadSettings(store: KeyValueStore): Promise<PluginSettings
   return {
     folder: typeof o.folder === "string" ? o.folder : base.folder,
     customMetrics: isStrings(o.customMetrics) ? [...o.customMetrics] : base.customMetrics,
-    templates: isTemplates(o.templates) ? (JSON.parse(JSON.stringify(o.templates)) as StepTemplate[]) : base.templates,
+    templates: isTemplates(o.templates) ? normalizeTemplates(JSON.parse(JSON.stringify(o.templates)) as StepTemplate[]) : base.templates,
     instruction: typeof o.instruction === "string" ? o.instruction : base.instruction,
     movingAverage: typeof o.movingAverage === "boolean" ? o.movingAverage : base.movingAverage,
     agents: isStrings(o.agents) ? [...o.agents] : base.agents,

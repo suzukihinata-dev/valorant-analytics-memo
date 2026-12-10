@@ -13,8 +13,8 @@ function store(files: Record<string, string>): NoteStore {
 }
 
 describe("commandDefinitions", () => {
-  it("5つのコマンドを順に返す", () => {
-    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "スコアの推移を開く", "現在のDayをAI用にコピー"]);
+  it("6つのコマンドを順に返す(旧: 5つ。Dayの分析を書く を足した)", () => {
+    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "Dayの分析を書く", "スコアの推移を開く", "現在のDayをAI用にコピー"]);
   });
   it("id は重複せず、英小文字とハイフンだけ", () => {
     const ids = commandDefinitions().map((c) => c.id);

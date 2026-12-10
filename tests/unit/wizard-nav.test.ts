@@ -6,19 +6,9 @@ const OK = { result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セ�
 const at = (step: StepId, over: Partial<WizardState> = {}): WizardState => ({ ...createInitialState([], 1), step, ...over });
 
 describe("goNext", () => {
-  it("info → briefing → result → analysis → freeform → confirm の順に進む", () => {
-    const order: StepId[] = [];
-    let s = at("info", { scoreboard: OK });
-    for (let i = 0; i < 6; i++) {
-      order.push(s.step);
-      s = goNext(s).state;
-    }
-    expect(order).toEqual(["info", "briefing", "result", "analysis", "freeform", "confirm"]);
-    expect(s.step).toBe("confirm");
-  });
-  it("result で入力チェックを通れば analysis へ進む", () => {
+  it("result で入力チェックを通れば reflection へ進む", () => {
     const r = goNext(at("result", { scoreboard: OK }));
-    expect(r.state.step).toBe("analysis");
+    expect(r.state.step).toBe("reflection");
     expect(r.errors).toEqual([]);
   });
   it("result で検査に失敗すれば進まず、エラーを返す", () => {
@@ -43,15 +33,15 @@ describe("goNext", () => {
 
 describe("goBack", () => {
   it("前の画面へ戻る", () => {
-    expect(goBack(at("analysis")).step).toBe("result");
-    expect(goBack(at("confirm")).step).toBe("freeform");
+    expect(goBack(at("reflection")).step).toBe("result");
+    expect(goBack(at("confirm")).step).toBe("reflection");
   });
   it("info では動かない", () => expect(goBack(at("info")).step).toBe("info"));
   it("戻っても入力内容を保つ", () => {
-    const s = at("result", { scoreboard: { acs: "5" }, fields: { good: ["x"] } });
+    const s = at("result", { scoreboard: { acs: "5" }, fields: { review: "x" } });
     const b = goBack(s);
     expect(b.scoreboard).toEqual({ acs: "5" });
-    expect(b.fields).toEqual({ good: ["x"] });
+    expect(b.fields).toEqual({ review: "x" });
   });
 });
 

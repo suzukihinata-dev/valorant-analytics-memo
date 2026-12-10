@@ -32,34 +32,34 @@ Issue #226 (T-0226) / 親の基本設計: `docs/design/basic/data-core.md`、`wi
 
 ## note.ts のテストリスト
 
-- [ ] `getDaySection` が節の本文を返し、なければ `""`。完全一致で `## 分析時間` は `分析` ではない [T-0226]
-- [ ] `getDaySection` はコードブロック内の `## ` を見出しとみなさない [T-0226]
-- [ ] `setDaySection` はブリーフィングを最初の `## ` 見出しの前に、見出しがなければ末尾に入れる [T-0226]
-- [ ] `setDaySection` は分析などを末尾に追加し、前との間に空行を1つ置く [T-0226]
-- [ ] `setDaySection` は節があれば置き換え、重複させない。ほかの節と試合は変えない [T-0226]
-- [ ] `setDaySection` は複数行の本文と、前後の空白を除いた本文を扱う [T-0226]
-- [ ] `setDaySection` は CRLF のノートの改行を保つ [T-0226]
-- [ ] `getMatchReflections` が試合ごとの振り返りを返し、空の試合・旧形式の試合は含めない [T-0226]
-- [ ] `getMatchReflections` は振り返りの中の `#### ` 見出しを本文に含める [T-0226]
-- [ ] `renderMatchBlock` が 試合結果・振り返り の順に出し、振り返りが空なら `### 振り返り` を出さない [T-0226]
-- [ ] `renderMatchBlock` の出力を `splitMatches` が読み、scoreboard の本文を取り出せる [T-0226]
+- [x] `getDaySection` が節の本文を返し、なければ `""`。完全一致で `## 分析時間` は `分析` ではない [T-0226]
+- [x] `getDaySection` はコードブロック内の `## ` を見出しとみなさない [T-0226]
+- [x] `setDaySection` はブリーフィングを最初の `## ` 見出しの前に、見出しがなければ末尾に入れる [T-0226]
+- [x] `setDaySection` は分析などを末尾に追加し、前との間に空行を1つ置く [T-0226]
+- [x] `setDaySection` は節があれば置き換え、重複させない。ほかの節と試合は変えない [T-0226]
+- [x] `setDaySection` は複数行の本文と、前後の空白を除いた本文を扱う [T-0226]
+- [x] `setDaySection` は CRLF のノートの改行を保つ [T-0226]
+- [x] `getMatchReflections` が試合ごとの振り返りを返し、空の試合・旧形式の試合は含めない [T-0226]
+- [x] `getMatchReflections` は振り返りの中の `#### ` 見出しを本文に含める [T-0226]
+- [x] `renderMatchBlock` が 試合結果・振り返り の順に出し、振り返りが空なら `### 振り返り` を出さない [T-0226]
+- [x] `renderMatchBlock` の出力を `splitMatches` が読み、scoreboard の本文を取り出せる [T-0226]
 
 ## wizard のテストリスト
 
-- [ ] `STEP_ORDER` が `info → result → reflection → confirm` で、`goNext`・`goBack` がそれに従う [T-0226]
-- [ ] `defaultTemplates()` が info・briefing・reflection・analysis の順で、欄の id・表示名・kind が設計どおり [T-0226]
-- [ ] `buildMatchMarkdown` が `## N戦目` / `### 試合結果` / `### 振り返り` の順で出力し、振り返りが空なら振り返りの見出しを出さない [T-0226]
-- [ ] `buildDayMarkdown` が `#### 見出し` と箇条書きを作り、空の欄を出さず、すべて空なら `""` [T-0226]
-- [ ] `buildDayReferences` が briefing・analysis それぞれの参考の欄を作り、空は含めず、旧形式の前の Day は最後の試合の `### 分析` を使う [T-0226]
-- [ ] `createDraftManager.load` は旧版の画面(`freeform` など)の下書きを null にする [T-0226]
+- [x] `STEP_ORDER` が `info → result → reflection → confirm` で、`goNext`・`goBack` がそれに従う [T-0226]
+- [x] `defaultTemplates()` が info・briefing・reflection・analysis の順で、欄の id・表示名・kind が設計どおり [T-0226]
+- [x] `buildMatchMarkdown` が `## N戦目` / `### 試合結果` / `### 振り返り` の順で出力し、振り返りが空なら振り返りの見出しを出さない [T-0226]
+- [x] `buildDayMarkdown` が `#### 見出し` と箇条書きを作り、空の欄を出さず、すべて空なら `""` [T-0226]
+- [x] `buildDayReferences` が briefing・analysis それぞれの参考の欄を作り、空は含めず、旧形式の前の Day は最後の試合の `### 分析` を使う [T-0226]
+- [x] `createDraftManager.load` は旧版の画面(`freeform` など)の下書きを null にする [T-0226]
 
 ## settings・commands のテストリスト
 
-- [ ] `loadSettings` が保存済みのテンプレートを4ステップの順に整え、足りないステップを補い、`freeform` を取り除き、保存済みの内容を保つ [T-0226]
-- [ ] `loadSettings` が旧版の初期の表示名を新しい名前にし、ユーザーが変えた名前は保つ [T-0226]
-- [ ] `commandDefinitions()` が6つのコマンドを順に返し、id は重複しない [T-0226]
-- [ ] `saveDaySection` がノートの節を置き換え(なければ追加し)、空のときは何もしない [T-0226]
-- [ ] `saveMatch(append)` が新しい構成の試合を末尾に追加する [T-0226]
+- [x] `loadSettings` が保存済みのテンプレートを4ステップの順に整え、足りないステップを補い、`freeform` を取り除き、保存済みの内容を保つ [T-0226]
+- [x] `loadSettings` が旧版の初期の表示名を新しい名前にし、ユーザーが変えた名前は保つ [T-0226]
+- [x] `commandDefinitions()` が6つのコマンドを順に返し、id は重複しない [T-0226]
+- [x] `saveDaySection` がノートの節を置き換え(なければ追加し)、空のときは何もしない [T-0226]
+- [x] `saveMatch(append)` が新しい構成の試合を末尾に追加する [T-0226]
 
 IMP では、意味が変わる既存の単体テスト(旧 `STEP_ORDER`・旧テンプレート・旧 Markdown・`suggestionsFromPrevious`・5つのコマンド)を新しい項目に置き換える。
 
