@@ -11,7 +11,7 @@ import { loadSettings, metricNames, saveSettings, type PluginSettings } from "./
 import { commandDefinitions, currentDayPath, saveDaySection, saveMatch, startNewDay } from "./shell/commands";
 import { renderCard, renderDashboard, renderDayForm, renderGraphView, renderSettings, renderTeamTable, renderWizardStep } from "./shell/dom";
 import { createVaultNoteStore, type VaultLike } from "./shell/vault-store";
-import { buildCardModel, buildMatchCompare } from "./view/card";
+import { buildCardModel, buildMatchCompare, recentMatches } from "./view/card";
 import { createDraftManager } from "./wizard/draft";
 import { buildDayReferences, createInitialState, goBack, goNext } from "./wizard/flow";
 import { applyPaste, parsePaste } from "./wizard/paste";
@@ -223,14 +223,14 @@ export default class MatchMemoPlugin extends Plugin {
       new WizardModal(this.app, this, { kind: "block", path: ctx.sourcePath, matchNumber: owner.matchNumber, input, unknownLines: parsed.unknownLines, team: teamToInput(team.members), teamUnreadable: team.unreadable.map((u) => u.text), enemy: teamToInput(enemy.members), enemyUnreadable: enemy.unreadable.map((u) => u.text) }).open();
     });
     renderCard(el, buildCardModel(parsed), onEdit);
-    // この試合と Day の平均の比較(Day に2試合以上あるとき。REQ-048)
+    // この試合と直近10試合の平均の比較(比べる試合が2つ以上あるとき。REQ-048。T-0373 で Day から変更)
     void this.guard(async () => {
       const info = ctx.getSectionInfo(el);
       const owner = [...splitMatches(await this.store.read(ctx.sourcePath))].reverse().find((s) => s.headingLine <= (info?.lineStart ?? -1));
       if (!owner) return;
-      const day = (await collectPoints(this.store, this.settings.folder)).filter((p) => p.path === ctx.sourcePath);
-      if (day.length < 2) return;
-      renderCard(el, buildCardModel(parsed), onEdit, buildMatchCompare(day, owner.matchNumber, metricNames(this.settings)));
+      const recent = recentMatches(await collectPoints(this.store, this.settings.folder), ctx.sourcePath, owner.matchNumber);
+      if (recent.length < 2) return;
+      renderCard(el, buildCardModel(parsed), onEdit, buildMatchCompare(recent, owner.matchNumber, metricNames(this.settings), ctx.sourcePath));
     });
   }
 }

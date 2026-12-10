@@ -58,24 +58,31 @@ export function resultClass(result: MatchResult | undefined): string {
   }
 }
 
-/** この試合と Day の平均の比較の1行(値のない指標は value・dayAvg・diff が null)。 */
+/** この試合と直近10試合の平均の比較の1行(値のない指標は value・dayAvg・diff が null)。 */
 export interface CompareRow {
   id: string; label: string; value: number | null; dayAvg: number | null; diff: number | null; unknown: boolean;
-  /** Day の平均との比較の色(good=緑、bad=赤)。標準偏差1つ分以上の差なら strong(良いほうは▲、悪いほうは▼)。 */
+  /** 直近10試合の平均との比較の色(good=緑、bad=赤)。標準偏差1つ分以上の差なら strong(良いほうは▲、悪いほうは▼)。 */
   tone?: "good" | "bad" | "neutral";
   strong?: boolean;
 }
 export interface MatchCompare {
   rows: CompareRow[];
   radar: RadarModel;
-  /** この試合の成績(Day の中で、out=アウトパフォーム、under=アンダーパフォーム、even=どちらでもない)。 */
+  /** この試合の成績(直近10試合の中で、out=アウトパフォーム、under=アンダーパフォーム、even=どちらでもない)。 */
   performance?: Performance;
 }
 const COMPARE_METRICS = ["ps", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"];
-const RADAR_LABELS: Record<string, string> = { all: "Dayの平均", match: "この試合" };
-/** この試合と Day の平均の比較表とレーダーのモデル。dayPoints はその Day の全試合。 */
-export function buildMatchCompare(dayPoints: MatchPoint[], matchNumber: number, custom: string[] = []): MatchCompare {
-  const target = dayPoints.find((p) => p.matchNumber === matchNumber);
+/** 比較の基準にする試合数(その試合を含む直近の試合。T-0373 で Day から変更)。 */
+export const RECENT_COMPARE_SIZE = 10;
+const RADAR_LABELS: Record<string, string> = { all: `直近${RECENT_COMPARE_SIZE}試合の平均`, match: "この試合" };
+/** その試合を含む、直近 size 試合(通し番号順の points から。Day をまたぐ)。試合が見つからなければ空。 */
+export function recentMatches(points: MatchPoint[], path: string, matchNumber: number, size = RECENT_COMPARE_SIZE): MatchPoint[] {
+  const i = points.findIndex((p) => p.path === path && p.matchNumber === matchNumber);
+  return i < 0 ? [] : points.slice(Math.max(0, i - size + 1), i + 1);
+}
+/** この試合と直近の試合の平均の比較表とレーダーのモデル。dayPoints は比較の基準の試合(recentMatches の結果)。path があれば、同じ試合番号の別の Day と取り違えない。 */
+export function buildMatchCompare(dayPoints: MatchPoint[], matchNumber: number, custom: string[] = [], path?: string): MatchCompare {
+  const target = dayPoints.find((p) => p.matchNumber === matchNumber && (path === undefined || p.path === path));
   const defs = allMetrics(custom);
   const unknownOf = (id: string, p: MatchPoint | undefined) => (id === "kd" ? ["k", "d"] : [id]).some((k) => p?.values.unknown?.includes(k));
   const rows = COMPARE_METRICS.map((id): CompareRow => {

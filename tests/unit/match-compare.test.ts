@@ -26,9 +26,9 @@ describe("buildMatchCompare(T-0228)", () => {
     const kd = buildMatchCompare([pt(1, { ps: 1, unknown: ["k"] })], 1);
     expect(row(kd, "kd").unknown).toBe(true);
   });
-  it("radar に「Dayの平均」と「この試合」の2系列があり、各軸は Day の最大値が100%", () => {
+  it("radar に「直近10試合の平均」と「この試合」の2系列があり、各軸は比べる試合の最大値が100%", () => {
     const m = buildMatchCompare([pt(1, { ps: 100 }), pt(2, { ps: 200 })], 2);
-    expect(m.radar.series.map((s) => [s.key, s.label])).toEqual([["all", "Dayの平均"], ["match", "この試合"]]);
+    expect(m.radar.series.map((s) => [s.key, s.label])).toEqual([["all", "直近10試合の平均"], ["match", "この試合"]]);
     expect(m.radar.series[0].values[0]).toBe(0.75);
     expect(m.radar.series[1].values[0]).toBe(1);
     expect(m.radar.axes[0]).toMatchObject({ id: "ps", max: 200 });
