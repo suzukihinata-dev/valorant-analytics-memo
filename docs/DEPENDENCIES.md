@@ -227,6 +227,5 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i378["T-0378 · IMP<br/>他のメンバー・敵チームの入力で、Enter で次の欄(…"]:::ready
-  i380["T-0380 · IMP<br/>AFK をサイド別(味方/敵)の組み込みの項目にし、有…"]:::ready
+  i382["T-0382 · IMP<br/>バージョンを 2.1.2 に上げる"]:::ready
 ```

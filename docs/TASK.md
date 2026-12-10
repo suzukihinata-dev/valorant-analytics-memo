@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v2.1.1 より 3 コミット先行（マージした PR 0 件。前回のリリース v2.1.1 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v2.1.1 より 8 コミット先行（マージした PR 2 件。前回のリリース v2.1.1 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -103,5 +103,4 @@ Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-p
 
 どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
 
-- [ ] T-0378 [IMP] 他のメンバー・敵チームの入力で、Enter で次の欄(横方向)へ移動する (#378)
-- [ ] T-0380 [IMP] AFK をサイド別(味方/敵)の組み込みの項目にし、有利・不利の判定に使う (#380)
+- [ ] T-0382 [IMP] バージョンを 2.1.2 に上げる (#382)
