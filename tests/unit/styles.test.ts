@@ -34,7 +34,7 @@ describe("styles.css", () => {
     expect(css).toMatch(/\.mm-radar\s*\{/);
     expect(css).toMatch(/\.mm-kind\s*\{/);
   });
-  it.fails(".mm-day-form・.mm-day-reference・.mm-compare があり、狭い画面では1列になる [T-0228]", () => {
+  it(".mm-day-form・.mm-day-reference・.mm-compare があり、狭い画面では1列になる", () => {
     for (const c of ["mm-day-form", "mm-day-reference", "mm-compare"]) expect(css).toContain(`.${c}`);
     expect(css).toMatch(/@media \(max-width: 600px\)[^@]*\.mm-day-form[^}]*grid-template-columns:\s*1fr\s*;/);
   });
