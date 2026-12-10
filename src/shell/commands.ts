@@ -19,6 +19,8 @@ export function commandDefinitions(): CommandDef[] {
     { id: "open-score-graph", name: "スコアの推移を開く" },
     { id: "open-dashboard", name: "ダッシュボードを開く" },
     { id: "copy-day-for-ai", name: "現在のDayをAI用にコピー" },
+    { id: "open-stage-canvas", name: "ステージのキャンバスを開く" },
+    { id: "show-best-practice", name: "ベストプラクティスを表示" },
   ];
 }
 

@@ -1,4 +1,4 @@
-import { ItemView, MarkdownRenderer, Modal, Notice, Plugin, PluginSettingTab, type App, type MarkdownPostProcessorContext, type WorkspaceLeaf } from "obsidian";
+import { FuzzySuggestModal, ItemView, MarkdownRenderer, Modal, Notice, TFile, requestUrl, Plugin, PluginSettingTab, type App, type MarkdownPostProcessorContext, type WorkspaceLeaf } from "obsidian";
 import { copyDayForAi, currentDay } from "./ai/copy";
 import { renameCustomKey, replaceEnemyBlock, replaceScoreboardBlock, replaceTeamBlock, splitMatches } from "./core/note";
 import { parseScoreboard, serializeScoreboard } from "./core/scoreboard";
@@ -18,6 +18,8 @@ import { applyPaste, parsePaste } from "./wizard/paste";
 import type { FieldError, KeyValueStore, ScoreboardInput, WizardState } from "./wizard/types";
 import { checkConsistency, scoreboardToInput, toScoreboardValues } from "./wizard/validation";
 import { loadMatches } from "./core/note";
+import { composeBackgroundPng } from "./shell/compose";
+import { bestPracticeEntries, ensureBestPracticeNotes, ensureStageCanvas, type StageEnv } from "./shell/stage";
 
 export const GRAPH_VIEW_TYPE = "match-memo-graph";
 export const DASHBOARD_VIEW_TYPE = "match-memo-dashboard";
@@ -47,12 +49,15 @@ export default class MatchMemoPlugin extends Plugin {
       "open-score-graph": () => this.openGraph(),
       "open-dashboard": () => this.openDashboard(),
       "copy-day-for-ai": () => this.copyDay(),
+      "open-stage-canvas": () => this.chooseStageCanvas(),
+      "show-best-practice": () => this.showBestPractice(),
     };
     for (const def of commandDefinitions()) {
       this.addCommand({ id: def.id, name: def.name, callback: () => void this.guard(actions[def.id]) });
     }
     this.addRibbonIcon("bar-chart-2", "スコアの推移を開く", () => void this.guard(actions["open-score-graph"]));
     this.addRibbonIcon("layout-dashboard", "ダッシュボードを開く", () => void this.guard(actions["open-dashboard"]));
+    this.addRibbonIcon("map", "ステージのキャンバスを開く", () => void this.guard(actions["open-stage-canvas"]));
     this.addRibbonIcon("pencil", "試合を記録", () => void this.guard(actions["record-match"]));
     this.addSettingTab(new MatchMemoSettingTab(this.app, this));
   }
@@ -60,6 +65,70 @@ export default class MatchMemoPlugin extends Plugin {
   async persistSettings(next: PluginSettings): Promise<void> {
     this.settings = next;
     await saveSettings(this.kv, next);
+  }
+
+  /** Vault とネットワークを StageEnv にする(ステージのキャンバス・ベストプラクティスのノート用)。 */
+  stageEnv(): StageEnv {
+    const vault = this.app.vault;
+    const ensureFolder = async (path: string) => {
+      const parts = path.split("/").filter((x) => x !== "");
+      for (let i = 1; i <= parts.length; i++) {
+        const d = parts.slice(0, i).join("/");
+        if (vault.getAbstractFileByPath(d) === null) await vault.createFolder(d);
+      }
+    };
+    return {
+      fetchJson: async (url) => (await requestUrl({ url })).json,
+      fetchBinary: async (url) => (await requestUrl({ url })).arrayBuffer,
+      composeImage: composeBackgroundPng,
+      exists: (p) => vault.adapter.exists(p),
+      readText: (p) => vault.adapter.read(p),
+      writeText: async (p, c) => {
+        const f = vault.getAbstractFileByPath(p);
+        if (f instanceof TFile) await vault.modify(f, c); else await vault.create(p, c);
+      },
+      writeBinary: async (p, d) => {
+        const f = vault.getAbstractFileByPath(p);
+        if (f instanceof TFile) await vault.modifyBinary(f, d); else await vault.createBinary(p, d);
+      },
+      ensureFolder,
+    };
+  }
+
+  /** 「ステージのキャンバスを開く」: マップを選ぶと、キャンバスを(なければ)作って開く。参考の戦いは開くたびに更新する。 */
+  async chooseStageCanvas(): Promise<void> {
+    new MapSuggestModal(this.app, this.settings.maps, (map) => void this.guard(() => this.openStageCanvas(map))).open();
+  }
+  async openStageCanvas(map: string): Promise<void> {
+    const s = this.settings;
+    const points = applyDerived(await collectPoints(this.store, s.folder), s.derivedMetrics, s.customMetrics);
+    const r = await ensureStageCanvas(this.stageEnv(), s, map, points);
+    for (const w of r.warnings) new Notice(`試合メモ: ${w}`);
+    await this.app.workspace.openLinkText(r.path, "", false);
+  }
+  async showBestPractice(): Promise<void> {
+    new BestPracticeModal(this.app, this).open();
+  }
+  /** ベストプラクティス(共通・ステージ・ピック)のノートを、箱に描く。ノートがなければ「作る」ボタンを出す。 */
+  async fillBestPractice(box: HTMLElement, map: string | undefined, agent: string | undefined): Promise<void> {
+    box.replaceChildren();
+    const env = this.stageEnv();
+    for (const entry of bestPracticeEntries(this.settings, map, agent)) {
+      const item = box.createDiv({ cls: "mm-bp-item" });
+      item.createDiv({ cls: "mm-bp-title", text: entry.title });
+      if (await env.exists(entry.path)) {
+        const body = item.createDiv({ cls: "mm-bp-body" });
+        await MarkdownRenderer.render(this.app, await env.readText(entry.path), body, entry.path, this);
+      } else {
+        const empty = item.createDiv({ cls: "mm-bp-empty", text: "メモがありません" });
+        const make = empty.createEl("button", { text: "作る" });
+        make.addEventListener("click", () => void this.guard(async () => {
+          await ensureBestPracticeNotes(env, this.settings, map, agent);
+          await this.app.workspace.openLinkText(entry.path, "", true);
+          await this.fillBestPractice(box, map, agent);
+        }));
+      }
+    }
   }
 
   /** 特徴量の名前を変えたとき、保存済みのダッシュボード・グラフの設定と(手入力の特徴量なら)ノートの値を新しい名前に移す。 */
@@ -223,7 +292,7 @@ class WizardModal extends Modal {
       onBack: () => { this.errors = []; this.state = goBack(this.state); this.render(); },
       onSave: () => void this.save(),
       onPaste: (text) => this.paste(text),
-    }, { agents: this.plugin.settings.agents, maps: this.plugin.settings.maps, customMetrics: this.plugin.settings.customMetrics });
+    }, { agents: this.plugin.settings.agents, maps: this.plugin.settings.maps, customMetrics: this.plugin.settings.customMetrics, bestPractice: (box, map, agent) => void this.plugin.fillBestPractice(box, map, agent) });
   }
 
   private async next(): Promise<void> {
@@ -264,6 +333,42 @@ class WizardModal extends Modal {
       this.close();
       new Notice("保存しました");
     });
+  }
+}
+
+/** ステージのキャンバスを開くマップの選択。 */
+class MapSuggestModal extends FuzzySuggestModal<string> {
+  constructor(app: App, private maps: string[], private onChoose: (map: string) => void) {
+    super(app);
+    this.setPlaceholder("マップを選んでください");
+  }
+  getItems(): string[] { return this.maps; }
+  getItemText(map: string): string { return map; }
+  onChooseItem(map: string): void { this.onChoose(map); }
+}
+
+/** 試合前に見る、ベストプラクティス(共通 + ステージ + ピック)の表示。 */
+class BestPracticeModal extends Modal {
+  constructor(app: App, private plugin: MatchMemoPlugin) {
+    super(app);
+  }
+  onOpen(): void {
+    this.modalEl.classList.add("mm-modal-wide");
+    const s = this.plugin.settings;
+    const bar = this.contentEl.createDiv({ cls: "mm-bp-bar" });
+    const select = (label: string, options: string[]) => {
+      bar.createSpan({ text: label });
+      const sel = bar.createEl("select");
+      for (const [v, t] of [["", "選ばない"], ...options.map((o) => [o, o])]) sel.createEl("option", { value: v, text: t });
+      return sel;
+    };
+    const mapSel = select("マップ", s.maps);
+    const agentSel = select("エージェント", s.agents);
+    const box = this.contentEl.createDiv({ cls: "mm-best-practice" });
+    const draw = () => void this.plugin.fillBestPractice(box, mapSel.value || undefined, agentSel.value || undefined);
+    mapSel.addEventListener("change", draw);
+    agentSel.addEventListener("change", draw);
+    draw();
   }
 }
 

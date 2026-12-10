@@ -72,14 +72,15 @@ describe("AI 用コピー", () => {
 describe("チーム強さの特徴量", () => {
   const pt = (v: object, team?: object[], enemy?: object[]): MatchPoint => ({ day: 1, matchNumber: 1, path: "p.md", label: "D1-1", values: { custom: {}, ...v } as MatchPoint["values"], ...(team ? { team } : {}), ...(enemy ? { enemy } : {}) } as MatchPoint);
   const p = pt({ ps: 100 }, [{ ps: 80 }, { ps: 60 }], [{ ps: 90 }, { ps: 110 }, { ps: 100 }]);
-  it("味方平均PS(自分を含む)・敵平均PS・PS差(味方−敵)", () => {
-    expect(metricValue(p, "team_ps")).toBe(80);
+  it("味方平均PS(自分を除く)・敵平均PS・PS差(味方−敵)", () => {
+    expect(metricValue(p, "team_ps")).toBe(70);
     expect(metricValue(p, "enemy_ps")).toBe(100);
-    expect(metricValue(p, "ps_gap")).toBe(-20);
+    expect(metricValue(p, "ps_gap")).toBe(-30);
   });
   it("strengthOf: 差の割合(平均に対する%)。敵のデータがなければ null", () => {
-    expect(strengthOf(p)?.gapPct).toBeCloseTo(-22.2, 1);
+    expect(strengthOf(p)?.gapPct).toBeCloseTo(-35.3, 1);
     expect(strengthOf(pt({ ps: 100 }, [{ ps: 80 }]))).toBeNull();
+    expect(strengthOf(pt({ ps: 100 }, undefined, [{ ps: 90 }]))).toBeNull(); // 味方のデータがなければ出さない
     expect(metricValue(pt({ ps: 100 }), "ps_gap")).toBeNull();
   });
 });

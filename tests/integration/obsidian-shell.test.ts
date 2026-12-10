@@ -49,8 +49,8 @@ describe("Vault の NoteStore(REQ-050, 093)", () => {
 });
 
 describe("コマンド(REQ-001〜004, 010, 013, 072)", () => {
-  it("commandDefinitions: 7つのコマンドを返す(Dayの分析を書く・ダッシュボードを開く を含む)", () => {
-    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "Dayの分析を書く", "スコアの推移を開く", "ダッシュボードを開く", "現在のDayをAI用にコピー"]);
+  it("commandDefinitions: 9つのコマンドを返す(Dayの分析を書く・ダッシュボードを開く を含む)", () => {
+    expect(commandDefinitions().map((c) => c.name)).toEqual(["新しいDayを始める", "今のDayに試合を足す", "試合を記録", "Dayの分析を書く", "スコアの推移を開く", "ダッシュボードを開く", "現在のDayをAI用にコピー", "ステージのキャンバスを開く", "ベストプラクティスを表示"]);
   });
   it("startNewDay: 最大番号 + 1 のノートを作る", async () => {
     const files: Record<string, string> = { "試合メモ/Day 1.md": "", "試合メモ/Day 3.md": "" };
