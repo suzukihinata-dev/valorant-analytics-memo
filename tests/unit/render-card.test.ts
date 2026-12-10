@@ -87,7 +87,7 @@ describe("renderCard の比較(T-0228)", () => {
     renderCard(el, buildCardModel(parseScoreboard("ps: 200")), () => {}, compare);
     return el;
   };
-  it.fails("compare があれば、カードの後ろに .mm-compare(見出し、比較表、レーダー、凡例)を出す [T-0228]", () => {
+  it("compare があれば、カードの後ろに .mm-compare(見出し、比較表、レーダー、凡例)を出す", () => {
     const el = withCompare();
     const c = el.querySelector(".mm-compare");
     expect(c).not.toBeNull();
@@ -97,7 +97,7 @@ describe("renderCard の比較(T-0228)", () => {
     expect(c!.querySelector(".mm-compare-radar svg")).not.toBeNull();
     expect(Array.from(c!.querySelectorAll(".mm-radar-legend-item")).map((e) => e.textContent)).toEqual(["Dayの平均", "この試合"]);
   });
-  it.fails("比較表の行と列と、値・差の書式(符号つき、値なしは「−」、不明は「不明」) [T-0228]", () => {
+  it("比較表の行と列と、値・差の書式(符号つき、値なしは「−」、不明は「不明」)", () => {
     const rows = Array.from(withCompare().querySelectorAll(".mm-compare-table tbody tr")).map((r) => Array.from(r.querySelectorAll("th, td")).map((c) => c.textContent));
     expect(Array.from(withCompare().querySelectorAll(".mm-compare-table thead th")).map((c) => c.textContent)).toEqual(["指標", "この試合", "Dayの平均", "差"]);
     expect(rows[0]).toEqual(["PS", "200.0", "150.0", "+50.0"]);
@@ -105,7 +105,7 @@ describe("renderCard の比較(T-0228)", () => {
     expect(rows[2]).toEqual(["ダメージ/R", "−", "−", "−"]);
     expect(rows[3]).toEqual(["トレード/R", "不明", "0.10", "−"]);
   });
-  it.fails("レーダーに「Dayの平均」と「この試合」の polygon が描かれる [T-0228]", () => {
+  it("レーダーに「Dayの平均」と「この試合」の polygon が描かれる", () => {
     const el = withCompare();
     expect(el.querySelector(".mm-compare svg polygon.mm-radar-all")).not.toBeNull();
     expect(el.querySelector(".mm-compare svg polygon.mm-radar-match")?.getAttribute("data-values")).toBe("1,1,0");

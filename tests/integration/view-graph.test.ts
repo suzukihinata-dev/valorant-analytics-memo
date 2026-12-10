@@ -148,7 +148,7 @@ describe("不明の表示と集計(REQ-047)", () => {
 });
 
 describe("試合と Day の平均の比較(REQ-048)", () => {
-  it.fails("buildMatchCompare: この試合の値・Day の平均・差を指標ごとに返し、値のない指標は null、不明は unknown [T-0224]", () => {
+  it("buildMatchCompare: この試合の値・Day の平均・差を指標ごとに返し、値のない指標は null、不明は unknown", () => {
     const day = [pt(1, 1, { ps: 100 }), pt(1, 2, { ps: 200, unknown: ["trade_r"] }), pt(1, 3, { ps: 300 })];
     const m = buildMatchCompare(day, 2);
     expect(m.rows.map((r) => r.id)).toEqual(["ps", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"]);
@@ -158,14 +158,14 @@ describe("試合と Day の平均の比較(REQ-048)", () => {
     expect([kd.value, kd.dayAvg, kd.diff]).toEqual([null, null, null]);
     expect(m.rows.find((r) => r.id === "trade_r")?.unknown).toBe(true);
   });
-  it.fails("buildMatchCompare: レーダーは Day の平均とこの試合の系列を持ち、各軸は Day の最大値が100% [T-0224]", () => {
+  it("buildMatchCompare: レーダーは Day の平均とこの試合の系列を持ち、各軸は Day の最大値が100%", () => {
     const m = buildMatchCompare([pt(1, 1, { ps: 100 }), pt(1, 2, { ps: 200 })], 2);
     const s = (key: string) => m.radar.series.find((x) => x.key === key)?.values[0];
     expect(s("all")).toBe(0.75);
     expect(s("match")).toBe(1);
     expect(m.radar.axes[0]).toMatchObject({ id: "ps", max: 200 });
   });
-  it.fails("buildMatchCompare: 該当する試合がなければ value はすべて null [T-0224]", () => {
+  it("buildMatchCompare: 該当する試合がなければ value はすべて null", () => {
     expect(buildMatchCompare([pt(1, 1, { ps: 100 })], 9).rows.every((r) => r.value === null)).toBe(true);
   });
 });

@@ -97,3 +97,23 @@
 .mm-radar-legend .mm-radar-all { color: var(--text-muted); }
 .mm-radar-legend .mm-radar-recent { color: var(--text-accent); }
 .mm-radar-legend .mm-radar-match { color: var(--color-orange); }
+
+/* Day のブリーフィング・分析の画面: 参考の欄を隣(狭い画面では上)に置く */
+.mm-day-form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.mm-day-reference { background: var(--background-secondary); border-radius: var(--radius-m); padding: 12px; max-height: 60vh; overflow-y: auto; }
+.mm-day-ref-item + .mm-day-ref-item { margin-top: 12px; }
+.mm-day-ref-text { white-space: pre-wrap; color: var(--text-muted); }
+.mm-day-ref-empty { color: var(--text-faint); margin: 0; }
+.mm-day-fields { display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 600px) {
+  .mm-day-form { grid-template-columns: 1fr; }
+  .mm-day-reference { max-height: 30vh; }
+}
+
+/* 結果のカードの下: この試合と Day の平均の比較 */
+.mm-compare { margin-top: 12px; }
+.mm-compare-table { width: 100%; border-collapse: collapse; }
+.mm-compare-table th, .mm-compare-table td { padding: 2px 8px; text-align: right; }
+.mm-compare-table th:first-child { text-align: left; font-weight: normal; color: var(--text-muted); }
+.mm-compare-radar { display: flex; flex-direction: column; align-items: center; }
+.mm-compare-radar svg { max-width: 100%; height: auto; }
