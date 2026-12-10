@@ -74,10 +74,46 @@ describe("↓/↑ で入力ボックスを移る", () => {
     const ta = el.querySelector("textarea") as HTMLTextAreaElement;
     expect(press(ta, "ArrowDown").defaultPrevented).toBe(false);
   });
-  it("矢印以外のキーは何もしない", () => {
+  it("Enter でも、↓ と同じく次の入力ボックスへ移る。Shift+Enter は↑と同じ", () => {
     const el = mount();
     field(el, "ps").focus();
-    expect(press(field(el, "ps"), "Enter").defaultPrevented).toBe(false);
+    const e = press(field(el, "ps"), "Enter");
+    expect(active()).toBe("k");
+    expect(e.defaultPrevented).toBe(true);
+    const back = new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true, cancelable: true });
+    field(el, "k").dispatchEvent(back);
+    expect(active()).toBe("ps");
+  });
+  it("Enter: 表(メンバー)では同じ列の次の行へ。最後の入力ボックスでは何もしない", () => {
+    const el = mount({}, { team: [{}, {}] });
+    field(el, "team.0.ps").focus();
+    press(field(el, "team.0.ps"), "Enter");
+    expect(active()).toBe("team.1.ps");
+    const inputs = Array.from(el.querySelectorAll<HTMLInputElement>("input[data-field]:not(:disabled)"));
+    const last = inputs[inputs.length - 1];
+    last.focus();
+    expect(press(last, "Enter").defaultPrevented).toBe(false);
+  });
+  it("日本語入力の変換中(確定の Enter)では移らない", () => {
+    const el = mount();
+    field(el, "ps").focus();
+    const e = new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true });
+    field(el, "ps").dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(false);
+    expect(active()).toBe("ps");
+  });
+  it("Enter は、複数行のテキスト欄(改行)・ボタンでは奪わない", () => {
+    const el = mount();
+    const ta = el.querySelector("textarea") as HTMLTextAreaElement;
+    expect(press(ta, "Enter").defaultPrevented).toBe(false);
+    const btn = el.querySelector("button") as HTMLButtonElement;
+    expect(press(btn, "Enter").defaultPrevented).toBe(false);
+  });
+  it("矢印・Enter 以外のキーは何もしない", () => {
+    const el = mount();
+    field(el, "ps").focus();
+    expect(press(field(el, "ps"), "Tab").defaultPrevented).toBe(false);
+    expect(press(field(el, "ps"), "a").defaultPrevented).toBe(false);
     expect(active()).toBe("ps");
   });
 });
