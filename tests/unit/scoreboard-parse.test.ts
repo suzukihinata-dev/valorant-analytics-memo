@@ -60,17 +60,17 @@ describe("parseScoreboard", () => {
 
 describe("parseScoreboard の不明 `?`(T-0202)", () => {
   const u = (body: string) => parseScoreboard(body).values.unknown;
-  it.fails("`result: ?` を unknown に入れ、result の値は付けず、unreadable にしない [T-0202]", () => {
+  it("`result: ?` を unknown に入れ、result の値は付けず、unreadable にしない", () => {
     const p = parseScoreboard("result: ?");
     expect(p.values.unknown).toEqual(["result"]);
     expect(p.values.result).toBeUndefined();
     expect(p.unreadable).toEqual([]);
   });
-  it.fails("`score: ?` は score_ally・score_enemy、`kda: ?` は k・d・a を不明にする [T-0202]", () => {
+  it("`score: ?` は score_ally・score_enemy、`kda: ?` は k・d・a を不明にする", () => {
     expect(u("score: ?")).toEqual(expect.arrayContaining(["score_ally", "score_enemy"]));
     expect(u("kda: ?")).toEqual(expect.arrayContaining(["k", "d", "a"]));
   });
-  it.fails("数値のキー(`ps: ?`)と `agent: ?` を不明にする [T-0202]", () => {
+  it("数値のキー(`ps: ?`)と `agent: ?` を不明にする", () => {
     expect(u("ps: ?\nagent: ?")).toEqual(expect.arrayContaining(["ps", "agent"]));
   });
   it("値のある行は、同じキーの不明より優先する(今の動作を保つ)", () => {
@@ -78,7 +78,7 @@ describe("parseScoreboard の不明 `?`(T-0202)", () => {
     expect(p.values.ps).toBe(57);
     expect(p.values.unknown ?? []).not.toContain("ps");
   });
-  it.fails("custom.x: ? と知らないキーの ? は unknownLines に元のまま残す [T-0202]", () => {
+  it("custom.x: ? と知らないキーの ? は unknownLines に元のまま残す", () => {
     const p = parseScoreboard("custom.x: ?\nmemo: ?");
     expect(p.unknownLines).toEqual(["custom.x: ?", "memo: ?"]);
     expect(p.values.unknown ?? []).toEqual([]);

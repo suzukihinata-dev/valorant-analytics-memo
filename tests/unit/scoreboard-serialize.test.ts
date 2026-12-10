@@ -62,14 +62,14 @@ describe("trade と PS(T-0187)", () => {
 });
 
 describe("serializeScoreboard の不明 `?`(T-0202)", () => {
-  it.fails("値がなく不明のキーを `キー: ?` で、保存するキーの順に書く [T-0202]", () => {
+  it("値がなく不明のキーを `キー: ?` で、保存するキーの順に書く", () => {
     expect(serializeScoreboard(v({ unknown: ["ps", "result", "agent"] })).split("\n")).toEqual(["result: ?", "agent: ?", "ps: ?"]);
   });
-  it.fails("score・kda は構成する値のどれかが不明のとき `score: ?`・`kda: ?` と書く [T-0202]", () => {
+  it("score・kda は構成する値のどれかが不明のとき `score: ?`・`kda: ?` と書く", () => {
     expect(serializeScoreboard(v({ score_ally: 13, unknown: ["score_enemy"] }))).toBe("score: ?");
     expect(serializeScoreboard(v({ k: 1, d: 8, unknown: ["a"] }))).toBe("kda: ?");
   });
-  it.fails("値があれば値が優先され、読んで書いて同じ本文になる [T-0202]", () => {
+  it("値があれば値が優先され、読んで書いて同じ本文になる", () => {
     expect(serializeScoreboard(v({ ps: 57, unknown: ["ps"] }))).toBe("ps: 57");
     const body = "result: ?\nscore: ?\nagent: セージ\nps: ?\nkda: ?";
     const p = parseScoreboard(body);

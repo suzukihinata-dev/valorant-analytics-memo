@@ -48,11 +48,11 @@ describe("buildCardModel の PS(T-0188)", () => {
 });
 
 describe("buildCardModel の不明(T-0202)", () => {
-  it.fails("unknown に、値がなく不明のキーを表示用のキーで入れる [T-0202]", () => {
+  it("unknown に、値がなく不明のキーを表示用のキーで入れる", () => {
     expect(card("result: ?\nscore: ?\nps: ?\nkda: ?\nagent: ?").unknown).toEqual(expect.arrayContaining(["result", "score", "ps", "kda", "agent"]));
     expect(card("ps: 57\nresult: ?").unknown).toEqual(["result"]);
   });
-  it.fails("不明がなければ unknown は空配列 [T-0202]", () => {
+  it("不明がなければ unknown は空配列", () => {
     expect(card("ps: 57").unknown).toEqual([]);
   });
 });
