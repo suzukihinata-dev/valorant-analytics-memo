@@ -39,7 +39,7 @@ describe("resultClass", () => {
 });
 
 describe("buildCardModel の PS(T-0188)", () => {
-  it.fails("main に ps と acs と kda と kd が入る [T-0188]", () => {
+  it("main に ps と acs と kda と kd が入る", () => {
     expect(card("ps: 57\nacs: 40\nkda: 1/8/7").main).toEqual({ ps: 57, acs: 40, kda: "1/8/7", kd: 0.13 });
   });
   it("ps がなく acs だけなら main.ps は入らない(今の動作)", () => {

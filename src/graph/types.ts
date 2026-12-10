@@ -33,7 +33,7 @@ export interface Summary {
   draws: number;
   /** 整数%。W+L=0 のとき null。 */
   winRate: number | null;
-  /** 平均PS(T-0185 のスタブ。IMP で計算する) */
+  /** 平均PS(値のある試合だけ) */
   avgPs: number | null;
   avgAcs: number | null;
   avgKd: number | null;
@@ -46,7 +46,7 @@ export interface ChartDot {
   y: number;
   result?: MatchResult;
   label: string;
-  /** 吹き出しの文章(例: `Day2 3戦目 / セージ / VICTORY 13-2 / ACS 57`)。 */
+  /** 吹き出しの文章(例: `Day2 3戦目 / セージ / VICTORY 13-2 / PS 57`)。 */
   tooltip: string;
   path: string;
   matchNumber: number;

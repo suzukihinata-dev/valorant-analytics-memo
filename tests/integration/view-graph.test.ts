@@ -33,20 +33,20 @@ describe("カード表示(REQ-042, 044, 045)", () => {
 });
 
 describe("PS・trade の表示と集計(REQ-044, 054, 056, 057)", () => {
-  it.fails("buildCardModel: 中の段に ps を出す [T-0185]", () => {
+  it("buildCardModel: 中の段に ps を出す", () => {
     expect(buildCardModel(parseScoreboard("ps: 57\nacs: 40\nkda: 1/8/7")).main).toMatchObject({ ps: 57, acs: 40, kda: "1/8/7" });
   });
-  it.fails("defaultMetrics / allMetrics: 初期は ps・kd・dmg_r・ability_r で、trade を含む [T-0185]", () => {
+  it("defaultMetrics / allMetrics: 初期は ps・kd・dmg_r・ability_r で、trade を含む", () => {
     expect(defaultMetrics()).toEqual(["ps", "kd", "dmg_r", "ability_r"]);
     expect(allMetrics([]).map((m) => m.id)).toContain("trade");
   });
-  it.fails("computeSummary: avgPs と recentDiff.ps を計算する [T-0185]", () => {
+  it("computeSummary: avgPs と recentDiff.ps を計算する", () => {
     const pts = [1, 2, 3, 4, 5, 6].map((n) => pt(1, n, { ps: n <= 5 ? 100 : 160 }));
     const s = computeSummary(pts);
     expect(s.avgPs).toBe(110);
-    expect(s.recentDiff?.ps).toBe(10);
+    expect(s.recentDiff?.ps).toBeCloseTo(2, 5); // 直近5試合(2〜6)の平均 112 − 全体の平均 110
   });
-  it.fails("sortPoints: ps で並べ替えられる [T-0185]", () => {
+  it("sortPoints: ps で並べ替えられる", () => {
     const pts = [pt(1, 1, { ps: 10 }), pt(1, 2, { ps: 30 }), pt(1, 3, { ps: 20 })];
     expect(sortPoints(pts, "ps", false).map((p) => p.matchNumber)).toEqual([2, 3, 1]);
   });
@@ -54,7 +54,7 @@ describe("PS・trade の表示と集計(REQ-044, 054, 056, 057)", () => {
 
 describe("集計・絞り込み・指標(REQ-050〜054, 057)", () => {
   it("allMetrics / defaultMetrics: 全指標と初期の4指標", () => {
-    expect(defaultMetrics()).toEqual(["acs", "kd", "dmg_r", "ability_r"]);
+    expect(defaultMetrics()).toEqual(["ps", "kd", "dmg_r", "ability_r"]);
     expect(allMetrics(["ヘッドショット"]).map((m) => m.id)).toContain("custom.ヘッドショット");
   });
   it("metricValue: 欠けた値は null、K/D は自動計算", () => {
