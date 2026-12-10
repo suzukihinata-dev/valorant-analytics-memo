@@ -33,14 +33,22 @@ describe("比較表の表示", () => {
     renderCard(el, buildCardModel(parseScoreboard("ps: 20")), () => {}, buildMatchCompare(DAY, n));
     return el;
   };
-  it("アウトパフォームの試合には緑の印、アンダーパフォームには赤の印を見出しの横に出す", () => {
-    const out = draw(6).querySelector(".mm-compare .mm-perf-badge") as HTMLElement;
+  it("試合結果のカードに、アウトパフォームは緑の印、アンダーパフォームは赤の印、どちらでもなければ灰色の印を出す", () => {
+    const out = draw(6).querySelector(".mm-card .mm-perf-badge") as HTMLElement;
     expect(out.className).toContain("mm-perf-out");
     expect(out.textContent).toContain("アウトパフォーム");
-    const under = draw(5).querySelector(".mm-compare .mm-perf-badge") as HTMLElement;
+    const under = draw(5).querySelector(".mm-card .mm-perf-badge") as HTMLElement;
     expect(under.className).toContain("mm-perf-under");
     expect(under.textContent).toContain("アンダーパフォーム");
-    expect(draw(1).querySelector(".mm-compare .mm-perf-badge")).toBeNull();
+    const even = draw(1).querySelector(".mm-card .mm-perf-badge") as HTMLElement;
+    expect(even.className).toContain("mm-perf-even");
+    expect(even.textContent).toContain("平均的");
+    expect(draw(6).querySelectorAll(".mm-perf-badge")).toHaveLength(1); // 比較表の見出しには重ねて出さない
+  });
+  it("Day の比較がない(試合が1つ)ときは、印を出さない", () => {
+    const el = document.createElement("div");
+    renderCard(el, buildCardModel(parseScoreboard("ps: 20")), () => {});
+    expect(el.querySelector(".mm-perf-badge")).toBeNull();
   });
   it("値と差のセルを緑・赤にし、大きく上回れば太字と▲、大きく下回れば▼", () => {
     const ps = (n: number) => Array.from(draw(n).querySelectorAll(".mm-compare-table tbody tr")).find((r) => r.querySelector("th")?.textContent === "PS")!;

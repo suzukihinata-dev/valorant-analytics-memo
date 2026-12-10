@@ -37,10 +37,17 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
   const orUnknown = (value: string | undefined, key: string) => value ?? (U.has(key) ? "不明" : undefined);
   const resultText = orUnknown(h.result, "result");
   const headParts = [resultText, orUnknown(h.score, "score"), orUnknown(h.agent, "agent"), orUnknown(h.map, "map")].filter((x): x is string => x !== undefined);
-  if (headParts.length > 0) {
+  const perf = compare?.performance;
+  if (headParts.length > 0 || perf !== undefined) {
     const header = node("div", "mm-card-header");
     if (resultText) header.append(node("span", "mm-result", resultText));
     for (const t of [orUnknown(h.score, "score"), orUnknown(h.agent, "agent"), orUnknown(h.map, "map")]) if (t !== undefined) header.append(node("span", "mm-header-item", t));
+    // この試合の成績(Day の他の試合との比較。アウトパフォーム/アンダーパフォーム/どちらでもない。REQ-124)
+    if (perf !== undefined) {
+      const badge = node("span", `mm-perf-badge mm-perf-${perf}`, perf === "out" ? "▲ アウトパフォーム" : perf === "under" ? "▼ アンダーパフォーム" : "－ 平均的");
+      badge.title = "この Day の他の試合の平均と比べた成績(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)";
+      header.append(badge);
+    }
     root.append(header);
   }
   const m = card.main;
@@ -82,8 +89,6 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
 function renderCompare(compare: MatchCompare): HTMLElement {
   const box = node("div", "mm-compare");
   const title = node("div", "mm-chart-title", "この試合と Day の平均");
-  if (compare.performance === "out") title.append(node("span", "mm-perf-badge mm-perf-out", "▲ アウトパフォーム"));
-  if (compare.performance === "under") title.append(node("span", "mm-perf-badge mm-perf-under", "▼ アンダーパフォーム"));
   box.append(title);
   const table = node("table", "mm-compare-table");
   const head = document.createElement("thead");
