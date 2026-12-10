@@ -104,6 +104,10 @@ export default class MatchMemoPlugin extends Plugin {
     const points = applyDerived(await collectPoints(this.store, s.folder), s.derivedMetrics, metricNames(s));
     const r = await ensureStageCanvas(this.stageEnv(), s, map, points);
     for (const w of r.warnings) new Notice(`試合メモ: ${w}`);
+    const plugins = (this.app as unknown as { plugins?: { plugins?: Record<string, unknown> } }).plugins?.plugins;
+    if (s.stageFormat === "excalidraw" && plugins !== undefined && plugins["obsidian-excalidraw-plugin"] === undefined) {
+      new Notice("試合メモ: Excalidraw プラグインが見つかりません。インストールして有効にしてください(設定でCanvas形式にも切り替えられます)");
+    }
     await this.app.workspace.openLinkText(r.path, "", false);
   }
   async showBestPractice(): Promise<void> {

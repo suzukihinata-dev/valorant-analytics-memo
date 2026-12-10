@@ -1,0 +1,140 @@
+/** ステージの Excalidraw 描画(.excalidraw.md)の組み立て・読み書き・更新。T-0365 */
+import LZString from "lz-string";
+import type { MapInfo } from "./mapdata";
+import { AUTO_PREFIX } from "./builder";
+import { CATEGORY_TITLES, type RefEntry } from "./reference";
+
+/** Excalidraw の要素(必要な項目だけ型を付け、残りは Excalidraw が読み込み時に補う)。 */
+export interface SceneElement { id: string; type: string; x: number; y: number; width: number; height: number; text?: string; fileId?: string; [key: string]: unknown }
+/** 描画の中身: 要素と、埋め込みファイル(fileId → Vault のパス)。 */
+export interface Scene {
+  elements: SceneElement[];
+  files: Record<string, string>;
+  /** 既存の描画の表示設定と、貼り付けた画像のデータ(更新で失わないよう持ち回る) */
+  appState?: Record<string, unknown>;
+  rawFiles?: Record<string, unknown>;
+}
+export interface MapSceneInput {
+  map: string;
+  /** コールアウト(地点)の座標を持つマップのデータ(なければ骨組みは作らない) */
+  info?: MapInfo;
+  /** 背景付きのマップ画像の Vault のパス(なければ画像と骨組みは作らない) */
+  image?: string;
+  spotsPath: string;
+  tacticsPath: string;
+  commonPath?: string;
+  refs: RefEntry[];
+}
+
+const IMG = { x: -450, y: -450, size: 900 };
+const AREA_COLOR: Record<string, string> = { A: "#e5534b", B: "#3b82f6", Mid: "#e0a030", Mid2: "#e0a030" };
+const SIDE_LABEL = { D: "防衛", A: "攻撃" } as const;
+const CARD_COLOR = (c: number) => (c === 3 ? "#e9d8fd" : c <= 2 ? "#d3f9d8" : "#ffe3e3");
+
+/** 文字列から決まる、ファイルの id(同じパスなら同じ id)。 */
+function fileIdOf(path: string): string {
+  let h = 5381;
+  for (let i = 0; i < path.length; i++) h = ((h << 5) + h + path.charCodeAt(i)) >>> 0;
+  return `mm${h.toString(16).padStart(8, "0")}`;
+}
+let seedCounter = 1;
+const base = { angle: 0, strokeColor: "#1e1e1e", backgroundColor: "transparent", fillStyle: "solid", strokeWidth: 1, strokeStyle: "solid", roughness: 0, opacity: 100, groupIds: [], frameId: null, roundness: null, isDeleted: false, boundElements: null, updated: 1, link: null, locked: false };
+const meta = () => ({ seed: seedCounter++, version: 1, versionNonce: seedCounter++ });
+const noExt = (p: string) => p.replace(/\.md$/, "");
+
+function text(id: string, x: number, y: number, width: number, value: string, fontSize = 18, color = "#1e1e1e"): SceneElement {
+  const lines = value.split("\n").length;
+  return { ...base, ...meta(), id, type: "text", x, y, width, height: Math.ceil(fontSize * 1.25 * lines), strokeColor: color, text: value, originalText: value, fontSize, fontFamily: 5, textAlign: "left", verticalAlign: "top", containerId: null, lineHeight: 1.25, autoResize: true };
+}
+function rect(id: string, x: number, y: number, width: number, height: number, background: string): SceneElement {
+  return { ...base, ...meta(), id, type: "rectangle", x, y, width, height, backgroundColor: background, strokeColor: "#adb5bd", roundness: { type: 3 } };
+}
+const refText = (r: RefEntry): string => {
+  const v = r.point.values;
+  const link = `${r.point.path.replace(/\.md$/, "")}#${r.point.matchNumber}戦目`;
+  const parts = [v.result, v.score_ally !== undefined && v.score_enemy !== undefined ? `${v.score_ally}-${v.score_enemy}` : undefined, v.agent, `${SIDE_LABEL[r.side]} ${r.record.w}勝${r.record.l}敗`, v.ps !== undefined ? `PS ${v.ps}` : undefined].filter((x) => x !== undefined);
+  return `${SIDE_LABEL[r.side]} ${r.category}. ${CATEGORY_TITLES[r.category]}\n[[${link}]]\n${parts.join(" / ")}`;
+};
+
+/** ステージの描画を組み立てる: 中央にマップ画像と、その上の骨組み(編集できる点と地点名)、左にメモへのリンク、右に参考になる戦い。 */
+export function buildMapScene(input: MapSceneInput): Scene {
+  const elements: SceneElement[] = [];
+  const files: Record<string, string> = {};
+  if (input.image) {
+    const fileId = fileIdOf(input.image);
+    files[fileId] = input.image;
+    elements.push({ ...base, ...meta(), id: "mm-img", type: "image", x: IMG.x, y: IMG.y, width: IMG.size, height: IMG.size, fileId, status: "saved", scale: [1, 1] });
+    (input.info?.callouts ?? []).forEach((c, i) => {
+      const cx = IMG.x + c.x * IMG.size;
+      const cy = IMG.y + c.y * IMG.size;
+      const color = AREA_COLOR[c.area] ?? "#868e96";
+      elements.push({ ...base, ...meta(), id: `mm-spot-${i}`, type: "ellipse", x: cx - 7, y: cy - 7, width: 14, height: 14, backgroundColor: color, strokeColor: color });
+      elements.push(text(`mm-spot-label-${i}`, cx + 12, cy - 10, Math.max(40, c.name.length * 16), c.name, 16, "#f1f3f5"));
+    });
+  }
+  // 左: メモへのリンク(クリックで開ける)
+  elements.push(text("mm-note-spots", -1300, -450, 600, `📍 定点\n[[${noExt(input.spotsPath)}]]`, 22));
+  elements.push(text("mm-note-tactics", -1300, -300, 600, `🧭 基本戦術\n[[${noExt(input.tacticsPath)}]]`, 22));
+  if (input.commonPath) elements.push(text("mm-note-common", -1300, -150, 600, `✅ 共通のベストプラクティス\n[[${noExt(input.commonPath)}]]`, 22));
+  // 右: 参考になる戦い(防衛を上、攻撃を下)
+  const top = { D: -500, A: 520 } as const;
+  for (const side of ["D", "A"] as const) {
+    elements.push(text(`${AUTO_PREFIX}head-${side}`, 550, top[side], 1000, `${SIDE_LABEL[side]} 参考になる戦い`, 28));
+    for (const r of input.refs.filter((x) => x.side === side)) {
+      const y = top[side] + 50 + (r.category - 1) * 150;
+      elements.push(rect(`${AUTO_PREFIX}ref-box-${side}-${r.category}`, 550, y, 1000, 130, CARD_COLOR(r.category)));
+      elements.push(text(`${AUTO_PREFIX}ref-${side}-${r.category}`, 570, y + 12, 960, refText(r), 18));
+    }
+  }
+  return { elements, files };
+}
+
+/** `.excalidraw.md` の文章にする(Excalidraw プラグインの parsed 形式。描画データは圧縮しない JSON)。 */
+export function buildExcalidrawMd(scene: Scene): string {
+  const texts = scene.elements.filter((e) => e.type === "text").map((e) => `${e.text} ^${e.id}`).join("\n\n");
+  const embedded = Object.entries(scene.files).map(([id, path]) => `${id}: [[${path}]]`).join("\n");
+  const data = { type: "excalidraw", version: 2, source: "match-memo", elements: scene.elements, appState: scene.appState ?? { gridSize: null, viewBackgroundColor: "#1e1e1e" }, files: scene.rawFiles ?? {} };
+  return [
+    "---", "", "excalidraw-plugin: parsed", "tags: [excalidraw]", "", "---",
+    "==⚠  Switch to EXCALIDRAW VIEW in the MORE OPTIONS menu of this document. ⚠==", "", "",
+    "# Excalidraw Data", "", "## Text Elements", texts, "", "## Embedded Files", embedded, "",
+    "%%", "## Drawing", "```json", JSON.stringify(data), "```", "%%", "",
+  ].join("\n");
+}
+
+/** `.excalidraw.md` を読む。描画データは json でも、プラグインが保存し直す compressed-json でもよい。読めなければ null。 */
+export function parseExcalidrawMd(md: string): Scene | null {
+  const m = /## Drawing\s*\n```(json|compressed-json)\s*\n([\s\S]*?)\n```/.exec(md);
+  if (!m) return null;
+  try {
+    const raw = m[1] === "json" ? m[2] : LZString.decompressFromBase64(m[2].replace(/\s/g, ""));
+    if (!raw) return null;
+    const data = JSON.parse(raw) as { elements?: SceneElement[]; appState?: Record<string, unknown>; files?: Record<string, unknown> };
+    if (!Array.isArray(data.elements)) return null;
+    const files: Record<string, string> = {};
+    const section = /## Embedded Files\s*\n([\s\S]*?)\n%%/.exec(md)?.[1] ?? "";
+    for (const line of section.split("\n")) {
+      const f = /^([A-Za-z0-9_-]+): \[\[(.+?)(?:\|[^\]]*)?\]\]\s*$/.exec(line.trim());
+      if (f) files[f[1]] = f[2];
+    }
+    return { elements: data.elements, files, ...(data.appState ? { appState: data.appState } : {}), ...(data.files && Object.keys(data.files).length > 0 ? { rawFiles: data.files } : {}) };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 既存の描画の、自動の要素(mm-auto-: 参考になる戦い)だけを新しいものに置き換える。
+ * あなたが描いた・動かした・消した要素はそのまま。画像がまだなければ足す。
+ */
+export function mergeAutoElements(existing: Scene, fresh: Scene): Scene {
+  const isAuto = (id: string) => id.startsWith(AUTO_PREFIX);
+  const elements = [...existing.elements.filter((e) => !isAuto(e.id)), ...fresh.elements.filter((e) => isAuto(e.id))];
+  const files = { ...existing.files };
+  const img = fresh.elements.find((e) => e.id === "mm-img");
+  if (img && !existing.elements.some((e) => e.id === "mm-img")) {
+    elements.unshift(img);
+    if (img.fileId && fresh.files[img.fileId]) files[img.fileId] = fresh.files[img.fileId];
+  }
+  return { elements, files, ...(existing.appState ? { appState: existing.appState } : {}), ...(existing.rawFiles ? { rawFiles: existing.rawFiles } : {}) };
+}

@@ -23,12 +23,14 @@ export interface PluginSettings {
   canvasFolder: string;
   /** ベストプラクティス(共通・ピック)のノートを置くフォルダ(T-0345 で追加) */
   bestPracticeFolder: string;
+  /** ステージのページの形式: Excalidraw(.excalidraw.md。マップの上に描ける)か Canvas(.canvas)か(T-0365 で追加) */
+  stageFormat: "excalidraw" | "canvas";
   /** AFK を入れた手入力の特徴量の名前(キャンバスの参考の戦いの「不利な状況」の判定。T-0345 で追加) */
   afkMetric: string;
 }
 
 export function defaultSettings(): PluginSettings {
-  return { folder: DEFAULT_FOLDER, customMetrics: [], templates: defaultTemplates(), instruction: defaultInstruction(), movingAverage: false, agents: defaultAgents(), maps: defaultMaps(), derivedMetrics: [], canvasFolder: "ステージ/", bestPracticeFolder: "ベストプラクティス/", afkMetric: "AFK" };
+  return { folder: DEFAULT_FOLDER, customMetrics: [], templates: defaultTemplates(), instruction: defaultInstruction(), movingAverage: false, agents: defaultAgents(), maps: defaultMaps(), derivedMetrics: [], canvasFolder: "ステージ/", bestPracticeFolder: "ベストプラクティス/", stageFormat: "excalidraw", afkMetric: "AFK" };
 }
 
 const KEY = "settings";
@@ -62,6 +64,7 @@ export async function loadSettings(store: KeyValueStore): Promise<PluginSettings
     derivedMetrics: Array.isArray(o.derivedMetrics) ? o.derivedMetrics.filter(isDerived).map((d) => ({ name: d.name, formula: d.formula })) : base.derivedMetrics,
     canvasFolder: typeof o.canvasFolder === "string" && o.canvasFolder !== "" ? o.canvasFolder : base.canvasFolder,
     bestPracticeFolder: typeof o.bestPracticeFolder === "string" && o.bestPracticeFolder !== "" ? o.bestPracticeFolder : base.bestPracticeFolder,
+    stageFormat: o.stageFormat === "canvas" ? "canvas" : base.stageFormat,
     afkMetric: typeof o.afkMetric === "string" && o.afkMetric !== "" ? o.afkMetric : base.afkMetric,
   };
 }

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { bestPracticeEntries, bestPracticePaths, ensureBestPracticeNotes, ensureStageCanvas, stagePaths, type StageEnv } from "../../src/shell/stage";
 import { defaultSettings } from "../../src/settings/settings";
 import { parseRounds } from "../../src/core/rounds";
+import { buildExcalidrawMd, parseExcalidrawMd } from "../../src/canvas/excalidraw";
 import type { MatchPoint } from "../../src/graph/types";
 
 const API = { data: [{ displayName: "アセント", uuid: "u", displayIcon: "https://x/icon.png", stylizedBackgroundImage: "https://x/bg.png", premierBackgroundImage: null, splash: null, xMultiplier: 0.0001, yMultiplier: -0.0001, xScalarToAdd: 0.5, yScalarToAdd: 0.4, callouts: [{ regionName: "ツリー", superRegionName: "A", location: { x: 1000, y: 2000 } }] }] };
@@ -25,7 +26,8 @@ function env(over: Partial<StageEnv> = {}) {
   };
   return { e, text, bin, folders, urls };
 }
-const S = defaultSettings();
+const S = { ...defaultSettings(), stageFormat: "canvas" as const }; // 既存のテストは Canvas 形式
+const X = { ...defaultSettings(), stageFormat: "excalidraw" as const };
 const pt = (n: number): MatchPoint => ({ day: 1, matchNumber: n, path: "試合メモ/Day 1.md", label: `D1-${n}`, values: { custom: {}, map: "アセント", result: "VICTORY", score_ally: 13, score_enemy: 4, ps: 120, rounds: parseRounds("A+ D+ D-")! }, team: [{ ps: 100 }], enemy: [{ ps: 100 }] } as MatchPoint);
 
 describe("パス", () => {
@@ -103,5 +105,56 @@ describe("ベストプラクティスのノート", () => {
     expect(bestPracticeEntries(S, "アセント", "セージ").map((x) => x.title)).toEqual(["共通", "ステージ: アセント の基本戦術", "ステージ: アセント の定点", "ピック: セージ"]);
     expect(bestPracticeEntries(S, undefined, "セージ").map((x) => x.title)).toEqual(["共通", "ピック: セージ"]);
     expect(bestPracticeEntries(S, undefined, undefined).map((x) => x.title)).toEqual(["共通"]);
+  });
+});
+
+describe("Excalidraw 形式(T-0365)", () => {
+  it("既定の形式は Excalidraw。パスは <フォルダ>/<マップ>.excalidraw.md", () => {
+    expect(defaultSettings().stageFormat).toBe("excalidraw");
+    expect(stagePaths(X, "アセント").excalidraw).toBe("ステージ/アセント.excalidraw.md");
+  });
+  it("なければ、マップ画像・骨組み(点と地点名)・メモへのリンク・参考の戦いを入れた .excalidraw.md を作る。.canvas は作らない", async () => {
+    const m = env();
+    const r = await ensureStageCanvas(m.e, X, "アセント", [pt(1), pt(2)]);
+    const p = stagePaths(X, "アセント");
+    expect(r.path).toBe(p.excalidraw);
+    expect(p.canvas in m.text).toBe(false);
+    const scene = parseExcalidrawMd(m.text[p.excalidraw])!;
+    expect(scene.elements.some((e) => e.id === "mm-img")).toBe(true);
+    expect(scene.elements.some((e) => e.id === "mm-spot-0")).toBe(true); // コールアウトの点
+    expect(scene.elements.some((e) => e.id.startsWith("mm-auto-ref-"))).toBe(true);
+    expect(Object.values(scene.files)).toContain(p.pngBg);
+    expect(p.pngBg in m.bin).toBe(true);
+  });
+  it("2回目は、あなたが描いたものを残し、参考の戦いだけを更新する(ネットワークも使わない)", async () => {
+    const m = env();
+    await ensureStageCanvas(m.e, X, "アセント", [pt(1)]);
+    const p = stagePaths(X, "アセント");
+    const scene = parseExcalidrawMd(m.text[p.excalidraw])!;
+    scene.elements.push({ id: "my-arrow", type: "arrow", x: 1, y: 2, width: 3, height: 4 });
+    m.text[p.excalidraw] = buildExcalidrawMd(scene);
+    const before = m.urls.length;
+    await ensureStageCanvas(m.e, X, "アセント", [pt(1), pt(2)]);
+    expect(m.urls.length).toBe(before);
+    const again = parseExcalidrawMd(m.text[p.excalidraw])!;
+    expect(again.elements.some((e) => e.id === "my-arrow")).toBe(true);
+    expect(again.elements.some((e) => e.id === "mm-spot-0")).toBe(true);
+  });
+  it("既存の描画が読めないときは、書き換えず警告を返す", async () => {
+    const m = env();
+    await ensureStageCanvas(m.e, X, "アセント", []);
+    const p = stagePaths(X, "アセント");
+    m.text[p.excalidraw] = "壊れた文書";
+    const r = await ensureStageCanvas(m.e, X, "アセント", []);
+    expect(m.text[p.excalidraw]).toBe("壊れた文書");
+    expect(r.warnings.join()).toContain("読み取れなかった");
+  });
+  it("ネットワークが使えないときは、画像と骨組みなしで作り、警告を返す", async () => {
+    const m = env({ fetchJson: async () => { throw new Error("offline"); } });
+    const r = await ensureStageCanvas(m.e, X, "アセント", []);
+    expect(r.warnings.join()).toContain("画像");
+    const scene = parseExcalidrawMd(m.text[stagePaths(X, "アセント").excalidraw])!;
+    expect(scene.elements.some((e) => e.id === "mm-img")).toBe(false);
+    expect(scene.elements.some((e) => e.id === "mm-note-spots")).toBe(true);
   });
 });

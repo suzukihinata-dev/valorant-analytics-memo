@@ -310,3 +310,16 @@ describe("ステージ・ベストプラクティスの設定欄", () => {
     expect(changes.at(-1)?.bestPracticeFolder).toBe("ベストプラクティス/");
   });
 });
+
+describe("ステージのページの形式の設定(T-0365)", () => {
+  it("Excalidraw / Canvas を選べる。既定は Excalidraw", () => {
+    const changes: { stageFormat: string }[] = [];
+    const el = document.createElement("div");
+    renderSettings(el, defaultSettings(), (s) => changes.push(s));
+    const sel = el.querySelector('select[name="stageFormat"]') as HTMLSelectElement;
+    expect(sel.value).toBe("excalidraw");
+    sel.value = "canvas";
+    sel.dispatchEvent(new Event("change"));
+    expect(changes.at(-1)?.stageFormat).toBe("canvas");
+  });
+});
