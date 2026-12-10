@@ -124,7 +124,7 @@ flowchart LR
 
 ## v0.7.0 ノートの構成の変更
 
-進捗：2 / 6 件完了
+進捗：3 / 6 件完了
 
 ```mermaid
 flowchart LR
@@ -136,10 +136,10 @@ flowchart LR
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i223["✓ T-0223 · REQ<br/>ノートの構成の変更(Day のブリーフィング・試合ごと…"]:::done
   i224["✓ T-0224 · BD<br/>ノートの構成の変更(Day の節・新ウィザード・AI …"]:::done
-  i226["T-0226 · DD<br/>Day の節・試合ブロック・新ウィザード・テンプレート…"]:::ready
+  i226["✓ T-0226 · DD<br/>Day の節・試合ブロック・新ウィザード・テンプレート…"]:::done
   i227["T-0227 · DD<br/>Day の AI 用コピー(新構成と旧形式)"]:::ready
   i228["T-0228 · DD<br/>試合の比較モデルと Day の画面・カードの図示"]:::ready
-  i230["T-0230 · IMP<br/>Day の節・新ウィザード・テンプレート・コマンドの実装"]:::wait
+  i230["T-0230 · IMP<br/>Day の節・新ウィザード・テンプレート・コマンドの実装"]:::ready
   i223 --> i224
   i224 --> i226
   i224 --> i227
