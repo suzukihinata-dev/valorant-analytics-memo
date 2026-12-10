@@ -85,7 +85,7 @@ describe("ps・acs・trade の入力チェック(T-0187)", () => {
 describe("不明 `?` の検査(T-0202)", () => {
   const ok = { ...OK, ps: "57" };
   const f = (i: Record<string, string>) => validateScoreboardInput(i).map((e) => e.field).sort();
-  it.fails("\"?\"(前後の空白つきも)の欄は、必須でも範囲でも数字でなくてもエラーにしない [T-0202]", () => {
+  it("\"?\"(前後の空白つきも)の欄は、必須でも範囲でも数字でなくてもエラーにしない", () => {
     expect(f({ ...ok, result: "?", agent: " ? ", ps: "?", k: "?", score_ally: "?", trade: "?" })).toEqual([]);
   });
   it("空欄は今までどおり必須ならエラー", () => {

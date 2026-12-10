@@ -1,7 +1,7 @@
 /** 対戦結果の入力チェック(REQ-030, 034, 035, 036)。 */
 import { normalizeDecimal } from "../core/scoreboard";
 import type { ScoreboardValues } from "../core/types";
-import type { FieldError, ScoreboardInput, Warning } from "./types";
+import { UNKNOWN_MARK, type FieldError, type ScoreboardInput, type Warning } from "./types";
 
 /** 入力(文字列)を検査し、必須欠け・範囲外・数字でない値を欄ごとのエラーにする。 */
 interface NumRule { key: string; label: string; min: number; max: number; integer: boolean; required: boolean }
@@ -33,16 +33,20 @@ export function validateScoreboardInput(input: ScoreboardInput): FieldError[] {
   const raw = input as Record<string, string | undefined>;
   const errors: FieldError[] = [];
   const text = (key: string) => (raw[key] ?? "").trim();
+  const unknown = (key: string) => text(key) === UNKNOWN_MARK; // 不明(欠損値)の欄は検査しない
 
-  if (text("result") === "") errors.push({ field: "result", message: "結果を選んでください" });
+  if (unknown("result")) { /* 不明 */ }
+  else if (text("result") === "") errors.push({ field: "result", message: "結果を選んでください" });
   else if (!RESULT_VALUES.includes(text("result"))) errors.push({ field: "result", message: "結果は VICTORY / DEFEAT / DRAW のいずれかです" });
 
-  if (text("agent") === "") errors.push({ field: "agent", message: "エージェントを入力してください" });
+  if (unknown("agent")) { /* 不明 */ }
+  else if (text("agent") === "") errors.push({ field: "agent", message: "エージェントを入力してください" });
   else if ([...text("agent")].length > 30) errors.push({ field: "agent", message: "エージェントは30文字までです" });
-  if ([...text("map")].length > 30) errors.push({ field: "map", message: "マップは30文字までです" });
+  if (!unknown("map") && [...text("map")].length > 30) errors.push({ field: "map", message: "マップは30文字までです" });
 
   for (const r of NUM_RULES) {
     const t = text(r.key);
+    if (t === UNKNOWN_MARK) continue;
     if (t === "") {
       if (r.required) errors.push({ field: r.key, message: `${r.label}を入力してください` });
       continue;
@@ -65,13 +69,20 @@ export function toScoreboardValues(input: ScoreboardInput): ScoreboardValues {
   const values: ScoreboardValues = { custom: {} };
   const v = values as unknown as Record<string, unknown>;
   const text = (key: string) => (raw[key] ?? "").trim();
-  if (RESULT_VALUES.includes(text("result"))) values.result = text("result") as ScoreboardValues["result"];
-  for (const key of ["agent", "map"]) if (text(key) !== "") v[key] = text(key);
+  const unknown: string[] = [];
+  if (text("result") === UNKNOWN_MARK) unknown.push("result");
+  else if (RESULT_VALUES.includes(text("result"))) values.result = text("result") as ScoreboardValues["result"];
+  for (const key of ["agent", "map"]) {
+    if (text(key) === UNKNOWN_MARK) unknown.push(key);
+    else if (text(key) !== "") v[key] = text(key);
+  }
   for (const r of NUM_RULES) {
+    if (text(r.key) === UNKNOWN_MARK) { unknown.push(r.key); continue; }
     if (text(r.key) === "") continue;
     const n = normalizeDecimal(text(r.key));
     if (n !== null) v[r.key] = n;
   }
+  if (unknown.length > 0) values.unknown = unknown;
   const custom = (input as { custom?: Record<string, string> }).custom ?? {};
   for (const [name, t] of Object.entries(custom)) {
     const n = t.trim() === "" ? null : normalizeDecimal(t);
@@ -95,7 +106,14 @@ export function isRequiredNumField(key: string): boolean {
   return NUM_RULES.find((r) => r.key === key)?.required ?? false;
 }
 
-/** 読み込んだ値(ブロック)を入力欄の文字列に直す。不明のキーは `"?"` にする(T-0200 のスタブ)。 */
-export function scoreboardToInput(_values: ScoreboardValues): ScoreboardInput {
-  throw new Error("not implemented");
+/** 読み込んだ値(ブロック)を入力欄の文字列に直す。不明のキーは `"?"` にする(カードの「編集」で開くとき)。 */
+export function scoreboardToInput(values: ScoreboardValues): ScoreboardInput {
+  const input: ScoreboardInput = {};
+  const v = values as unknown as Record<string, unknown>;
+  for (const key of ["result", "agent", "map", ...NUM_RULES.map((r) => r.key)]) {
+    if (typeof v[key] === "string" || typeof v[key] === "number") input[key] = String(v[key]);
+  }
+  for (const key of values.unknown ?? []) if (input[key] === undefined) input[key] = UNKNOWN_MARK;
+  for (const [name, n] of Object.entries(values.custom)) (input.custom ??= {})[name] = String(n);
+  return input;
 }

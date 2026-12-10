@@ -67,8 +67,8 @@ describe("scoreboard の解析・保存・計算(REQ-033, 040〜043)", () => {
 });
 
 describe("不明 `?`(REQ-039)", () => {
-  it.fails("parseScoreboard / serializeScoreboard: `キー: ?` を不明として読み書きする [T-0200]", () => {
-    const body = "result: ?\nscore: ?\nps: ?\nkda: ?\nagent: セージ";
+  it("parseScoreboard / serializeScoreboard: `キー: ?` を不明として読み書きする", () => {
+    const body = "result: ?\nscore: ?\nagent: セージ\nps: ?\nkda: ?";
     const p = parseScoreboard(body);
     expect(p.unreadable).toEqual([]);
     expect(p.values.ps).toBeUndefined();

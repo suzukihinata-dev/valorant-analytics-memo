@@ -35,7 +35,7 @@ describe("F4 スコアボードの入力", () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) {
       expect(r.querySelectorAll("th")).toHaveLength(1);
-      expect(r.querySelectorAll("td input")).toHaveLength(1);
+      expect(r.querySelectorAll("td input[data-field]")).toHaveLength(1);
     }
     expect(el.querySelector(".mm-grid")).toBeNull();
     expect(rows.find((r) => r.querySelector("input")?.getAttribute("data-field") === "ps")?.querySelector("th")?.textContent).toContain("*");
@@ -75,13 +75,13 @@ describe("F4 スコアボードの入力", () => {
     expect(el.querySelector('[data-field="ps"].mm-invalid')).not.toBeNull();
     expect(el.querySelector('[data-field="ps"]')?.nextElementSibling?.textContent).toBe(r.errors[0].message);
   });
-  it.fails("REQ-034 「不明」にした必須の欄は検査せず、先に進める [T-0199]", () => {
+  it("REQ-034 「不明」にした必須の欄は検査せず、先に進める", () => {
     expect(validateScoreboardInput({ ...INPUT, ps: "?" })).toEqual([]);
     const r = goNext({ ...createInitialState([], 1), step: "result", scoreboard: { ...INPUT, ps: "?" } });
     expect(r.errors).toEqual([]);
     expect(r.state.step).not.toBe("result");
   });
-  it.fails("REQ-039 「不明」の指定と保存形式 [T-0199]", () => {
+  it("REQ-039 「不明」の指定と保存形式", () => {
     // 結果・スコア・PS を不明にして保存 → `?` で書かれ、読み込んでも不明のまま
     const unknown = { ...INPUT, result: "?", score_ally: "?", score_enemy: "?", ps: "?" };
     expect(validateScoreboardInput(unknown)).toEqual([]);

@@ -3,6 +3,7 @@ import { resultClass, type CardModel } from "../view/card";
 import type { FieldError, StepTemplate, WizardState } from "../wizard/types";
 import { buildMatchMarkdown } from "../wizard/flow";
 import { isRequiredNumField } from "../wizard/validation";
+import { UNKNOWN_MARK } from "../wizard/types";
 import { allMetrics, applyFilter, sortPoints, type SortKey } from "../graph/aggregate";
 import { buildChartModel, formatTick, renderChartSvg } from "../graph/chart";
 import { computeSummary } from "../graph/summary";
@@ -28,18 +29,24 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void)
   el.replaceChildren();
   const root = node("div", `mm-card ${resultClass(card.header.result)}`);
   const h = card.header;
-  const headParts = [h.result, h.score, h.agent, h.map].filter((x): x is string => x !== undefined);
+  const U = new Set(card.unknown ?? []);
+  const orUnknown = (value: string | undefined, key: string) => value ?? (U.has(key) ? "不明" : undefined);
+  const resultText = orUnknown(h.result, "result");
+  const headParts = [resultText, orUnknown(h.score, "score"), orUnknown(h.agent, "agent"), orUnknown(h.map, "map")].filter((x): x is string => x !== undefined);
   if (headParts.length > 0) {
     const header = node("div", "mm-card-header");
-    if (h.result) header.append(node("span", "mm-result", h.result));
-    for (const t of [h.score, h.agent, h.map]) if (t !== undefined) header.append(node("span", "mm-header-item", t));
+    if (resultText) header.append(node("span", "mm-result", resultText));
+    for (const t of [orUnknown(h.score, "score"), orUnknown(h.agent, "agent"), orUnknown(h.map, "map")]) if (t !== undefined) header.append(node("span", "mm-header-item", t));
     root.append(header);
   }
   const m = card.main;
   const mainItems: [string, string][] = [];
-  if (m.ps !== undefined) mainItems.push(["PS", String(m.ps)]);
-  if (m.acs !== undefined) mainItems.push(["ACS", String(m.acs)]);
-  if (m.kda !== undefined) mainItems.push(["K/D/A", m.kda]);
+  const ps = orUnknown(m.ps === undefined ? undefined : String(m.ps), "ps");
+  const acs = orUnknown(m.acs === undefined ? undefined : String(m.acs), "acs");
+  const kda = orUnknown(m.kda, "kda");
+  if (ps !== undefined) mainItems.push(["PS", ps]);
+  if (acs !== undefined) mainItems.push(["ACS", acs]);
+  if (kda !== undefined) mainItems.push(["K/D/A", kda]);
   if (m.kd !== undefined) mainItems.push(["K/D", String(m.kd)]);
   if (mainItems.length > 0) {
     const main = node("div", "mm-card-main");
@@ -108,7 +115,11 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     empty.value = "";
     empty.textContent = key === "agent" ? "選択してください" : "未選択";
     sel.append(empty);
-    for (const name of optionsWithCurrent(key === "agent" ? options.agents : options.maps, current)) {
+    const unknownOpt = document.createElement("option");
+    unknownOpt.value = UNKNOWN_MARK;
+    unknownOpt.textContent = "不明";
+    sel.append(unknownOpt);
+    for (const name of optionsWithCurrent(key === "agent" ? options.agents : options.maps, current === UNKNOWN_MARK ? "" : current)) {
       const o = document.createElement("option");
       o.value = name;
       o.textContent = name;
@@ -134,7 +145,9 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     const cell = node("td", "");
     const input = document.createElement("input");
     input.dataset.field = key;
-    input.value = (cur.scoreboard[key] as string | undefined) ?? "";
+    const isUnknown = (cur.scoreboard[key] as string | undefined) === UNKNOWN_MARK;
+    input.value = isUnknown ? "" : (cur.scoreboard[key] as string | undefined) ?? "";
+    input.disabled = isUnknown;
     input.addEventListener("input", () => setScore(key, input.value));
     cell.append(input);
     const err = errorOf(key);
@@ -142,6 +155,20 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
       input.classList.add("mm-invalid");
       cell.append(node("div", "mm-error", err.message));
     }
+    // 「不明」(データを持っていない欄): チェックで入力欄を無効にして値を "?" にする
+    const unknownLabel = node("label", "mm-unknown");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.className = "mm-unknown-box";
+    box.dataset.unknown = key;
+    box.checked = isUnknown;
+    box.addEventListener("change", () => {
+      input.disabled = box.checked;
+      if (box.checked) input.value = "";
+      setScore(key, box.checked ? UNKNOWN_MARK : "");
+    });
+    unknownLabel.append(box, node("span", "", "不明"));
+    cell.append(unknownLabel);
     row.append(cell);
     return row;
   };
@@ -159,8 +186,8 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     paste.addEventListener("input", () => handlers.onPaste(paste.value));
     root.append(paste);
     const buttons = node("div", "mm-result-buttons");
-    for (const v of ["VICTORY", "DEFEAT", "DRAW"]) {
-      const b = node("button", `mm-result-btn${cur.scoreboard.result === v ? " mm-selected" : ""}`, v);
+    for (const v of ["VICTORY", "DEFEAT", "DRAW", UNKNOWN_MARK]) {
+      const b = node("button", `mm-result-btn${cur.scoreboard.result === v ? " mm-selected" : ""}`, v === UNKNOWN_MARK ? "不明" : v);
       b.dataset.value = v;
       b.setAttribute("aria-pressed", String(cur.scoreboard.result === v));
       b.addEventListener("click", () => {
@@ -241,16 +268,18 @@ export interface GraphHandlers {
   onOpenMatch(path: string, matchNumber: number): void;
   onRecord(): void;
 }
+/** 値がないセルの表示: 不明と明示されていれば「不明」、そうでなければ「−」。 */
+const missing = (p: MatchPoint, keys: string[]): string => (keys.some((k) => p.values.unknown?.includes(k)) ? "不明" : "−");
 const TABLE_COLUMNS: { key: SortKey; label: string; cell: (p: MatchPoint) => string }[] = [
   { key: "match", label: "Dayと試合", cell: (p) => p.label },
-  { key: "result", label: "結果", cell: (p) => p.values.result ?? "−" },
-  { key: "score", label: "スコア", cell: (p) => (p.values.score_ally !== undefined && p.values.score_enemy !== undefined ? `${p.values.score_ally}-${p.values.score_enemy}` : "−") },
-  { key: "agent", label: "エージェント", cell: (p) => p.values.agent ?? "−" },
-  { key: "ps", label: "PS", cell: (p) => String(p.values.ps ?? "−") },
-  { key: "acs", label: "ACS", cell: (p) => String(p.values.acs ?? "−") },
-  { key: "kda", label: "K/D/A", cell: (p) => (p.values.k !== undefined && p.values.d !== undefined && p.values.a !== undefined ? `${p.values.k}/${p.values.d}/${p.values.a}` : "−") },
-  { key: "dmg_r", label: "ダメージ/R", cell: (p) => String(p.values.dmg_r ?? "−") },
-  { key: "ability_r", label: "アビリティ/R", cell: (p) => String(p.values.ability_r ?? "−") },
+  { key: "result", label: "結果", cell: (p) => p.values.result ?? missing(p, ["result"]) },
+  { key: "score", label: "スコア", cell: (p) => (p.values.score_ally !== undefined && p.values.score_enemy !== undefined ? `${p.values.score_ally}-${p.values.score_enemy}` : missing(p, ["score_ally", "score_enemy"])) },
+  { key: "agent", label: "エージェント", cell: (p) => p.values.agent ?? missing(p, ["agent"]) },
+  { key: "ps", label: "PS", cell: (p) => (p.values.ps === undefined ? missing(p, ["ps"]) : String(p.values.ps)) },
+  { key: "acs", label: "ACS", cell: (p) => (p.values.acs === undefined ? missing(p, ["acs"]) : String(p.values.acs)) },
+  { key: "kda", label: "K/D/A", cell: (p) => (p.values.k !== undefined && p.values.d !== undefined && p.values.a !== undefined ? `${p.values.k}/${p.values.d}/${p.values.a}` : missing(p, ["k", "d", "a"])) },
+  { key: "dmg_r", label: "ダメージ/R", cell: (p) => (p.values.dmg_r === undefined ? missing(p, ["dmg_r"]) : String(p.values.dmg_r)) },
+  { key: "ability_r", label: "アビリティ/R", cell: (p) => (p.values.ability_r === undefined ? missing(p, ["ability_r"]) : String(p.values.ability_r)) },
 ];
 
 /** グラフ画面(絞り込み、指標チップ、まとめ、グラフ、一覧表)を描く。 */

@@ -7,7 +7,7 @@ Issue #202 (T-0202) / 親の基本設計: `docs/design/basic/data-core.md`、`wi
 ## 変更の内容
 
 - `scoreboard.ts`
-  - `parseScoreboard`: 値が `?` の行は、`values.unknown` にキーを足す。`score: ?` は `score_ally`・`score_enemy`、`kda: ?` は `k`・`d`・`a`、`result`・`agent`・`map` と数値のキーはそのキー。`unreadable` にはしない。値のある行があれば、同じキーの不明は取り除く(値が優先)。`custom.<名前>: ?` と知らないキーの `?` は今までどおり `unknownLines`(そのまま残す)。不明がなければ `unknown` は付けない。
+  - `parseScoreboard`: 値が `?` の行は、`values.unknown` にキーを足す。`score: ?` は `score_ally`・`score_enemy`、`kda: ?` は `k`・`d`・`a`、`result`・`agent`・`map` と数値のキーはそのキー。`unreadable` にはしない。値のある行があれば、同じキーの不明は取り除く(値が優先)。`custom.<名前>: ?` は今までどおり読めない行(`unreadable`)、知らないキーの `?` は `unknownLines`(そのまま残す)。不明がなければ `unknown` は付けない。
   - `serializeScoreboard`: 保存するキーの順に、値があれば値、なくて不明なら `キー: ?` を書く。`score` は、2つの値が揃えば `13-2`、揃わず `score_ally` か `score_enemy` が不明なら `score: ?`。`kda` も同様(`k`・`d`・`a`)。
 - `validation.ts`
   - `validateScoreboardInput`: 値が `"?"`(前後の空白は無視)の欄は、必須でも範囲でも検査しない。空欄は今までどおり必須ならエラー。
@@ -21,42 +21,42 @@ Issue #202 (T-0202) / 親の基本設計: `docs/design/basic/data-core.md`、`wi
 
 ## parseScoreboard・serializeScoreboard のテストリスト
 
-- [ ] `result: ?` を `unknown` に入れ、`result` の値は付けず、`unreadable` にしない [T-0202]
-- [ ] `score: ?` は score_ally・score_enemy、`kda: ?` は k・d・a を不明にする [T-0202]
-- [ ] 数値のキー(`ps: ?`)と `agent: ?` を不明にする [T-0202]
+- [x] `result: ?` を `unknown` に入れ、`result` の値は付けず、`unreadable` にしない [T-0202]
+- [x] `score: ?` は score_ally・score_enemy、`kda: ?` は k・d・a を不明にする [T-0202]
+- [x] 数値のキー(`ps: ?`)と `agent: ?` を不明にする [T-0202]
 - [x] 値のある行は、同じキーの不明より優先する(今の動作を保つ回帰テスト。実装は不明の読み込みと同時に維持する)
-- [ ] `custom.x: ?` と知らないキーの `?` は `unknownLines` に元のまま残す [T-0202]
+- [x] `custom.x: ?` は今までどおり読めない行、知らないキーの `?` は `unknownLines` に元のまま残す(今の動作を保つ回帰テスト)
 - [x] 不明がなければ `unknown` は付かない(今の動作を保つ回帰テスト)
-- [ ] `serializeScoreboard` は値がなく不明のキーを `キー: ?` で、保存するキーの順に書く [T-0202]
-- [ ] `score`・`kda` は構成する値のどれかが不明のとき `score: ?`・`kda: ?` と書く [T-0202]
-- [ ] 値があれば値が優先され、読んで書いて同じ本文になる(ラウンドトリップ) [T-0202]
+- [x] `serializeScoreboard` は値がなく不明のキーを `キー: ?` で、保存するキーの順に書く [T-0202]
+- [x] `score`・`kda` は構成する値のどれかが不明のとき `score: ?`・`kda: ?` と書く [T-0202]
+- [x] 値があれば値が優先され、読んで書いて同じ本文になる(ラウンドトリップ) [T-0202]
 
 ## validateScoreboardInput・toScoreboardValues・scoreboardToInput のテストリスト
 
-- [ ] `"?"`(前後の空白つきも)の欄は、必須でも範囲でも数字でなくてもエラーにしない [T-0202]
+- [x] `"?"`(前後の空白つきも)の欄は、必須でも範囲でも数字でなくてもエラーにしない [T-0202]
 - [x] 空欄は今までどおり必須ならエラー(今の動作を保つ回帰テスト)
-- [ ] `toScoreboardValues` は `"?"` の欄を値にせず `unknown` に入れる [T-0202]
+- [x] `toScoreboardValues` は `"?"` の欄を値にせず `unknown` に入れる [T-0202]
 - [x] 不明がなければ `unknown` は付かない(今の動作を保つ回帰テスト)
-- [ ] `scoreboardToInput` は値を文字列に、不明のキーを `"?"` に、`custom` を文字列にする [T-0202]
-- [ ] `scoreboardToInput` に `toScoreboardValues` をかけると元の入力に戻る(`"?"` も保たれる) [T-0202]
+- [x] `scoreboardToInput` は値を文字列に、不明のキーを `"?"` に、`custom` を文字列にする [T-0202]
+- [x] `scoreboardToInput` に `toScoreboardValues` をかけると元の入力に戻る(`"?"` も保たれる) [T-0202]
 
 ## buildCardModel・renderCard のテストリスト
 
-- [ ] `unknown` に、値がなく不明のキーを表示用のキー(`score`・`kda` など)で入れる。なければ空配列 [T-0202]
-- [ ] `result` が不明なら結果なしの色のクラスと「不明」を出す [T-0202]
-- [ ] `score`・`agent` が不明なら、ヘッダーに「不明」を出す [T-0202]
-- [ ] `ps`・`kda` が不明なら、中の段に値の代わりに「不明」を出す [T-0202]
+- [x] `unknown` に、値がなく不明のキーを表示用のキー(`score`・`kda` など)で入れる。なければ空配列 [T-0202]
+- [x] `result` が不明なら結果なしの色のクラスと「不明」を出す [T-0202]
+- [x] `score`・`agent` が不明なら、ヘッダーに「不明」を出す [T-0202]
+- [x] `ps`・`kda` が不明なら、中の段に値の代わりに「不明」を出す [T-0202]
 
 ## renderWizardStep(不明の UI)のテストリスト
 
-- [ ] 結果に4つ目のボタン「不明」があり、押すと `scoreboard.result` が `"?"` で、選択表示になる [T-0202]
-- [ ] 数値欄の「不明」のチェックを入れると入力欄が無効になり値が `"?"` に、外すと有効になり `""` に戻る [T-0202]
-- [ ] 値が `"?"` の欄は、チェック済み・無効で描かれる [T-0202]
-- [ ] エージェントの select に「不明」(`value="?"`)があり、選ぶと `scoreboard.agent` が `"?"` で、一覧にない値として足されない [T-0202]
+- [x] 結果に4つ目のボタン「不明」があり、押すと `scoreboard.result` が `"?"` で、選択表示になる [T-0202]
+- [x] 数値欄の「不明」のチェックを入れると入力欄が無効になり値が `"?"` に、外すと有効になり `""` に戻る [T-0202]
+- [x] 値が `"?"` の欄は、チェック済み・無効で描かれる [T-0202]
+- [x] エージェントの select に「不明」(`value="?"`)があり、選ぶと `scoreboard.agent` が `"?"` で、一覧にない値として足されない [T-0202]
 
 ## renderGraphView(一覧表)のテストリスト
 
-- [ ] 値がなく不明のキーのセルは「不明」、不明でない値なしのセルは「−」 [T-0202]
+- [x] 値がなく不明のキーのセルは「不明」、不明でない値なしのセルは「−」 [T-0202]
 
 ## 実装の Issue への分け方
 

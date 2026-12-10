@@ -109,7 +109,7 @@ describe("renderGraphView の PS(T-0188)", () => {
 });
 
 describe("renderGraphView の不明(T-0202)", () => {
-  it.fails("値がなく不明のキーのセルは「不明」、不明でない値なしのセルは「−」 [T-0202]", () => {
+  it("値がなく不明のキーのセルは「不明」、不明でない値なしのセルは「−」", () => {
     const U = [{ ...pt(1, 1, { agent: "セージ" }), values: { custom: {}, agent: "セージ", unknown: ["ps"] } as MatchPoint["values"] }];
     const cells = Array.from(q(mount(U).el, "table.mm-table tbody tr").querySelectorAll("td")).map((c) => c.textContent);
     expect(cells).toContain("不明");

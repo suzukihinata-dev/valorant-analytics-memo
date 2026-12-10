@@ -67,7 +67,7 @@ describe("F5 グラフ画面", () => {
     expect([s.count, s.wins, s.losses, s.draws, s.winRate, (s as unknown as { avgPs: number | null }).avgPs, s.avgKd]).toEqual([5, 3, 1, 1, 75, 125, 2]);
     expect(s.recentDiff).toBeNull(); // 6試合未満
   });
-  it.fails("REQ-047 「不明」はグラフと集計で欠損値として扱い、一覧表では「不明」と表示する [T-0199]", async () => {
+  it("REQ-047 「不明」はグラフと集計で欠損値として扱い、一覧表では「不明」と表示する", async () => {
     const files = { "試合メモ/Day 1.md": section(1, "ps: ?") + section(2, "ps: 100") };
     const pts = await collectPoints(memoryStore(files), "試合メモ/");
     expect(metricValue(pts[0], "ps")).toBeNull();

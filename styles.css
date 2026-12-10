@@ -73,3 +73,11 @@
 .mm-result-buttons button.mm-result-btn.mm-selected:hover,
 .mm-result-buttons button.mm-result-btn.mm-selected:focus { background-color: var(--interactive-accent); color: var(--text-on-accent); font-weight: 600; box-shadow: 0 0 0 2px var(--interactive-accent-hover); }
 .mm-result-buttons button.mm-result-btn.mm-selected::before { content: "✓ "; }
+
+/* 数値欄の「不明」: 入力欄の右に置く(DOM 上はエラーの後ろ。エラーは行の下に回す) */
+.mm-num-table td { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.mm-num-table td input[data-field] { flex: 1 1 6em; width: auto; min-width: 0; }
+.mm-num-table td .mm-unknown { order: 2; display: flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: var(--font-ui-smaller); white-space: nowrap; }
+.mm-num-table td .mm-error { order: 3; flex-basis: 100%; }
+.mm-num-table td input:disabled { opacity: 0.5; }
+.mm-wizard .mm-unknown-box { width: auto; box-shadow: none; }

@@ -14,7 +14,7 @@ import { createDraftManager } from "./wizard/draft";
 import { createInitialState, goBack, goNext, suggestionsFromPrevious } from "./wizard/flow";
 import { applyPaste, parsePaste } from "./wizard/paste";
 import type { FieldError, KeyValueStore, ScoreboardInput, WizardState } from "./wizard/types";
-import { checkConsistency, toScoreboardValues } from "./wizard/validation";
+import { checkConsistency, scoreboardToInput, toScoreboardValues } from "./wizard/validation";
 import { loadMatches } from "./core/note";
 
 export const GRAPH_VIEW_TYPE = "match-memo-graph";
@@ -96,10 +96,7 @@ export default class MatchMemoPlugin extends Plugin {
       const line = info?.lineStart ?? -1;
       const owner = [...sections].reverse().find((s) => s.headingLine <= line);
       if (!owner) throw new Error("この scoreboard が属する N戦目が見つかりません");
-      const input: ScoreboardInput = {};
-      for (const [k, v] of Object.entries(parsed.values as unknown as Record<string, unknown>)) if (typeof v === "string" || typeof v === "number") input[k] = String(v);
-      if (parsed.values.score_ally !== undefined) { input.score_ally = String(parsed.values.score_ally); input.score_enemy = String(parsed.values.score_enemy ?? ""); }
-      for (const [name, n] of Object.entries(parsed.values.custom)) (input.custom ??= {})[name] = String(n);
+      const input: ScoreboardInput = scoreboardToInput(parsed.values);
       new WizardModal(this.app, this, { kind: "block", path: ctx.sourcePath, matchNumber: owner.matchNumber, input, unknownLines: parsed.unknownLines }).open();
     });
     renderCard(el, buildCardModel(parsed), onEdit);
