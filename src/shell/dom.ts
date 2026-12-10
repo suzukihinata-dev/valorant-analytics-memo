@@ -360,23 +360,29 @@ const TABLE_COLUMNS: { key: SortKey; label: string; metric?: string; cell: (p: M
   { key: "ability_r", label: "アビリティ/R", metric: "ability_r", cell: (p) => (p.values.ability_r === undefined ? missing(p, ["ability_r"]) : String(p.values.ability_r)) },
 ];
 
-/** まとめの数字(試合数・勝率・平均PS・平均K/D と、直近5試合との差)。 */
+/** まとめの数字を大きなタイルで出す(勝率・試合数・平均PS・平均ACS・平均K/D。直近5試合との差は緑・赤の矢印つき。REQ-114)。 */
 function summaryBox(filtered: MatchPoint[], cls: string): HTMLElement {
   const sum = computeSummary(filtered);
   const summary = node("div", cls);
-  const stat = (label: string, value: string, sub = "") => {
-    const d = node("div", "mm-stat");
+  const tile = (label: string, value: string, sub = "", diff: number | null | undefined = null) => {
+    const d = node("div", "mm-stat mm-stat-tile");
     d.append(node("span", "mm-stat-label", label), node("span", "mm-stat-value", value));
     if (sub) d.append(node("span", "mm-stat-sub", sub));
+    if (diff !== null && diff !== undefined) {
+      const r = Math.round(diff * 10) / 10;
+      const tone = r > 0 ? "mm-diff-pos" : r < 0 ? "mm-diff-neg" : "mm-diff-zero";
+      d.append(node("span", `mm-stat-diff ${tone}`, `${r > 0 ? "▲ +" : r < 0 ? "▼ " : "－ "}${r.toFixed(1)} (直近5試合 - 全体)`));
+    }
     return d;
   };
-  const diff = (v: number | null | undefined) => (v === null || v === undefined ? "" : `直近5試合との差 ${v >= 0 ? "+" : ""}${v.toFixed(1)}`);
+  const avg = (v: number | null) => (v === null ? "−" : formatTick(v));
   summary.append(
-    stat("試合数", String(sum.count), `${sum.wins}勝 ${sum.losses}敗 ${sum.draws}分`),
-    stat("勝率", sum.winRate === null ? "−" : `${sum.winRate}%`),
-    stat("平均PS", sum.avgPs === null ? "−" : formatTick(sum.avgPs), diff(sum.recentDiff?.ps)),
-    stat("平均K/D", sum.avgKd === null ? "−" : formatTick(sum.avgKd), diff(sum.recentDiff?.kd)),
+    tile("勝率", sum.winRate === null ? "−" : `${sum.winRate}%`),
+    tile("試合数", String(sum.count), `${sum.wins}勝 ${sum.losses}敗 ${sum.draws}分`),
+    tile("平均PS", avg(sum.avgPs), "", sum.recentDiff?.ps),
   );
+  if (sum.avgAcs !== null) summary.append(tile("平均ACS", avg(sum.avgAcs), "", sum.recentDiff?.acs)); // ACS は任意の項目なので、値がある試合があるときだけ
+  summary.append(tile("平均K/D", avg(sum.avgKd), "", sum.recentDiff?.kd));
   return summary;
 }
 
