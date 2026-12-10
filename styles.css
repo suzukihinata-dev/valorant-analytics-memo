@@ -58,3 +58,4 @@
 @media (max-width: 600px) {
   .mm-card-grid { grid-template-columns: repeat(2, 1fr); }
 }
+.mm-result-buttons .mm-result-btn { flex: 1; }

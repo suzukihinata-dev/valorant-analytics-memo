@@ -55,6 +55,19 @@ describe("renderWizardStep", () => {
     expect(q(el, '[data-field="acs"]').closest("tr")!.querySelector("td .mm-error")?.textContent).toBe("ACSを入力してください");
     expect(el.querySelectorAll(".mm-invalid")).toHaveLength(1);
   });
+  it("結果ボタンを押すと、押したボタンだけに mm-selected と aria-pressed が付き、onChange に result が渡る", () => {
+    const m = mount(base("result"));
+    const btn = (v: string) => q<HTMLButtonElement>(m.el, `button.mm-result-btn[data-value="${v}"]`);
+    btn("DEFEAT").click();
+    expect(btn("DEFEAT").classList.contains("mm-selected")).toBe(true);
+    expect(btn("DEFEAT").getAttribute("aria-pressed")).toBe("true");
+    expect(btn("VICTORY").classList.contains("mm-selected")).toBe(false);
+    expect(m.changes.at(-1)?.scoreboard.result).toBe("DEFEAT");
+    btn("DRAW").click();
+    expect(m.el.querySelectorAll("button.mm-selected")).toHaveLength(1);
+    expect(btn("DRAW").classList.contains("mm-selected")).toBe(true);
+    expect(btn("DEFEAT").getAttribute("aria-pressed")).toBe("false");
+  });
   it("欄の入力で onChange を新しい state で呼ぶ", () => {
     const m = mount(base("result"));
     const input = q<HTMLInputElement>(m.el, '[data-field="acs"]');
