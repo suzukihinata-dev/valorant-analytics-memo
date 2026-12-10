@@ -61,3 +61,15 @@ describe("buildChartModel", () => {
     for (const d of m.dots) expect(d.y).toBeGreaterThanOrEqual(CHART_LAYOUT.padT);
   });
 });
+
+describe("buildChartModel の吹き出しの PS(T-0188)", () => {
+  const tip = (v: Partial<ScoreboardValues>) => buildChartModel([pt(2, 3, { agent: "セージ", result: "VICTORY", score_ally: 13, score_enemy: 2, ...v })], "ps", opt).dots[0].tooltip;
+  it("ps があれば PS を出し、両方あれば PS だけ", () => {
+    expect(tip({ ps: 57 })).toBe("Day2 3戦目 / セージ / VICTORY 13-2 / PS 57");
+    expect(tip({ ps: 57, acs: 40 })).toBe("Day2 3戦目 / セージ / VICTORY 13-2 / PS 57");
+  });
+  it("ps がなく acs だけなら ACS を出す(今の動作)", () => {
+    const m = buildChartModel([pt(2, 3, { agent: "セージ", result: "VICTORY", score_ally: 13, score_enemy: 2, acs: 40 })], "acs", opt);
+    expect(m.dots[0].tooltip).toBe("Day2 3戦目 / セージ / VICTORY 13-2 / ACS 40");
+  });
+});

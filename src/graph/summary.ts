@@ -10,13 +10,14 @@ export function computeSummary(points: MatchPoint[]): Summary {
   const wins = points.filter((p) => p.values.result === "VICTORY").length;
   const losses = points.filter((p) => p.values.result === "DEFEAT").length;
   const draws = points.filter((p) => p.values.result === "DRAW").length;
+  const avgPs = avgOf(points, "ps");
   const avgAcs = avgOf(points, "acs");
   const avgKd = avgOf(points, "kd");
   let recentDiff: Summary["recentDiff"] = null;
   if (count >= 6) {
     const recent = points.slice(-5);
     const diff = (recentAvg: number | null, all: number | null) => (recentAvg === null || all === null ? null : recentAvg - all);
-    recentDiff = { acs: diff(avgOf(recent, "acs"), avgAcs), kd: diff(avgOf(recent, "kd"), avgKd) };
+    recentDiff = { ps: diff(avgOf(recent, "ps"), avgPs), acs: diff(avgOf(recent, "acs"), avgAcs), kd: diff(avgOf(recent, "kd"), avgKd) };
   }
-  return { count, wins, losses, draws, winRate: wins + losses === 0 ? null : Math.round((wins / (wins + losses)) * 100), avgAcs, avgKd, recentDiff };
+  return { count, wins, losses, draws, winRate: wins + losses === 0 ? null : Math.round((wins / (wins + losses)) * 100), avgPs, avgAcs, avgKd, recentDiff };
 }

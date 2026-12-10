@@ -36,3 +36,27 @@ describe("serializeScoreboard", () => {
     expect(serializeScoreboard(p.values, p.unknownLines)).toBe("result: VICTORY\nscore: 13-2\nkda: 1/8/7");
   });
 });
+
+describe("trade と PS(T-0187)", () => {
+  it("serializeScoreboard は ps、acs、kda、trade、econ、fb、plants、defuses の順に書く", () => {
+    const body = serializeScoreboard(v({ defuses: 1, fb: 0, econ: 5, trade: 2, k: 1, d: 8, a: 7, acs: 40, ps: 57, map: "アセント" }));
+    expect(body.split("\n")).toEqual(["map: アセント", "ps: 57", "acs: 40", "kda: 1/8/7", "trade: 2", "econ: 5", "fb: 0", "defuses: 1"]);
+  });
+  it("trade: 2 を values.trade に数値で読み、unknownLines に入れない", () => {
+    const p = parseScoreboard("trade: 2");
+    expect(p.values.trade).toBe(2);
+    expect(p.unknownLines).toEqual([]);
+  });
+  it("ps と trade を含む scoreboard を読んで書くと、同じ本文になる(ラウンドトリップ)", () => {
+    const body = "ps: 57\nkda: 1/8/7\ntrade: 2";
+    const p = parseScoreboard(body);
+    expect(serializeScoreboard(p.values, p.unknownLines)).toBe(body);
+  });
+  it("既存ノートの acs・econ の行は、今までどおり読んで書ける", () => {
+    const body = "acs: 57\nkda: 1/8/7\necon: 2";
+    const p = parseScoreboard(body);
+    expect(p.values).toMatchObject({ acs: 57, econ: 2 });
+    expect(serializeScoreboard(p.values, p.unknownLines)).toBe(body);
+  });
+
+});

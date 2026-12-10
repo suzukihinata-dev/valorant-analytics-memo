@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v0.3.0 より 8 コミット先行（マージした PR 1 件。前回のリリース v0.3.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v0.3.1 より 38 コミット先行（マージした PR 6 件。前回のリリース v0.3.1 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -26,6 +26,17 @@
 - [x] T-0170 [IMP] 複数行のテキスト欄とエージェント・マップの select の実装 (#170)
 - [x] T-0171 [IMP] エージェント・マップの一覧の設定と編集 UI の実装 (#171)
 
+## v0.4.0 スコアボード項目の訂正(PS・トレード)
+
+進捗：6 / 6 件完了
+
+- [x] T-0184 [REQ] スコアボードの列の訂正(PS・トレード) (#184) @suzukihinata-dev
+- [x] T-0185 [BD] スコアボードの列の訂正(PS・トレード) (#185)
+- [x] T-0187 [DD] PS・trade のデータ基盤と入力(scoreboard・validation・paste) (#187)
+- [x] T-0188 [DD] PS の表示と集計(カード・指標・まとめ・一覧表・吹き出し) (#188)
+- [x] T-0190 [IMP] PS・trade のデータ基盤と入力の実装 (#190)
+- [x] T-0192 [IMP] PS の表示と集計の実装 (#192)
+
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
@@ -34,4 +45,4 @@ Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-p
 
 どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
 
-- [ ] T-0181 [IMP] バージョンを 0.3.1 に上げる (#181)
+- [ ] T-0196 [IMP] バージョンを 0.4.0 に上げる (#196)

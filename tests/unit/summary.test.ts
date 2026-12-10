@@ -35,6 +35,21 @@ describe("computeSummary", () => {
   });
   it("5試合以下のとき recentDiff は null", () => expect(computeSummary(wins(5, 100)).recentDiff).toBeNull());
   it("試合が 0 件でも落ちない", () => {
-    expect(computeSummary([])).toEqual({ count: 0, wins: 0, losses: 0, draws: 0, winRate: null, avgAcs: null, avgKd: null, recentDiff: null });
+    expect(computeSummary([])).toEqual({ count: 0, wins: 0, losses: 0, draws: 0, winRate: null, avgPs: null, avgAcs: null, avgKd: null, recentDiff: null });
+  });
+});
+
+describe("computeSummary の PS(T-0188)", () => {
+  const withPs = (vals: (number | undefined)[]) => vals.map((ps, i) => pt(i + 1, { ps }));
+  it("avgPs は値のある試合だけの平均", () => {
+    expect(computeSummary(withPs([100, undefined, 200])).avgPs).toBe(150);
+  });
+  it("6試合以上で recentDiff.ps は直近5試合の平均と全体の平均の差、5試合以下は recentDiff が null", () => {
+    const s = computeSummary(withPs([100, 100, 100, 100, 100, 160]));
+    expect(s.recentDiff?.ps).toBeCloseTo(2, 5); // 全体 110、直近5試合(2〜6)の平均 112
+    expect(computeSummary(withPs([1, 2, 3, 4, 5])).recentDiff).toBeNull();
+  });
+  it("ps が1つもなければ avgPs は null", () => {
+    expect(computeSummary(withPs([undefined, undefined])).avgPs).toBeNull();
   });
 });

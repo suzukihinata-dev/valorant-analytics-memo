@@ -36,7 +36,7 @@ describe("F5 グラフ画面", () => {
     expect(order).toEqual(["mm-filter", "mm-chips", "mm-summary", "mm-charts", "mm-table"]);
   });
   it("REQ-054 絞り込み・指標の選択と設定への保存", async () => {
-    expect(defaultMetrics()).toEqual(["acs", "kd", "dmg_r", "ability_r"]);
+    expect(defaultMetrics()).toEqual(["ps", "kd", "dmg_r", "ability_r"]);
     expect(allMetrics([]).length).toBeGreaterThanOrEqual(18);
     const pts = [pt(1, 1, { agent: "セージ", map: "A" }), pt(1, 2, { agent: "ジェット", map: "B" }), pt(2, 1, { agent: "セージ", map: "B" })];
     expect(applyFilter(pts, { range: { kind: "recent", count: 2 }, agents: ["セージ"], maps: [] }).map((p) => p.label)).toEqual(["D2-1"]);
@@ -61,9 +61,10 @@ describe("F5 グラフ画面", () => {
     expect(buildChartModel(pts.slice(0, 4), "acs", { width: 600, movingAverage: true }).movingAverage).toBeNull();
   });
   it("REQ-056 まとめの数字", () => {
-    const pts = [1, 2, 3].map((n) => pt(1, n, { result: "VICTORY", acs: 100, k: 10, d: 5 })).concat([pt(1, 4, { result: "DEFEAT", acs: 200 }), pt(1, 5, { result: "DRAW" })]);
+    const pts = [1, 2, 3].map((n) => pt(1, n, { result: "VICTORY", ps: 100, k: 10, d: 5 })).concat([pt(1, 4, { result: "DEFEAT", ps: 200 }), pt(1, 5, { result: "DRAW" })]);
     const s = computeSummary(pts);
-    expect([s.count, s.wins, s.losses, s.draws, s.winRate, s.avgAcs, s.avgKd]).toEqual([5, 3, 1, 1, 75, 125, 2]);
+    // 平均PS は avgPs(型は BD で追加するため、ここでは型に依存しない形で読む)
+    expect([s.count, s.wins, s.losses, s.draws, s.winRate, (s as unknown as { avgPs: number | null }).avgPs, s.avgKd]).toEqual([5, 3, 1, 1, 75, 125, 2]);
     expect(s.recentDiff).toBeNull(); // 6試合未満
   });
   it("REQ-057 操作(吹き出し・ジャンプ・並べ替え)", () => {

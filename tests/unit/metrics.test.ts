@@ -24,7 +24,7 @@ describe("allMetrics", () => {
 });
 
 describe("defaultMetrics", () => {
-  it("ACS・K/D・ダメージ/R・アビリティ/R の順", () => expect(defaultMetrics()).toEqual(["acs", "kd", "dmg_r", "ability_r"]));
+  it("PS・K/D・ダメージ/R・アビリティ/R の順", () => expect(defaultMetrics()).toEqual(["ps", "kd", "dmg_r", "ability_r"]));
 });
 
 describe("metricValue", () => {
@@ -40,4 +40,20 @@ describe("metricValue", () => {
     expect(metricValue(pt({}), "custom.x")).toBeNull();
   });
   it("未知の指標は null", () => expect(metricValue(pt({ acs: 1 }), "nope")).toBeNull());
+});
+
+
+describe("PS・trade の指標(T-0188)", () => {
+  it("defaultMetrics() が ps・kd・dmg_r・ability_r", () => {
+    expect(defaultMetrics()).toEqual(["ps", "kd", "dmg_r", "ability_r"]);
+  });
+  it("allMetrics に trade(表示名「トレード」)があり、ps の表示名は「PS」", () => {
+    const label = (id: string) => allMetrics([]).find((m) => m.id === id)?.label;
+    expect(label("trade")).toBe("トレード");
+    expect(label("ps")).toBe("PS");
+  });
+  it("metricValue(trade) が値を返し、欠けていれば null", () => {
+    expect(metricValue(pt({ trade: 2 }), "trade")).toBe(2);
+    expect(metricValue(pt({}), "trade")).toBeNull();
+  });
 });

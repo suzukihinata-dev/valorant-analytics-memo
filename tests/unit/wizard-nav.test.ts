@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createInitialState, goBack, goNext } from "../../src/wizard/flow";
 import type { StepId, WizardState } from "../../src/wizard/types";
 
-const OK = { result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セージ", acs: "57", k: "1", d: "8", a: "7" };
+const OK = { result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セージ", ps: "57", k: "1", d: "8", a: "7" };
 const at = (step: StepId, over: Partial<WizardState> = {}): WizardState => ({ ...createInitialState([], 1), step, ...over });
 
 describe("goNext", () => {
@@ -22,9 +22,9 @@ describe("goNext", () => {
     expect(r.errors).toEqual([]);
   });
   it("result で検査に失敗すれば進まず、エラーを返す", () => {
-    const r = goNext(at("result", { scoreboard: { ...OK, acs: "" } }));
+    const r = goNext(at("result", { scoreboard: { ...OK, ps: "" } }));
     expect(r.state.step).toBe("result");
-    expect(r.errors.map((e) => e.field)).toEqual(["acs"]);
+    expect(r.errors.map((e) => e.field)).toEqual(["ps"]);
   });
   it("confirm では進まずそのまま返す", () => {
     const s = at("confirm");

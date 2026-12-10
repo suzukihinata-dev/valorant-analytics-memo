@@ -5,8 +5,8 @@ import type { MatchResult, ParsedScoreboard, ScoreboardValues } from "../core/ty
 export interface CardModel {
   /** 上の段: 結果、スコア、エージェント、マップ。 */
   header: { result?: MatchResult; score?: string; agent?: string; map?: string };
-  /** 中の段(大きく): ACS、K/D/A、K/D。 */
-  main: { acs?: number; kda?: string; kd?: number };
+  /** 中の段(大きく): PS、ACS(値があれば)、K/D/A、K/D。 */
+  main: { ps?: number; acs?: number; kda?: string; kd?: number };
   /** 下の段: /R の項目などの格子(表示名と値)。値のある項目だけ。 */
   grid: { label: string; value: number }[];
   /** 「読めない行があります(N行目)」。なければ null。 */
@@ -27,6 +27,7 @@ export function buildCardModel(parsed: ParsedScoreboard): CardModel {
   if (v.agent !== undefined) header.agent = v.agent;
   if (v.map !== undefined) header.map = v.map;
   const main: CardModel["main"] = {};
+  if (v.ps !== undefined) main.ps = v.ps;
   if (v.acs !== undefined) main.acs = v.acs;
   if (v.k !== undefined && v.d !== undefined && v.a !== undefined) main.kda = `${v.k}/${v.d}/${v.a}`;
   const kd = computeDerived(v).kd;

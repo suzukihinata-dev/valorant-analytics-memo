@@ -7,9 +7,9 @@ import type { Filter, MatchPoint, MetricId } from "./types";
 export interface MetricDef { id: MetricId; label: string }
 /** 全指標(F4-1 の数値項目 + K/D + custom)。 */
 const BASE_METRICS: MetricDef[] = [
-  { id: "acs", label: "ACS" }, { id: "kd", label: "K/D" }, { id: "k", label: "キル" }, { id: "d", label: "デス" }, { id: "a", label: "アシスト" },
+  { id: "ps", label: "PS" }, { id: "acs", label: "ACS" }, { id: "kd", label: "K/D" }, { id: "k", label: "キル" }, { id: "d", label: "デス" }, { id: "a", label: "アシスト" },
   { id: "econ", label: "エコレーティング" }, { id: "fb", label: "ファーストブラッド" }, { id: "plants", label: "スパイク設置" },
-  { id: "defuses", label: "スパイク解除" }, { id: "ps", label: "パフォーマンススコア" }, { id: "dmg_r", label: "ダメージ/R" },
+  { id: "defuses", label: "スパイク解除" }, { id: "trade", label: "トレード" }, { id: "dmg_r", label: "ダメージ/R" },
   { id: "kill_r", label: "調整済みキル/R" }, { id: "death_r", label: "調整済みデス/R" }, { id: "trade_r", label: "トレード/R" },
   { id: "assist_r", label: "アシスト/R" }, { id: "ability_r", label: "補助系使用量/R" }, { id: "plant_r", label: "スパイク設置/R" },
   { id: "defuse_r", label: "スパイク解除/R" },
@@ -18,9 +18,9 @@ const BASE_METRICS: MetricDef[] = [
 export function allMetrics(custom: string[]): MetricDef[] {
   return [...BASE_METRICS, ...custom.map((name) => ({ id: `custom.${name}`, label: name }))];
 }
-/** 初期の表示指標(ACS、K/D、ダメージ/R、アビリティ/R)。 */
+/** 初期の表示指標(PS、K/D、ダメージ/R、アビリティ/R)。 */
 export function defaultMetrics(): MetricId[] {
-  return ["acs", "kd", "dmg_r", "ability_r"];
+  return ["ps", "kd", "dmg_r", "ability_r"];
 }
 /** 試合の指標の値。欠けていれば null。K/D は自動計算。 */
 export function metricValue(point: MatchPoint, metric: MetricId): number | null {
@@ -55,13 +55,13 @@ export function applyFilter(points: MatchPoint[], filter: Filter): MatchPoint[] 
     return true;
   });
 }
-export type SortKey = "match" | "result" | "score" | "agent" | "acs" | "kda" | "dmg_r" | "ability_r";
+export type SortKey = "match" | "result" | "score" | "agent" | "ps" | "acs" | "kda" | "dmg_r" | "ability_r";
 /** 一覧表の並べ替え。既定は新しい試合が上。 */
 export function sortPoints(points: MatchPoint[], key: SortKey, ascending: boolean): MatchPoint[] {
   const order = new Map(points.map((p, i) => [p, i]));
   const dir = ascending ? 1 : -1;
   const num = (p: MatchPoint): number | null => {
-    if (key === "acs" || key === "dmg_r" || key === "ability_r") return metricValue(p, key);
+    if (key === "ps" || key === "acs" || key === "dmg_r" || key === "ability_r") return metricValue(p, key);
     if (key === "kda") return metricValue(p, "kd");
     return null;
   };

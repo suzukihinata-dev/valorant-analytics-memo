@@ -1,6 +1,7 @@
 // 結合テスト: スコアボード表示とグラフ画面(基本設計 docs/design/basic/view-graph.md)
 // すべて pending(失敗を期待する)。理由の欄のタスクIDは、印を外す実装 Issue に置き換える。
 import { describe, expect, it, vi } from "vitest";
+import { parseScoreboard } from "../../src/core/scoreboard";
 import { buildCardModel, resultClass } from "../../src/view/card";
 import { allMetrics, applyFilter, collectPoints, defaultMetrics, metricValue, sortPoints } from "../../src/graph/aggregate";
 import { buildChartModel, computeAxis, renderChartSvg, xTickLabels } from "../../src/graph/chart";
@@ -31,9 +32,29 @@ describe("カード表示(REQ-042, 044, 045)", () => {
   });
 });
 
+describe("PS・trade の表示と集計(REQ-044, 054, 056, 057)", () => {
+  it("buildCardModel: 中の段に ps を出す", () => {
+    expect(buildCardModel(parseScoreboard("ps: 57\nacs: 40\nkda: 1/8/7")).main).toMatchObject({ ps: 57, acs: 40, kda: "1/8/7" });
+  });
+  it("defaultMetrics / allMetrics: 初期は ps・kd・dmg_r・ability_r で、trade を含む", () => {
+    expect(defaultMetrics()).toEqual(["ps", "kd", "dmg_r", "ability_r"]);
+    expect(allMetrics([]).map((m) => m.id)).toContain("trade");
+  });
+  it("computeSummary: avgPs と recentDiff.ps を計算する", () => {
+    const pts = [1, 2, 3, 4, 5, 6].map((n) => pt(1, n, { ps: n <= 5 ? 100 : 160 }));
+    const s = computeSummary(pts);
+    expect(s.avgPs).toBe(110);
+    expect(s.recentDiff?.ps).toBeCloseTo(2, 5); // 直近5試合(2〜6)の平均 112 − 全体の平均 110
+  });
+  it("sortPoints: ps で並べ替えられる", () => {
+    const pts = [pt(1, 1, { ps: 10 }), pt(1, 2, { ps: 30 }), pt(1, 3, { ps: 20 })];
+    expect(sortPoints(pts, "ps", false).map((p) => p.matchNumber)).toEqual([2, 3, 1]);
+  });
+});
+
 describe("集計・絞り込み・指標(REQ-050〜054, 057)", () => {
   it("allMetrics / defaultMetrics: 全指標と初期の4指標", () => {
-    expect(defaultMetrics()).toEqual(["acs", "kd", "dmg_r", "ability_r"]);
+    expect(defaultMetrics()).toEqual(["ps", "kd", "dmg_r", "ability_r"]);
     expect(allMetrics(["ヘッドショット"]).map((m) => m.id)).toContain("custom.ヘッドショット");
   });
   it("metricValue: 欠けた値は null、K/D は自動計算", () => {

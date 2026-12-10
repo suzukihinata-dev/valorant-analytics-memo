@@ -28,18 +28,18 @@ scoreboard のカード表示と、グラフ画面の**モデルと計算**。Ob
 
 | 関数 | 責務 | 要件 |
 |---|---|---|
-| `buildCardModel(parsed)` | 3段のモデルと「読めない行があります(N行目)」 | REQ-042, 044 |
+| `buildCardModel(parsed)` | 3段のモデル(中の段は `ps`、`acs`(値があれば)、`kda`、`kd`)と「読めない行があります(N行目)」 | REQ-042, 044 |
 | `resultClass(result)` | 勝ち・負け・引き分けの CSS クラス | REQ-045 |
-| `allMetrics(custom)` / `defaultMetrics()` | 全指標(custom 含む)と初期の4指標 | REQ-054 |
+| `allMetrics(custom)` / `defaultMetrics()` | 全指標(custom 含む。`trade` を含む)と初期の4指標(`ps`、`kd`、`dmg_r`、`ability_r`) | REQ-054 |
 | `metricValue(point, metric)` | 指標の値。欠けていれば null、K/D は自動計算 | REQ-052 |
 | `collectPoints(store, folder)` | 保存先を読み、Day 番号順・ノート内の上からの順の `MatchPoint` に | REQ-050〜052 |
 | `applyFilter(points, filter)` | 範囲・エージェント・マップで絞り込む | REQ-054 |
-| `sortPoints(points, key, asc)` | 一覧表の並べ替え(既定は新しい試合が上) | REQ-057 |
+| `sortPoints(points, key, asc)` | 一覧表の並べ替え(既定は新しい試合が上)。キーに `ps` を足す(`acs` も残す) | REQ-057 |
 | `computeAxis(values)` | 縦軸の範囲と3本の目盛り | REQ-055 |
 | `xTickLabels(points, width)` | `D2-3` の目盛り(間引き、最初と最後は必ず) | REQ-055 |
 | `buildChartModel(points, metric, opts)` | 線分(値のない試合で切る)、点、平均線、移動平均、空の判定 | REQ-055, 060 |
 | `renderChartSvg(model)` | SVG 文字列(ライブラリなし) | REQ-055 |
-| `computeSummary(points)` | 試合数、勝率、平均ACS、平均K/D、直近5試合との差 | REQ-056 |
+| `computeSummary(points)` | 試合数、勝率、平均PS(`avgPs`)、平均K/D、直近5試合との差(`recentDiff.ps`、`kd`)。`avgAcs`・`recentDiff.acs` も残す(画面は PS を出す) | REQ-056 |
 | `createDebouncer(fn, ms)` | 最後の呼び出しから 500ms 後に1回だけ実行 | REQ-058 |
 | `isTargetPath(path, folder)` | 保存先(サブフォルダ込み)のノートか | REQ-058 |
 | `loadGraphState` / `saveGraphState` | 絞り込み・指標・移動平均の保存と復元 | REQ-054 |

@@ -66,6 +66,15 @@ describe("scoreboard の解析・保存・計算(REQ-033, 040〜043)", () => {
   });
 });
 
+describe("trade と PS(REQ-030, 040)", () => {
+  it("parseScoreboard / serializeScoreboard: trade を知っているキーとして読み、ps・acs・kda・trade・econ の順で書く", () => {
+    const p = parseScoreboard("econ: 3\ntrade: 2\nacs: 40\nkda: 1/8/7\nps: 57\nresult: VICTORY");
+    expect(p.values.trade).toBe(2);
+    expect(p.unknownLines).toEqual([]);
+    expect(serializeScoreboard(p.values, p.unknownLines)).toBe("result: VICTORY\nps: 57\nacs: 40\nkda: 1/8/7\ntrade: 2\necon: 3");
+  });
+});
+
 describe("ノートの切り出しと安全な書き換え(REQ-022, 050, 091, 093)", () => {
   it("splitMatches: `## N戦目` ごとに分け、最初の scoreboard ブロックだけを取る", () => {
     const m = splitMatches(NOTE);

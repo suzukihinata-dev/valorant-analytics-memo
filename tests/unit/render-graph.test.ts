@@ -51,8 +51,8 @@ describe("renderGraphView", () => {
     q<HTMLButtonElement>(m.el, 'button.mm-chip[data-metric="k"]').click();
     expect(m.states.at(-1)?.metrics).toContain("k");
   });
-  it("まとめの数字(試合数、勝率、平均ACS、平均K/D)を出す", () => {
-    const t = q(mount().el, ".mm-summary").textContent ?? "";
+  it("まとめの数字(試合数、勝率、平均PS、平均K/D)を出す", () => {
+    const t = q(mount(P.map((p) => ({ ...p, values: { ...p.values, ps: p.values.acs } }))).el, ".mm-summary").textContent ?? "";
     for (const w of ["3", "2勝 1敗 0分", "67%", "150"]) expect(t).toContain(w);
   });
   it("選んだ指標ごとにグラフ(SVG)を1枚出す", () => {
@@ -87,5 +87,23 @@ describe("renderGraphView", () => {
   it("幅が 600px 以上なら2列、未満なら1列のクラスを付ける", () => {
     expect(mount(P, STATE, 700).el.querySelector(".mm-graph")?.classList.contains("mm-cols-2")).toBe(true);
     expect(mount(P, STATE, 500).el.querySelector(".mm-graph")?.classList.contains("mm-cols-1")).toBe(true);
+  });
+});
+
+describe("renderGraphView の PS(T-0188)", () => {
+  const PS = [pt(1, 1, { result: "VICTORY", score_ally: 13, score_enemy: 2, agent: "セージ", ps: 80, acs: 200, k: 10, d: 5 }), pt(1, 2, { result: "DEFEAT", score_ally: 5, score_enemy: 13, agent: "ジェット", ps: 120, acs: 100, k: 5, d: 10 })];
+  it("まとめに「平均PS」が出て、値は PS の平均", () => {
+    const t = q(mount(PS).el, ".mm-summary").textContent ?? "";
+    expect(t).toContain("平均PS");
+    expect(t).toContain("100");
+    expect(t).not.toContain("平均ACS");
+  });
+  it("一覧表に PS の列(th[data-sort=\"ps\"])があり、押すと PS で並べ替わる(ACS の列も残る)", () => {
+    const m = mount(PS);
+    expect(q(m.el, 'th[data-sort="acs"]')).not.toBeNull();
+    q<HTMLElement>(m.el, 'th[data-sort="ps"]').click(); // 1回目は昇順(PS の小さい順)
+    expect(q(m.el, "table.mm-table tbody tr").textContent).toContain("D1-1");
+    q<HTMLElement>(m.el, 'th[data-sort="ps"]').click();
+    expect(q(m.el, "table.mm-table tbody tr").textContent).toContain("D1-2");
   });
 });

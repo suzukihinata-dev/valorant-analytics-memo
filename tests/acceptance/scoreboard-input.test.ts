@@ -18,10 +18,13 @@ const css = readFileSync(join(__dirname, "..", "..", "styles.css"), "utf-8");
 describe("F4 スコアボードの入力", () => {
   it("REQ-030 スコアボードの項目定義", () => {
     expect(fields(INPUT)).toEqual([]);
-    expect(fields({ ...INPUT, score_ally: "30", acs: "999", k: "99", d: "0", a: "0", econ: "999", ps: "500", dmg_r: "999.9", kill_r: "9.99" })).toEqual([]);
-    expect(fields({ ...INPUT, score_ally: "31", acs: "1000", k: "100", ps: "501", kill_r: "10", agent: "あ".repeat(31) })).toEqual(["acs", "agent", "k", "kill_r", "ps", "score_ally"]);
+    expect(fields({ ...INPUT, ps: "" })).toEqual(["ps"]); // ps は必須
+    expect(fields({ ...INPUT, acs: "" })).toEqual([]); // acs は任意
+    expect(fields({ ...INPUT, score_ally: "30", acs: "999", k: "99", d: "0", a: "0", trade: "99", econ: "999", ps: "500", dmg_r: "999.9", kill_r: "9.99" })).toEqual([]);
+    expect(fields({ ...INPUT, score_ally: "31", acs: "1000", k: "100", ps: "501", trade: "100", kill_r: "10", agent: "あ".repeat(31) })).toEqual(["acs", "agent", "k", "kill_r", "ps", "score_ally", "trade"]);
     expect(fields({ ...INPUT, result: "WIN" })).toEqual(["result"]);
     expect(toScoreboardValues({ ...INPUT, custom: { x: "3" } }).custom).toEqual({ x: 3 });
+    expect(serializeScoreboard(toScoreboardValues({ ...INPUT, trade: "2" }))).toContain("trade: 2");
   });
   it("REQ-031 数値欄のテーブル表示", () => {
     const el = document.createElement("div");
@@ -35,7 +38,10 @@ describe("F4 スコアボードの入力", () => {
       expect(r.querySelectorAll("td input")).toHaveLength(1);
     }
     expect(el.querySelector(".mm-grid")).toBeNull();
-    expect(rows.find((r) => r.querySelector("input")?.getAttribute("data-field") === "acs")?.querySelector("th")?.textContent).toContain("*");
+    expect(rows.find((r) => r.querySelector("input")?.getAttribute("data-field") === "ps")?.querySelector("th")?.textContent).toContain("*");
+    expect(rows.find((r) => r.querySelector("input")?.getAttribute("data-field") === "acs")?.querySelector("th")?.textContent).not.toContain("*");
+    expect(el.querySelector('table.mm-num-table [data-field="trade"]')).not.toBeNull();
+    expect(el.querySelector('table.mm-num-table [data-field="econ"]')).toBeNull();
     expect(css).not.toMatch(/\.mm-num-table[^}]*overflow-x/);
   });
   // 注: 選択肢の渡し方は基本設計(T-0152 系の次の BD)で決まる。ここでは型に依存しない形で書き、IMP で型付きに直す。
@@ -62,12 +68,12 @@ describe("F4 スコアボードの入力", () => {
     expect(serializeScoreboard(toScoreboardValues(INPUT))).not.toMatch(/rounds|kd:/);
   });
   it("REQ-034 「次へ」での入力チェック", () => {
-    const r = goNext({ ...createInitialState([], 1), step: "result", scoreboard: { ...INPUT, acs: "" } });
+    const r = goNext({ ...createInitialState([], 1), step: "result", scoreboard: { ...INPUT, ps: "" } });
     expect(r.state.step).toBe("result");
     const el = document.createElement("div");
     renderWizardStep(el, r.state, defaultTemplates(), r.errors, { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
-    expect(el.querySelector('[data-field="acs"].mm-invalid')).not.toBeNull();
-    expect(el.querySelector('[data-field="acs"]')?.nextElementSibling?.textContent).toBe(r.errors[0].message);
+    expect(el.querySelector('[data-field="ps"].mm-invalid')).not.toBeNull();
+    expect(el.querySelector('[data-field="ps"]')?.nextElementSibling?.textContent).toBe(r.errors[0].message);
   });
   it("REQ-035 勝敗とスコアの矛盾の警告", async () => {
     const v = toScoreboardValues({ ...INPUT, score_ally: "5", score_enemy: "13" });
@@ -82,9 +88,10 @@ describe("F4 スコアボードの入力", () => {
   });
   it("REQ-037 貼り付けによる自動入力", () => {
     const r = parsePaste("VICTORY 13 : 2\n57 | 1 / 8 / 7 | 2 | 0 | 1 | 1");
-    expect(r.input).toEqual({ result: "VICTORY", score_ally: "13", score_enemy: "2", acs: "57", k: "1", d: "8", a: "7", econ: "2", fb: "0", plants: "1", defuses: "1" });
+    expect(r.input).toEqual({ result: "VICTORY", score_ally: "13", score_enemy: "2", ps: "57", k: "1", d: "8", a: "7", trade: "2", fb: "0", plants: "1", defuses: "1" });
     expect(applyPaste({ agent: "セージ" }, r).agent).toBe("セージ"); // 拾えなかった欄は変更しない
-    expect(parsePaste("74 | 7 / 16 / 5 | 0 | 2 | 0").input.econ).toBeUndefined(); // 右詰め
+    // 列が欠けたときは左詰め(足りないのは末尾)
+    expect(parsePaste("74 | 7 / 16 / 5 | 0 | 2 | 0").input).toEqual({ ps: "74", k: "7", d: "16", a: "5", trade: "0", fb: "2", plants: "0" });
   });
   it("REQ-038 自動入力のハイライトと件数", () => {
     const r = parsePaste("ダメージ : 38.9\n調整キル数 : 0.05\n設置数 : 0.07");

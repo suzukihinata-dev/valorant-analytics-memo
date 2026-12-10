@@ -13,15 +13,6 @@ describe("parsePaste", () => {
     expect(parsePaste("勝利 13 : 2").input.result).toBe("VICTORY");
     expect(parsePaste("敗北 2 : 13").input.result).toBe("DEFEAT");
   });
-  it("成績の行から acs・k・d・a・econ・fb・plants・defuses を拾う", () => {
-    const r = parsePaste("57 | 1 / 8 / 7 | 2 | 0 | 1 | 1");
-    expect(r.input).toEqual({ acs: "57", k: "1", d: "8", a: "7", econ: "2", fb: "0", plants: "1", defuses: "1" });
-  });
-  it("K/D/A の後ろが3つの行は右詰めで当てはめ、econ は拾わない", () => {
-    const r = parsePaste("74 | 7 / 16 / 5 | 0 | 2 | 0");
-    expect(r.input).toEqual({ acs: "74", k: "7", d: "16", a: "5", fb: "0", plants: "2", defuses: "0" });
-    expect(r.filled).not.toContain("econ");
-  });
   it("`ダメージ : 38.9` から dmg_r を拾う", () => expect(parsePaste("ダメージ : 38.9").input).toEqual({ dmg_r: "38.9" }));
   it("調整キル数・調整デス数・トレード数・アシスト数・設置数・解除数の /R を拾う", () => {
     const r = parsePaste("調整キル数 : 0.05\n調整デス数 : 0.62\nトレード数 : 0.13\nアシスト数 : 0.47\n設置数 : 0.07\n解除数 : 0.07\nキル数 0.42");
@@ -44,5 +35,24 @@ describe("parsePaste", () => {
   it("何も拾えなければ filled が空", () => {
     expect(parsePaste("").filled).toEqual([]);
     expect(parsePaste("あいうえお").input).toEqual({});
+  });
+});
+
+describe("parsePaste の PS・trade(T-0187)", () => {
+  it("成績の行の1列目を ps に入れ、K/D/A の後ろを trade・fb・plants・defuses の順に拾う", () => {
+    const r = parsePaste("57 | 1 / 8 / 7 | 2 | 0 | 1 | 1");
+    expect(r.input).toEqual({ ps: "57", k: "1", d: "8", a: "7", trade: "2", fb: "0", plants: "1", defuses: "1" });
+    expect(r.filled).not.toContain("acs");
+    expect(r.filled).not.toContain("econ");
+  });
+  it("K/D/A の後ろが3つの行は左詰めで、defuses は拾わない", () => {
+    const r = parsePaste("74 | 7 / 16 / 5 | 0 | 2 | 0");
+    expect(r.input).toEqual({ ps: "74", k: "7", d: "16", a: "5", trade: "0", fb: "2", plants: "0" });
+    expect(r.filled).not.toContain("defuses");
+  });
+  it("K/D/A の後ろが5つ以上の行は、先頭の4つだけを使う", () => {
+    const r = parsePaste("57 | 1 / 8 / 7 | 2 | 0 | 1 | 1 | 9");
+    expect(r.input.trade).toBe("2");
+    expect(r.input.defuses).toBe("1");
   });
 });
