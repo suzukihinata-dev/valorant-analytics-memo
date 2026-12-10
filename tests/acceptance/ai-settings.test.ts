@@ -10,7 +10,7 @@ const FILES = (): Record<string, string> => ({ "試合メモ/Day 1.md": withText
 const clip = () => { const calls: string[] = []; return { calls, writeText: async (t: string) => { calls.push(t); } }; };
 
 describe("F6 AI 用にコピー", () => {
-  it.fails("REQ-070 AI 用にコピー [T-0223]", async () => {
+  it("REQ-070 AI 用にコピー", async () => {
     const day1 = "記入日時: x\n\n## ブリーフィング\n前のブリーフ\n\n## 1戦目\n### 試合結果\n```scoreboard\nps: 1\n```\n\n### 振り返り\n前の振り返り\n\n## 分析\n前の分析\n";
     const day2 = "記入日時: x\n\n## ブリーフィング\n今のブリーフ\n\n## 1戦目\n### 試合結果\n```scoreboard\nps: 2\n```\n\n### 振り返り\n今の振り返り\n\n## 分析\n今の分析\n";
     const c = clip();

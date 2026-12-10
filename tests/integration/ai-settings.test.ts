@@ -78,26 +78,26 @@ describe("設定(REQ-002, 055, 071, 080, 094)", () => {
 describe("Day の AI 用コピーと設定の補完(REQ-070, 017, 080)", () => {
   const NEW1 = "記入日時: x\n\n## ブリーフィング\n前のブリーフ\n\n## 1戦目\n### 試合結果\n```scoreboard\nps: 1\n```\n\n### 振り返り\n前の振り返り\n\n## 分析\n前の分析\n";
   const NEW2 = "記入日時: x\n\n## ブリーフィング\n今のブリーフ\n\n## 1戦目\n### 試合結果\n```scoreboard\nps: 2\n```\n\n### 振り返り\n今の振り返り\n\n## 分析\n今の分析\n";
-  it.fails("collectDayAiInput: 前の Day の分析、ブリーフィング、各試合の対戦結果と振り返り、この Day の分析を取り出す [T-0224]", () => {
+  it("collectDayAiInput: 前の Day の分析、ブリーフィング、各試合の対戦結果と振り返り、この Day の分析を取り出す", () => {
     const i = collectDayAiInput(NEW1, NEW2);
     expect(i).toEqual({ prevAnalysis: "前の分析", briefing: "今のブリーフ", matches: [{ matchNumber: 1, scoreboard: "ps: 2", reflection: "今の振り返り" }], analysis: "今の分析" });
     expect(collectDayAiInput(null, NEW2).prevAnalysis).toBe("");
   });
-  it.fails("collectDayAiInput: 旧形式は試合の中の ブリーフィング・分析 を拾う [T-0224]", () => {
+  it("collectDayAiInput: 旧形式は試合の中の ブリーフィング・分析 を拾う", () => {
     const old = "## 1戦目\n### ブリーフィング\n旧ブリーフ\n### 分析\n旧分析\n\n```scoreboard\nps: 5\n```\n";
     const i = collectDayAiInput(old, old);
     expect(i.briefing).toBe("旧ブリーフ");
     expect(i.prevAnalysis).toBe("旧分析");
     expect(i.matches[0]).toMatchObject({ matchNumber: 1, scoreboard: "ps: 5", reflection: "旧分析" });
   });
-  it.fails("buildDayAiText: 前の Day の分析 → ブリーフィング → 各試合(対戦結果・振り返り)→ この Day の分析 の順に、依頼文を付ける [T-0224]", () => {
+  it("buildDayAiText: 前の Day の分析 → ブリーフィング → 各試合(対戦結果・振り返り)→ この Day の分析 の順に、依頼文を付ける", () => {
     const t = buildDayAiText(collectDayAiInput(NEW1, NEW2), "依頼");
     const order = ["依頼", "前の分析", "今のブリーフ", "ps: 2", "今の振り返り", "今の分析"].map((x) => t.indexOf(x));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(t).not.toContain("前のブリーフ");
   });
-  it.fails("copyDayForAi: 新しい構成の Day を buildDayAiText の順でコピーする [T-0224]", async () => {
+  it("copyDayForAi: 新しい構成の Day を buildDayAiText の順でコピーする", async () => {
     const files: Record<string, string> = { "試合メモ/Day 1.md": NEW1, "試合メモ/Day 2.md": NEW2 };
     const store: NoteStore = { listNotes: async (f) => Object.keys(files).filter((p) => p.startsWith(f)), read: async (p) => files[p], create: async () => {}, process: async () => {} };
     const got: string[] = [];
