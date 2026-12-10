@@ -76,14 +76,14 @@ describe("設定(REQ-002, 055, 071, 080, 094)", () => {
 });
 
 describe("選択肢の一覧(REQ-024, 025)", () => {
-  it.fails("defaultAgents / defaultMaps: 標準の一覧(カタカナ)で、defaultSettings に入る [T-0165]", () => {
+  it("defaultAgents / defaultMaps: 標準の一覧(カタカナ)で、defaultSettings に入る", () => {
     expect(defaultAgents()).toContain("ジェット");
     expect(defaultMaps()).toContain("アセント");
     expect(new Set(defaultAgents()).size).toBe(defaultAgents().length);
     expect(defaultSettings().agents).toEqual(defaultAgents());
     expect(defaultSettings().maps).toEqual(defaultMaps());
   });
-  it.fails("loadSettings / saveSettings: 一覧を保存して復元し、無い・壊れていれば標準で補う [T-0165]", async () => {
+  it("loadSettings / saveSettings: 一覧を保存して復元し、無い・壊れていれば標準で補う", async () => {
     let data: Record<string, unknown> = { settings: { agents: 5 } };
     const store: KeyValueStore = { load: async () => data, save: async (d) => { data = d; } };
     expect((await loadSettings(store)).agents).toEqual(defaultAgents());
@@ -92,7 +92,7 @@ describe("選択肢の一覧(REQ-024, 025)", () => {
     expect(loaded.agents).toEqual(["A"]);
     expect(loaded.maps).toEqual(["M"]);
   });
-  it.fails("addOption / removeOption / moveOption / resetOptions: 元を変えず、重複と空は足さない [T-0165]", () => {
+  it("addOption / removeOption / moveOption / resetOptions: 元を変えず、重複と空は足さない", () => {
     const base = { ...defaultSettings(), agents: ["A", "B"] };
     expect(addOption(base, "agents", "C").agents).toEqual(["A", "B", "C"]);
     expect(addOption(base, "agents", "A").agents).toEqual(["A", "B"]);
@@ -102,7 +102,7 @@ describe("選択肢の一覧(REQ-024, 025)", () => {
     expect(resetOptions(base, "agents").agents).toEqual(defaultAgents());
     expect(base.agents).toEqual(["A", "B"]);
   });
-  it.fails("optionsWithCurrent: 現在の値が一覧になければ末尾に足し、あれば一覧のまま [T-0165]", () => {
+  it("optionsWithCurrent: 現在の値が一覧になければ末尾に足し、あれば一覧のまま", () => {
     expect(optionsWithCurrent(["A"], "B")).toEqual(["A", "B"]);
     expect(optionsWithCurrent(["A"], "A")).toEqual(["A"]);
     expect(optionsWithCurrent(["A"], undefined)).toEqual(["A"]);

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { copyDayForAi, currentDay } from "../../src/ai/copy";
 import { commandDefinitions } from "../../src/shell/commands";
-import { addField, defaultSettings, loadSettings, moveField, removeField, renameField, resetTemplates, saveSettings } from "../../src/settings/settings";
+import { addField, addOption, defaultSettings, moveOption, removeOption, resetOptions, loadSettings, moveField, removeField, renameField, resetTemplates, saveSettings } from "../../src/settings/settings";
 import { memoryStore, section } from "./helpers";
 
 const withText = (n: number, brief: string, analysis: string, sb: string) => `## ${n}戦目\n### ブリーフィング\n${brief}\n### 分析\n${analysis}\n\n\`\`\`scoreboard\n${sb}\n\`\`\`\n`;
@@ -41,18 +41,16 @@ describe("F6 AI 用にコピー", () => {
 });
 
 describe("F7 選択肢の一覧", () => {
-  // 注: 関数名は基本設計で決まる。ここでは型に依存しない形で書き、IMP で型付きに直す。
-  it.fails("REQ-025 エージェント・マップの一覧の編集 [T-0164]", async () => {
-    const m = (await import("../../src/settings/settings")) as unknown as Record<string, (...a: unknown[]) => { agents: string[] }>;
-    const S = defaultSettings() as unknown as { agents: string[]; maps: string[] };
+  it("REQ-025 エージェント・マップの一覧の編集", () => {
+    const S = defaultSettings();
     expect(S.agents).toContain("ジェット");
     expect(S.maps).toContain("アセント");
-    const added = m.addOption(S, "agents", "新エージェント");
+    const added = addOption(S, "agents", "新エージェント");
     expect(added.agents).toContain("新エージェント");
-    expect(m.addOption(added, "agents", "新エージェント").agents.filter((x) => x === "新エージェント")).toHaveLength(1);
-    expect(m.removeOption(added, "agents", "新エージェント").agents).not.toContain("新エージェント");
-    expect(m.moveOption(S, "agents", "セージ", 0).agents[0]).toBe("セージ");
-    expect(m.resetOptions(added, "agents").agents).toEqual(S.agents);
+    expect(addOption(added, "agents", "新エージェント").agents.filter((x) => x === "新エージェント")).toHaveLength(1);
+    expect(removeOption(added, "agents", "新エージェント").agents).not.toContain("新エージェント");
+    expect(moveOption(S, "agents", "セージ", 0).agents[0]).toBe("セージ");
+    expect(resetOptions(added, "agents").agents).toEqual(S.agents);
   });
 });
 

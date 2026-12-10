@@ -6,7 +6,7 @@ import { isRequiredNumField } from "../wizard/validation";
 import { allMetrics, applyFilter, sortPoints, type SortKey } from "../graph/aggregate";
 import { buildChartModel, formatTick, renderChartSvg } from "../graph/chart";
 import { computeSummary } from "../graph/summary";
-import { addField, moveField, removeField, renameField, resetTemplates, type PluginSettings } from "../settings/settings";
+import { addField, addOption, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
 import type { GraphViewState, MatchPoint } from "../graph/types";
 
 export interface WizardHandlers {
@@ -411,6 +411,37 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
   instruction.value = cur.instruction;
   instruction.addEventListener("change", () => apply({ ...cur, instruction: instruction.value }));
   root.append(row("AI への依頼文", instruction));
+
+  const optionSection = (key: OptionKey, title: string) => {
+    const sec = node("div", "mm-setting-options");
+    sec.dataset.options = key;
+    sec.append(node("div", "mm-setting-step-title", title));
+    cur[key].forEach((name, i) => {
+      const line = node("div", "mm-option-row");
+      const up = node("button", "mm-option-up", "↑");
+      up.addEventListener("click", () => apply(moveOption(cur, key, name, i - 1), true));
+      const down = node("button", "mm-option-down", "↓");
+      down.addEventListener("click", () => apply(moveOption(cur, key, name, i + 1), true));
+      const del = node("button", "mm-option-remove", "削除");
+      del.addEventListener("click", () => apply(removeOption(cur, key, name), true));
+      line.append(node("span", "mm-option-name", name), up, down, del);
+      sec.append(line);
+    });
+    const input = document.createElement("input");
+    input.className = "mm-option-new";
+    input.placeholder = "追加する名前";
+    const add = node("button", "mm-option-add", "追加");
+    add.addEventListener("click", () => {
+      const next = addOption(cur, key, input.value);
+      if (next[key].length !== cur[key].length) apply(next, true);
+    });
+    const reset = node("button", "mm-option-reset", "初期値に戻す");
+    reset.addEventListener("click", () => apply(resetOptions(cur, key), true));
+    sec.append(input, add, reset);
+    root.append(sec);
+  };
+  optionSection("agents", "エージェントの一覧");
+  optionSection("maps", "マップの一覧");
 
   for (const t of cur.templates) {
     const sec = node("div", "mm-setting-step");
