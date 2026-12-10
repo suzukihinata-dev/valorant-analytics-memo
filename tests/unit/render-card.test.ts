@@ -49,3 +49,11 @@ describe("renderCard", () => {
     expect(el.querySelectorAll(".mm-card")).toHaveLength(1);
   });
 });
+
+describe("renderCard の PS(T-0188)", () => {
+  const labels = (body: string) => Array.from(render(body).querySelectorAll(".mm-card-main .mm-stat-label")).map((e) => e.textContent);
+  it.fails("中の段の並びが PS、ACS、K/D/A、K/D の順で、PS がなければ ACS から [T-0188]", () => {
+    expect(labels("ps: 57\nacs: 40\nkda: 1/8/7")).toEqual(["PS", "ACS", "K/D/A", "K/D"]);
+    expect(labels("acs: 40\nkda: 1/8/7")).toEqual(["ACS", "K/D/A", "K/D"]);
+  });
+});
