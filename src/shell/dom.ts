@@ -1,7 +1,7 @@
 /** DOM の描画(REQ-010, 031, 034, 044, 045, 053〜058, 080)。純粋な層のモデルを HTMLElement に描く。 */
-import { resultClass, type CardModel } from "../view/card";
+import { resultClass, type CardModel, type MatchCompare } from "../view/card";
 import type { FieldError, StepTemplate, WizardState } from "../wizard/types";
-import { buildMatchMarkdown } from "../wizard/flow";
+import { buildMatchMarkdown, type DayReference } from "../wizard/flow";
 import { isRequiredNumField } from "../wizard/validation";
 import { UNKNOWN_MARK } from "../wizard/types";
 import { allMetrics, applyFilter, sortPoints, type SortKey } from "../graph/aggregate";
@@ -26,7 +26,7 @@ function node(tag: string, cls: string, text?: string): HTMLElement {
   return e;
 }
 
-export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void): void {
+export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void, _compare?: MatchCompare): void {
   el.replaceChildren();
   const root = node("div", `mm-card ${resultClass(card.header.result)}`);
   const h = card.header;
@@ -591,4 +591,10 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
   reset.addEventListener("click", () => apply(resetTemplates(cur), true));
   root.append(reset);
   el.append(root);
+}
+
+export interface DayFormHandlers { onChange(fields: WizardState["fields"]): void; onSave(): void }
+/** Day のブリーフィング・分析の入力画面(隣に参考の欄)。T-0224 のスタブ。 */
+export function renderDayForm(_el: HTMLElement, _kind: "briefing" | "analysis", _templates: StepTemplate[], _fields: WizardState["fields"], _references: DayReference[], _handlers: DayFormHandlers): void {
+  throw new Error("not implemented");
 }

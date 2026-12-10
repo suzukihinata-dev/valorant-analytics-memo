@@ -1,7 +1,7 @@
 /** 基本設計: docs/design/basic/wizard.md */
 import type { ScoreboardValues } from "../core/types";
 
-export type StepId = "info" | "briefing" | "result" | "analysis" | "freeform" | "confirm";
+export type StepId = "info" | "briefing" | "result" | "reflection" | "analysis" | "freeform" | "confirm";
 export const STEP_ORDER: readonly StepId[] = ["info", "briefing", "result", "analysis", "freeform", "confirm"];
 
 /** 入力の文字列で「不明」(欠損値)を表す印。保存では `キー: ?`(T-0200)。 */

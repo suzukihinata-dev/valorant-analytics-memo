@@ -34,7 +34,11 @@ Obsidian の `Vault`・`TFile` は `NoteStore` の実装(別モジュール)に�
 | `normalizeDecimal(input)` | 全角数字・「,」区切りを半角の小数にする。数値でなければ `null` | REQ-036(表示側 #7 が使う) |
 | `computeDerived(values)` | ラウンド数(0 や未入力は `null`)、K/D(d=0 は k、小数2桁)。保存しない | REQ-033 |
 | `splitMatches(text)` | `## N戦目` から次の `##` 見出しまでに分け、最初の scoreboard ブロックだけを取る | REQ-050 |
-| `renderMatchSection(n, sections, body)` | Artifact 版と同じ見出し構成の Markdown | REQ-022 |
+| `renderMatchSection(n, sections, body)` | 旧形式(Artifact 版と同じ見出し構成)の Markdown。旧形式の読み込み用に残す | REQ-022 |
+| `renderMatchBlock(n, body, reflection)` | 新しい構成の試合: `## N戦目` / `### 試合結果`(scoreboard ブロック)/ `### 振り返り` | REQ-022 |
+| `getDaySection(text, heading)` | `## <heading>` の節の本文(コードブロック内の `## ` は見出しとみなさない)。なければ空文字 | REQ-015, 016, 017 |
+| `setDaySection(text, heading, md)` | Day の節を置き換える(なければ追加。`ブリーフィング` は最初の `## ` 見出しの前、ほかは末尾。ほかの部分は変えない) | REQ-015, 016 |
+| `getMatchReflections(text)` | 各 `## N戦目` の `### 振り返り` の本文 | REQ-012, 016 |
 | `replaceScoreboardBlock(text, n, body)` | N戦目のブロックだけを置換。ほかは 1 文字も変えない | REQ-046, 091 |
 | `loadMatches(store, folder)` | サブフォルダを含めて読み、Day 番号順・ノート内の上からの順に返す | REQ-050, 051 |
 | `saveMatchSection(store, path, n, text)` | `store.process` で N戦目だけを書き換える | REQ-093 |

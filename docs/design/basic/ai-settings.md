@@ -27,11 +27,13 @@ Obsidian に依存しない純粋な TypeScript の層で、次を担う。
 | `defaultInstruction()` | 依頼文の初期値 | REQ-071 |
 | `extractTexts(section)` | 分析・ブリーフィング・対戦結果の取り出し | REQ-070 |
 | `previousMatch(points, target)` | 1つ前の試合(同じ Day、最初なら前の Day の最後、なければ null) | REQ-070 |
-| `buildAiText(prev, cur, instruction)` | 前の試合の分析 → ブリーフィング → 対戦結果の順に依頼文を付ける | REQ-070 |
+| `buildAiText(prev, cur, instruction)` | (旧)前の試合の分析 → ブリーフィング → 対戦結果の順に依頼文を付ける。旧形式の互換用に残す | REQ-070 |
+| `collectDayAiInput(prevDayText, dayText)` | Day の AI 用コピーの材料(前の Day の分析、ブリーフィング、各試合の対戦結果と振り返り、この Day の分析)。旧形式は試合の中の `### ブリーフィング`・`### 分析` を拾う | REQ-070, 017 |
+| `buildDayAiText(input, instruction)` | 前の Day の分析 → ブリーフィング → 各試合(対戦結果・振り返り)→ この Day の分析 → 依頼文 の順の文章 | REQ-070 |
 | `currentDay(names)` | 現在の Day(最大の番号) | REQ-072 |
 | `copyDayForAi(store, folder, day, instruction, clipboard)` | 1回の呼び出しで Day をコピー | REQ-072 |
 | `defaultSettings()` | 初期値(保存先 `試合メモ/`、移動平均オフ、仮のテンプレート、依頼文) | REQ-002, 014, 055 |
-| `loadSettings` / `saveSettings` | `loadData`/`saveData` の抽象で保存と復元。壊れた項目(`agents`・`maps` を含む)は初期値で補う | REQ-094 |
+| `loadSettings` / `saveSettings` | `loadData`/`saveData` の抽象で保存と復元。壊れた項目(`agents`・`maps` を含む)は初期値で補う。保存済みのテンプレートに `reflection` がなければ初期値を補い、廃止した `freeform` を取り除く | REQ-094, 080 |
 | `addField` / `removeField` / `renameField` / `moveField` | 入力欄の編集(元を変えない) | REQ-080 |
 | `resetTemplates(s)` | 入力欄を初期値に戻す | REQ-080 |
 | `defaultAgents()` / `defaultMaps()` | エージェント・マップの標準の一覧(カタカナ)。`defaultSettings()` の `agents`・`maps` の初期値 | REQ-025 |

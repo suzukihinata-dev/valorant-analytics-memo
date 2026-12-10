@@ -58,3 +58,19 @@ export function buildAiText(previous: MatchTexts | null, current: MatchTexts, in
   const blocks = [instruction.trim() === "" ? null : instruction.trim(), previous ? block("前の試合", previous) : null, block("今回の試合", current)];
   return blocks.filter((b): b is string => b !== null).join("\n\n") + "\n";
 }
+
+/** 1つの Day の AI 用コピーの材料(T-0224)。 */
+export interface DayAiInput {
+  prevAnalysis: string;
+  briefing: string;
+  matches: { matchNumber: number; scoreboard: string; reflection: string }[];
+  analysis: string;
+}
+/** Day のノートの本文から材料を取り出す。旧形式は、試合の中の `### ブリーフィング`・`### 分析` を拾う。T-0224 のスタブ。 */
+export function collectDayAiInput(_prevDayText: string | null, _dayText: string): DayAiInput {
+  throw new Error("not implemented");
+}
+/** 前の Day の分析 → ブリーフィング → 各試合(対戦結果・振り返り)→ この Day の分析 の順に並べ、依頼文を付けた文章を作る。T-0224 のスタブ。 */
+export function buildDayAiText(_input: DayAiInput, _instruction: string): string {
+  throw new Error("not implemented");
+}

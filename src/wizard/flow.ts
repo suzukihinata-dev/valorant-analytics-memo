@@ -94,3 +94,14 @@ export function buildMatchMarkdown(state: WizardState, templates: StepTemplate[]
   const body = serializeScoreboard(toScoreboardValues(state.scoreboard));
   return renderMatchSection(state.matchNumber, sections, body);
 }
+
+/** Day の画面の参考の欄(隣に出す前の Day の分析・各試合の振り返りなど)。 */
+export interface DayReference { title: string; text: string }
+/** Day のブリーフィング・分析の節の本文(`#### 見出し` と箇条書き)。T-0224 のスタブ。 */
+export function buildDayMarkdown(_step: "briefing" | "analysis", _fields: WizardState["fields"], _templates: StepTemplate[]): string {
+  throw new Error("not implemented");
+}
+/** 参考の欄を作る。briefing: 前の Day の分析と各試合の振り返り、analysis: この Day の各試合の振り返り(空のものは含めない)。T-0224 のスタブ。 */
+export function buildDayReferences(_kind: "briefing" | "analysis", _prevDayText: string | null, _thisDayText: string | null): DayReference[] {
+  throw new Error("not implemented");
+}
