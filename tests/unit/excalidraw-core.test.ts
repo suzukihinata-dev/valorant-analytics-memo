@@ -39,10 +39,10 @@ describe("buildMapScene", () => {
     expect(text).toContain("[[ベストプラクティス/共通]]");
   });
   it("参考の戦いは、枠(rectangle)とテキストのカードで、試合ノートへのリンクつき。id は mm-auto-ref- で始まる", () => {
-    const cards = scene.elements.filter((e) => e.id.startsWith("mm-auto-ref-") && e.type === "text");
+    const cards = scene.elements.filter((e) => e.id.startsWith("mmAtxt") && e.type === "text");
     expect(cards.length).toBe(refs.length);
     expect(cards[0].text).toMatch(/\[\[試合メモ\/Day 1#\d+戦目\]\]/);
-    expect(scene.elements.some((e) => e.id.startsWith("mm-auto-ref-") && e.type === "rectangle")).toBe(true);
+    expect(scene.elements.some((e) => e.id.startsWith("mmAbox") && e.type === "rectangle")).toBe(true);
   });
   it("id が重なる要素はない。画像がなければ画像と骨組みは作らない", () => {
     expect(new Set(scene.elements.map((e) => e.id)).size).toBe(scene.elements.length);
@@ -61,7 +61,7 @@ describe("buildExcalidrawMd / parseExcalidrawMd", () => {
     expect(md).toContain("## Embedded Files");
     expect(md).toMatch(/[A-Za-z0-9]+: \[\[ステージ\/画像\/アセント-背景付き\.png\]\]/);
     expect(md).toContain("## Drawing\n```json");
-    expect(md).toMatch(/ツリー \^mm-spot-label-0/);
+    expect(md).toMatch(/ツリー \^mmL00000/);
   });
   it("書いたものを読み戻せる(往復)", () => {
     const back = parseExcalidrawMd(md)!;
@@ -84,14 +84,14 @@ describe("buildExcalidrawMd / parseExcalidrawMd", () => {
 
 describe("mergeAutoElements(更新)", () => {
   const scene = buildMapScene(input);
-  it("参考の戦い(mm-auto-ref-)だけを新しいものに置き換え、あなたが描いた・動かした要素は残す", () => {
+  it("参考の戦い(mmA で始まる要素)だけを新しいものに置き換え、あなたが描いた・動かした要素は残す", () => {
     const mine = { id: "my-arrow", type: "arrow", x: 5, y: 5, width: 100, height: 0 };
     const moved = scene.elements.map((e) => (e.id === "mm-img" ? { ...e, x: 4000 } : e));
     const existing: Scene = { elements: [...moved, mine], files: scene.files };
     const merged = mergeAutoElements(existing, buildMapScene({ ...input, refs: [] }));
     expect(merged.elements.find((e) => e.id === "mm-img")?.x).toBe(4000);
     expect(merged.elements.some((e) => e.id === "my-arrow")).toBe(true);
-    expect(merged.elements.some((e) => e.id.startsWith("mm-auto-ref-"))).toBe(false);
+    expect(merged.elements.some((e) => e.id.startsWith("mmAtxt"))).toBe(false);
   });
   it("骨組みの点を動かしていても、そのまま残す(作り直さない)", () => {
     const existing: Scene = { elements: scene.elements.map((e) => (e.id === "mm-spot-0" ? { ...e, x: 777 } : e)), files: scene.files };
@@ -104,9 +104,63 @@ describe("mergeAutoElements(更新)", () => {
     expect(Object.keys(merged.files)).toHaveLength(1);
   });
   it("ユーザーが削除したメモ・点は、作り直さない(画像と参考の戦い以外は足さない)", () => {
-    const existing: Scene = { elements: scene.elements.filter((e) => !e.id.startsWith("mm-spot-") && e.id !== "mm-note-spots"), files: scene.files };
+    const existing: Scene = { elements: scene.elements.filter((e) => !e.id.startsWith("mm-spot-") && e.id !== "mmN-spot"), files: scene.files };
     const merged = mergeAutoElements(existing, scene);
-    expect(merged.elements.some((e) => e.id === "mm-note-spots")).toBe(false);
+    expect(merged.elements.some((e) => e.id === "mmN-spot")).toBe(false);
     expect(merged.elements.some((e) => e.id.startsWith("mm-spot-"))).toBe(false);
+  });
+});
+
+describe("Excalidraw プラグインが読める形(T-0384)", () => {
+  const scene = buildMapScene(input);
+  it("テキスト要素の id は、プラグインの読み取り(`^` に続く正確に8文字)に合わせて、すべて8文字の英数字と -_ にする", () => {
+    const texts = scene.elements.filter((e) => e.type === "text");
+    expect(texts.length).toBeGreaterThan(5);
+    for (const e of texts) expect(e.id).toMatch(/^[A-Za-z0-9_-]{8}$/);
+    expect(new Set(texts.map((e) => e.id)).size).toBe(texts.length);
+  });
+  it("`## Text Elements` の各行を、プラグインと同じ正規表現(/\\s\\^(.{8})\\n+/)で読むと、すべてのテキスト要素が見つかる", () => {
+    const md = buildExcalidrawMd(scene);
+    const section = md.slice(md.indexOf("## Text Elements\n") + "## Text Elements\n".length, md.indexOf("## Embedded Files"));
+    const found = [...section.matchAll(/\s\^(.{8})[\n]+/g)].map((m) => m[1]);
+    expect(found.sort()).toEqual(scene.elements.filter((e) => e.type === "text").map((e) => e.id).sort());
+  });
+  it("プラグインの読み取りの条件(Drawing の json ブロック、Embedded Files の行)に合う", () => {
+    const md = buildExcalidrawMd(scene);
+    expect(/\n##? Drawing\n[^`]*(```json\n)([\s\S]*?)```\n/m.test(md)).toBe(true);
+    expect([...md.matchAll(/([\w\d]*):\s*!?\[\[([^\]]*)]]\s*(\{[^}]*})?\n/gm)].map((m) => m[2])).toEqual(["ステージ/画像/アセント-背景付き.png"]);
+    expect(md).toMatch(/^---\n\nexcalidraw-plugin: parsed\n/);
+  });
+  it("参考の戦いの自動の要素は、mmA で始まる(テキストも枠も)。更新ではそれだけを置き換える", () => {
+    const auto = scene.elements.filter((e) => e.id.startsWith("mmA"));
+    expect(auto.some((e) => e.type === "text")).toBe(true);
+    expect(auto.some((e) => e.type === "rectangle")).toBe(true);
+    const merged = mergeAutoElements(scene, buildMapScene({ ...input, refs: [] }));
+    expect(merged.elements.filter((e) => e.id.startsWith("mmA")).every((e) => e.id.startsWith("mmAhead"))).toBe(true);
+  });
+  it("旧形式(長い id のテキスト)の描画は、新しい形式に作り直す。あなたが描いた要素(mm で始まらない id)と、貼った画像の情報は残す", () => {
+    const old: Scene = {
+      elements: [
+        { id: "mm-img", type: "image", x: 0, y: 0, width: 1, height: 1, fileId: "oldfile" },
+        { id: "mm-note-spots", type: "text", x: 0, y: 0, width: 1, height: 1, text: "旧" },
+        { id: "mm-spot-label-0", type: "text", x: 0, y: 0, width: 1, height: 1, text: "旧ラベル" },
+        { id: "abcd1234", type: "arrow", x: 5, y: 5, width: 10, height: 10 },
+      ],
+      files: { oldfile: "ステージ/画像/旧.png", pasted: "どこか/貼った.png" },
+      rawFiles: { pasted: { mimeType: "image/png", dataURL: "data:..." } },
+    };
+    const merged = mergeAutoElements(old, scene);
+    expect(merged.elements.some((e) => e.id === "abcd1234")).toBe(true);
+    expect(merged.elements.some((e) => e.id === "mm-note-spots" || e.id === "mm-spot-label-0")).toBe(false);
+    for (const e of merged.elements.filter((x) => x.type === "text")) expect(e.id).toMatch(/^[A-Za-z0-9_-]{8}$/);
+    expect(merged.elements.some((e) => e.id === "mmN-spot")).toBe(true);
+    expect(merged.files.pasted).toBe("どこか/貼った.png");
+    expect(merged.files.oldfile).toBeUndefined(); // 旧い mm の画像の fileId は捨てる
+    expect(Object.values(merged.files)).toContain("ステージ/画像/アセント-背景付き.png");
+    expect(merged.rawFiles).toEqual(old.rawFiles);
+  });
+  it("新形式の描画は、旧形式の作り直しをせず、動かした位置を残す", () => {
+    const moved: Scene = { elements: scene.elements.map((e) => (e.id === "mmN-spot" ? { ...e, x: 4321 } : e)), files: scene.files };
+    expect(mergeAutoElements(moved, scene).elements.find((e) => e.id === "mmN-spot")?.x).toBe(4321);
   });
 });
