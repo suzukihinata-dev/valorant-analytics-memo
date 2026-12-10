@@ -82,7 +82,7 @@ flowchart LR
 
 ## v0.5.0 欠損値の明示
 
-進捗：0 / 2 件完了
+進捗：1 / 2 件完了
 
 ```mermaid
 flowchart LR
@@ -92,8 +92,8 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i199["T-0199 · REQ<br/>欠損値(不明)の明示<br/>@suzukihinata-dev"]:::doing
-  i200["T-0200 · BD<br/>欠損値(不明)の明示"]:::wait
+  i199["✓ T-0199 · REQ<br/>欠損値(不明)の明示"]:::done
+  i200["T-0200 · BD<br/>欠損値(不明)の明示"]:::ready
   i199 --> i200
 ```
 
