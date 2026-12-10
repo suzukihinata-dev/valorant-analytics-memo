@@ -28,7 +28,7 @@ function mount(points: MatchPoint[], st: object = state(), handlers: object = no
 const five = [100, 100, 100, 100, 500].map((ps, i) => pt(i + 1, { ps, result: "VICTORY", agent: "セージ", map: "アセント" }));
 
 describe("v0.9.0 ダッシュボードの改善", () => {
-  it.fails("REQ-110 操作で描き直してもスクロール位置が戻らない [T-0262]", () => {
+  it("REQ-110 操作で描き直してもスクロール位置が戻らない", () => {
     const el = document.createElement("div");
     const orig = el.replaceChildren.bind(el);
     el.replaceChildren = (...a: (Node | string)[]) => { orig(...a); el.scrollTop = 0; }; // 実機は中身を消すと先頭に戻る
