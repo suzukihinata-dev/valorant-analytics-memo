@@ -19,7 +19,7 @@ import type { FieldError, KeyValueStore, ScoreboardInput, WizardState } from "./
 import { checkConsistency, scoreboardToInput, toScoreboardValues } from "./wizard/validation";
 import { loadMatches } from "./core/note";
 import { composeBackgroundPng } from "./shell/compose";
-import { bestPracticeEntries, ensureBestPracticeNotes, ensureStageCanvas, type StageEnv } from "./shell/stage";
+import { bestPracticeEntries, ensureBestPracticeNotes, ensureMapImage, ensureStageCanvas, stagePaths, type StageEnv } from "./shell/stage";
 
 export const GRAPH_VIEW_TYPE = "match-memo-graph";
 export const DASHBOARD_VIEW_TYPE = "match-memo-dashboard";
@@ -301,7 +301,7 @@ class WizardModal extends Modal {
       onBack: () => { this.errors = []; this.state = goBack(this.state); this.render(); },
       onSave: () => void this.save(),
       onPaste: (text) => this.paste(text),
-    }, { agents: this.plugin.settings.agents, maps: this.plugin.settings.maps, customMetrics: this.plugin.settings.customMetrics, bestPractice: (box, map, agent) => void this.plugin.fillBestPractice(box, map, agent) });
+    }, { agents: this.plugin.settings.agents, maps: this.plugin.settings.maps, customMetrics: this.plugin.settings.customMetrics, bestPractice: (box, map, agent) => void this.plugin.fillBestPractice(box, map, agent), mapImagePath: (map) => (map && map !== "?" ? stagePaths(this.plugin.settings, map).pngBg : undefined) });
   }
 
   private async next(): Promise<void> {
@@ -336,7 +336,10 @@ class WizardModal extends Modal {
         const enemyBody = enemyLines.length === 0 ? null : enemyLines.join("\n");
         await this.plugin.store.process(this.target.path, (t) => replaceEnemyBlock(replaceTeamBlock(replaceScoreboardBlock(t, n, body), n, teamBody), n, enemyBody));
       } else {
-        await saveMatch(this.plugin.store, this.target.path, this.state, this.plugin.settings, "append");
+        // マップの画像(なければ公開 API から保存)を、N戦目の直下に埋め込む。取得できなくても保存は進める
+        const img = await ensureMapImage(this.plugin.stageEnv(), this.plugin.settings, this.state.scoreboard.map as string | undefined);
+        for (const w of img.warnings) new Notice(`試合メモ: ${w}`);
+        await saveMatch(this.plugin.store, this.target.path, this.state, this.plugin.settings, "append", img.path ?? undefined);
         await createDraftManager(this.plugin.kv).clear();
       }
       this.close();

@@ -17,6 +17,7 @@ export interface StageEnv {
   writeBinary(path: string, data: ArrayBuffer): Promise<void>;
   ensureFolder(path: string): Promise<void>;
 }
+export { mapImageEmbed } from "../core/note";
 export const MAPS_API = "https://valorant-api.com/v1/maps?language=ja-JP";
 
 const dir = (f: string) => (f === "" || f.endsWith("/") ? f : `${f}/`);
@@ -63,6 +64,37 @@ export async function ensureBestPracticeNotes(env: StageEnv, s: PluginSettings, 
   if (agent) await ensureText(env, bestPracticePaths(s, "", agent).pick, pickTemplate(agent));
 }
 
+/** マップの画像(背景付き PNG と骨組みの SVG)を、なければ公開 API から Vault に保存する。失敗しても投げず、warnings に理由を入れる。 */
+async function ensureMapImages(env: StageEnv, s: PluginSettings, map: string, warnings: string[]): Promise<void> {
+  const p = stagePaths(s, map);
+  const needPng = !(await env.exists(p.pngBg));
+  const needSvg = !(await env.exists(p.svg));
+  if (!needPng && !needSvg) return;
+  try {
+    const info = parseMaps(await env.fetchJson(MAPS_API)).find((m) => m.name === map);
+    if (!info) { warnings.push(`「${map}」は valorant-api.com にないので、画像なしで作りました`); return; }
+    await env.ensureFolder(p.pngBg.slice(0, p.pngBg.lastIndexOf("/")));
+    if (needSvg) await env.writeText(p.svg, buildSkeletonSvg(info));
+    if (needPng) {
+      const icon = await env.fetchBinary(info.icon);
+      const bg = info.background ? await env.fetchBinary(info.background).catch(() => null) : null;
+      let png = icon;
+      if (env.composeImage) png = await env.composeImage(bg, icon).catch(() => icon); // 合成できなければミニマップだけ
+      await env.writeBinary(p.pngBg, png);
+    }
+  } catch (e) {
+    warnings.push(`マップの画像を取得できませんでした(${e instanceof Error ? e.message : String(e)})。画像なしで作りました`);
+  }
+}
+/** 試合の記録のために、マップの画像(背景付き PNG)を用意してそのパスを返す。マップが空・不明、または取得できないときは null。 */
+export async function ensureMapImage(env: StageEnv, s: PluginSettings, map: string | undefined): Promise<{ path: string | null; warnings: string[] }> {
+  const warnings: string[] = [];
+  if (!map || map === "?") return { path: null, warnings };
+  await ensureMapImages(env, s, map, warnings);
+  const path = stagePaths(s, map).pngBg;
+  return { path: (await env.exists(path)) ? path : null, warnings };
+}
+
 /**
  * ステージのキャンバスを用意して、そのパスを返す。
  * ノート・画像は、なければ作る(あるものは触らない)。画像は公開 API から自分の Vault に保存する。
@@ -72,28 +104,7 @@ export async function ensureStageCanvas(env: StageEnv, s: PluginSettings, map: s
   const warnings: string[] = [];
   const p = stagePaths(s, map);
   await ensureBestPracticeNotes(env, s, map, undefined);
-  // 画像: 背景付き PNG と骨組みの SVG
-  const needPng = !(await env.exists(p.pngBg));
-  const needSvg = !(await env.exists(p.svg));
-  if (needPng || needSvg) {
-    try {
-      const info = parseMaps(await env.fetchJson(MAPS_API)).find((m) => m.name === map);
-      if (!info) warnings.push(`「${map}」は valorant-api.com にないので、画像なしで作りました`);
-      else {
-        await env.ensureFolder(p.pngBg.slice(0, p.pngBg.lastIndexOf("/")));
-        if (needSvg) await env.writeText(p.svg, buildSkeletonSvg(info));
-        if (needPng) {
-          const icon = await env.fetchBinary(info.icon);
-          const bg = info.background ? await env.fetchBinary(info.background).catch(() => null) : null;
-          let png = icon;
-          if (env.composeImage) png = await env.composeImage(bg, icon).catch(() => icon); // 合成できなければミニマップだけ
-          await env.writeBinary(p.pngBg, png);
-        }
-      }
-    } catch (e) {
-      warnings.push(`マップの画像を取得できませんでした(${e instanceof Error ? e.message : String(e)})。画像なしで作りました`);
-    }
-  }
+  await ensureMapImages(env, s, map, warnings);
   const images = { ...((await env.exists(p.pngBg)) ? { png: p.pngBg } : {}), ...((await env.exists(p.svg)) ? { svg: p.svg } : {}) };
   const fresh: CanvasData = buildMapCanvas({
     map, images, spotsPath: p.spots, tacticsPath: p.tactics, commonPath: bestPracticePaths(s, map, "").common,
