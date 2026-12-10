@@ -141,7 +141,7 @@ describe("ダッシュボードの統計・相関・色分け・期間・重ね�
     expect(applyFilter(pts, { range: { kind: "days", from: 2, to: 3 }, agents: [], maps: [] }).map((p) => p.day)).toEqual([2, 3]);
     expect(applyFilter(pts, { range: { kind: "days", from: 3, to: 2 }, agents: [], maps: [] }).map((p) => p.day)).toEqual([2, 3]);
   });
-  it.fails("buildOverlayModel: 試合ごとに特徴量の数だけ棒を作り、各特徴量は最大値が100%で、値のない棒は作らない [T-0243]", () => {
+  it("buildOverlayModel: 試合ごとに特徴量の数だけ棒を作り、各特徴量は最大値が100%で、値のない棒は作らない", () => {
     const pts = [pt(1, 1, { ps: 100, dmg_r: 50 }), pt(1, 2, { ps: 200, dmg_r: 100 }), pt(1, 3, { ps: 150 })];
     const m = buildOverlayModel(pts, ["ps", "dmg_r"], { width: 600 });
     expect(m.bars).toHaveLength(5);
@@ -155,7 +155,7 @@ describe("ダッシュボードの統計・相関・色分け・期間・重ね�
     expect(m.empty).toBe(false);
     expect(buildOverlayModel([pt(1, 1, {})], ["ps"], { width: 600 }).empty).toBe(true);
   });
-  it.fails("renderOverlaySvg: rect.mm-overlay-bar に data-metric・data-path・data-match・title を付ける [T-0243]", () => {
+  it("renderOverlaySvg: rect.mm-overlay-bar に data-metric・data-path・data-match・title を付ける", () => {
     const svg = renderOverlaySvg(buildOverlayModel([pt(1, 1, { ps: 100 }), pt(1, 2, { ps: 200 })], ["ps"], { width: 600 }));
     expect(svg.match(/<rect class="mm-overlay-bar"/g)).toHaveLength(2);
     expect(svg).toContain('data-metric="ps"');
