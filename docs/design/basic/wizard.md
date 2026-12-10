@@ -33,8 +33,9 @@ Issue #7 (T-0007) / 親の要件: #3 `docs/requirements/match-memo-plugin.md` / 
 | `goBack(state)` | 前の画面へ。入力は保つ | REQ-010 |
 | `suggestionsFromPrevious(previous)` | 前の試合の「次の試合で試すこと」 | REQ-012 |
 | `buildMatchMarkdown(state, templates)` | 保存する Markdown(見出し構成は Artifact 版と同じ) | REQ-020〜022 |
-| `validateScoreboardInput(input)` | 必須欠け・範囲外・数字でない値を欄ごとのエラーに。必須は result・score・agent・**ps**・k/d/a、**acs は任意**(0〜999)、**trade は任意**(0〜99) | REQ-030, 034 |
-| `toScoreboardValues(input)` | 文字列を数値にする(全角・「,」区切りを正規化) | REQ-036 |
+| `validateScoreboardInput(input)` | 値が `"?"`(`UNKNOWN_MARK`、不明)の欄は必須でも範囲でも検査しない。必須欠け・範囲外・数字でない値を欄ごとのエラーに。必須は result・score・agent・**ps**・k/d/a、**acs は任意**(0〜999)、**trade は任意**(0〜99) | REQ-030, 034 |
+| `toScoreboardValues(input)` | 文字列を数値にする(全角・「,」区切りを正規化)。`"?"` の欄は値にせず `unknown` に入れる(`score_ally`・`score_enemy`・`k`・`d`・`a` も個別に) | REQ-036, 039 |
+| `scoreboardToInput(values)` | 読み込んだ値を入力欄の文字列に直す(カードの「編集」で開くとき)。不明のキーは `"?"` | REQ-039, 046 |
 | `checkConsistency(values)` | 勝敗とスコアの矛盾の警告(保存は可) | REQ-035 |
 | `parsePaste(text)` | F4-4 のルールで値を拾い、拾えた欄のキーを返す。`PS｜K/D/A｜trade｜fb｜plants｜defuses` の1行は、1列目を **ps**、K/D/A の後ろを trade・fb・plants・defuses の順に**左詰め**で当てはめる(足りないのは末尾) | REQ-037, 038 |
 | `applyPaste(current, result)` | 拾えた欄だけを上書きする | REQ-037 |

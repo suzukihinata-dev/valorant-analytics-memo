@@ -4,6 +4,9 @@ import type { ScoreboardValues } from "../core/types";
 export type StepId = "info" | "briefing" | "result" | "analysis" | "freeform" | "confirm";
 export const STEP_ORDER: readonly StepId[] = ["info", "briefing", "result", "analysis", "freeform", "confirm"];
 
+/** 入力の文字列で「不明」(欠損値)を表す印。保存では `キー: ?`(T-0200)。 */
+export const UNKNOWN_MARK = "?";
+
 /** 入力欄の定義(設定で追加・削除・名前変更・並べ替えできる)。 */
 export interface FieldDef {
   id: string;

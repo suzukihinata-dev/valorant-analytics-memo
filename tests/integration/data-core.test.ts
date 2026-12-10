@@ -66,6 +66,19 @@ describe("scoreboard の解析・保存・計算(REQ-033, 040〜043)", () => {
   });
 });
 
+describe("不明 `?`(REQ-039)", () => {
+  it.fails("parseScoreboard / serializeScoreboard: `キー: ?` を不明として読み書きする [T-0200]", () => {
+    const body = "result: ?\nscore: ?\nps: ?\nkda: ?\nagent: セージ";
+    const p = parseScoreboard(body);
+    expect(p.unreadable).toEqual([]);
+    expect(p.values.ps).toBeUndefined();
+    expect(p.values.unknown).toEqual(expect.arrayContaining(["result", "score_ally", "score_enemy", "ps", "k", "d", "a"]));
+    expect(serializeScoreboard(p.values, p.unknownLines)).toBe(body);
+    // 値があれば値が優先される
+    expect(serializeScoreboard({ custom: {}, ps: 57, unknown: ["ps"] })).toBe("ps: 57");
+  });
+});
+
 describe("trade と PS(REQ-030, 040)", () => {
   it("parseScoreboard / serializeScoreboard: trade を知っているキーとして読み、ps・acs・kda・trade・econ の順で書く", () => {
     const p = parseScoreboard("econ: 3\ntrade: 2\nacs: 40\nkda: 1/8/7\nps: 57\nresult: VICTORY");

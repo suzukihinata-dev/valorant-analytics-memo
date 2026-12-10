@@ -94,3 +94,8 @@ export function checkConsistency(values: ScoreboardValues): Warning[] {
 export function isRequiredNumField(key: string): boolean {
   return NUM_RULES.find((r) => r.key === key)?.required ?? false;
 }
+
+/** 読み込んだ値(ブロック)を入力欄の文字列に直す。不明のキーは `"?"` にする(T-0200 のスタブ)。 */
+export function scoreboardToInput(_values: ScoreboardValues): ScoreboardInput {
+  throw new Error("not implemented");
+}

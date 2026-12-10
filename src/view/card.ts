@@ -11,6 +11,8 @@ export interface CardModel {
   grid: { label: string; value: number }[];
   /** 「読めない行があります(N行目)」。なければ null。 */
   unreadableNotice: string | null;
+  /** 「不明」と表示するキー(result、score、agent、map、ps、kda など。T-0200 で追加)。 */
+  unknown?: string[];
 }
 
 const GRID: { key: keyof ScoreboardValues; label: string }[] = [
