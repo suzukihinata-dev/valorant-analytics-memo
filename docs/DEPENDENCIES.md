@@ -30,6 +30,10 @@ flowchart LR
   i154 --> i156
 ```
 
+## v0.3.0 入力画面のエディター化
+
+Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
+
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
