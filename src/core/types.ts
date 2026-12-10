@@ -66,6 +66,8 @@ export interface MatchSection {
   text: string;
   /** セクション内の最初の scoreboard ブロックの本文(なければ undefined)。 */
   scoreboardBody?: string;
+  /** セクション内の最初の team ブロックの本文(他のメンバーのスコアボード。なければ undefined。REQ-115)。 */
+  teamBody?: string;
 }
 
 /** Vault への入出力の抽象(Obsidian 依存を core から切り離すため)。 */

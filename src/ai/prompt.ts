@@ -63,7 +63,8 @@ export function buildAiText(previous: MatchTexts | null, current: MatchTexts, in
 export interface DayAiInput {
   prevAnalysis: string;
   briefing: string;
-  matches: { matchNumber: number; scoreboard: string; reflection: string }[];
+  /** team: 他のメンバーのスコアボード(team ブロックの本文。なければ空文字。T-0267 で追加)。 */
+  matches: { matchNumber: number; scoreboard: string; team?: string; reflection: string }[];
   analysis: string;
 }
 /** Day のノートの本文から材料を取り出す。旧形式は、試合の中の `### ブリーフィング`・`### 分析` を拾う。 */
@@ -81,7 +82,7 @@ export function collectDayAiInput(prevDayText: string | null, dayText: string): 
     briefing: getDaySection(dayText, "ブリーフィング") || legacyBriefing,
     matches: dayMatches.map((m) => {
       const t = extractTexts(m.text);
-      return { matchNumber: m.matchNumber, scoreboard: t.scoreboard, reflection: reflections.get(m.matchNumber) ?? t.analysis };
+      return { matchNumber: m.matchNumber, scoreboard: t.scoreboard, ...((m.teamBody ?? "").trim() === "" ? {} : { team: (m.teamBody as string).trim() }), reflection: reflections.get(m.matchNumber) ?? t.analysis };
     }),
     analysis: getDaySection(dayText, "分析"),
   };
@@ -90,7 +91,7 @@ export function collectDayAiInput(prevDayText: string | null, dayText: string): 
 export function buildDayAiText(input: DayAiInput, instruction: string): string {
   const section = (title: string, body: string): string | null => (body.trim() === "" ? null : `## ${title}\n${body.trim()}`);
   const matchBlocks = input.matches.map((m) => {
-    const parts = [m.scoreboard.trim() === "" ? null : `### 対戦結果\n${m.scoreboard.trim()}`, m.reflection.trim() === "" ? null : `### 振り返り\n${m.reflection.trim()}`].filter((p): p is string => p !== null);
+    const parts = [m.scoreboard.trim() === "" ? null : `### 対戦結果\n${m.scoreboard.trim()}`, (m.team ?? "").trim() === "" ? null : `### 他のメンバー\n${(m.team as string).trim()}`, m.reflection.trim() === "" ? null : `### 振り返り\n${m.reflection.trim()}`].filter((p): p is string => p !== null);
     return parts.length === 0 ? null : `## ${m.matchNumber}戦目\n${parts.join("\n\n")}`;
   });
   const blocks = [

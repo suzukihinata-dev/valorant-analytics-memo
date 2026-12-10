@@ -101,7 +101,7 @@ describe("v0.9.0 他のメンバーのスコアボード", () => {
   ];
   const withTeam = () => buildMatchMarkdown({ ...createInitialState([], 1), step: "confirm", scoreboard: INPUT, team: members } as never, defaultTemplates());
 
-  it.fails("REQ-115 メンバーのスコアボードを team ブロックに保存し、読み込み・表示・AI コピーに使う [T-0267]", () => {
+  it("REQ-115 メンバーのスコアボードを team ブロックに保存し、読み込み・表示・AI コピーに使う", () => {
     const md = withTeam();
     expect(md).toContain("```team\n- name: Ann | agent: ジェット | ps: 80 | kda: 20/10/5 | trade: 2 | fb: 1 | plants: 0 | defuses: 0\n- name: Bob | agent: ソーヴァ | ps: ? | kda: 3/9/1\n```");
     const sec = splitMatches(md)[0] as unknown as { teamBody?: string };
@@ -120,7 +120,7 @@ describe("v0.9.0 他のメンバーのスコアボード", () => {
     const none = buildMatchMarkdown({ ...createInitialState([], 1), step: "confirm", scoreboard: INPUT } as never, defaultTemplates());
     expect(none).not.toContain("```team");
   });
-  it.fails("REQ-115 メンバーの入力チェック [T-0267]", () => {
+  it("REQ-115 メンバーの入力チェック", () => {
     const errors = (team as unknown as Record<string, Fn>).validateTeamInput([{ name: "Ann", ps: "abc" }]) as { field: string }[];
     expect(errors.map((e) => e.field)).toContain("team.0.ps");
   });
