@@ -534,7 +534,44 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     nav.append(next);
   }
   root.append(nav);
+  attachArrowNavigation(root);
   el.append(root);
+}
+
+/** 文字を入力する欄(チェックボックス・無効の欄を除く)。 */
+const TEXT_INPUTS = 'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not(:disabled)';
+/**
+ * 入力ボックスで ↓(または Enter)を押すと下の入力ボックスへ、↑(または Shift+Enter)で上へ移る(T-0371)。
+ * 行の中に入力欄が複数ある表(メンバー・敵チーム)では、同じ列の次の行へ移る。無効の欄は飛ばす。
+ * 複数行のテキスト欄・選択欄は、矢印キーを奪わない。
+ */
+function attachArrowNavigation(root: HTMLElement): void {
+  root.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Enter") return;
+    if (e.isComposing || (e as KeyboardEvent & { keyCode?: number }).keyCode === 229) return; // 日本語入力の変換の確定の Enter では移らない
+    const t = e.target;
+    if (!(t instanceof HTMLInputElement) || !t.matches(TEXT_INPUTS)) return;
+    // Enter は ↓ と同じ(Shift+Enter は ↑)
+    const dir = e.key === "ArrowUp" || (e.key === "Enter" && e.shiftKey) ? -1 : 1;
+    let next: HTMLInputElement | null = null;
+    const row = t.closest("tr");
+    const rowInputs = row ? Array.from(row.querySelectorAll<HTMLInputElement>(TEXT_INPUTS)) : [];
+    if (row && rowInputs.length > 1) {
+      const col = rowInputs.indexOf(t);
+      for (let r = (dir > 0 ? row.nextElementSibling : row.previousElementSibling) as HTMLElement | null; r; r = (dir > 0 ? r.nextElementSibling : r.previousElementSibling) as HTMLElement | null) {
+        const cands = Array.from(r.querySelectorAll<HTMLInputElement>(TEXT_INPUTS));
+        if (cands.length > col) { next = cands[col]; break; }
+      }
+    } else {
+      // 1行に1つの入力欄(数値表・追加の指標): 見た目の並び(DOM の順)で、1行に複数の入力欄がある表は除く
+      const all = Array.from(root.querySelectorAll<HTMLInputElement>(TEXT_INPUTS)).filter((i) => (i.closest("tr")?.querySelectorAll(TEXT_INPUTS).length ?? 1) <= 1);
+      next = all[all.indexOf(t) + dir] ?? null;
+    }
+    if (next === null) return;
+    e.preventDefault();
+    next.focus();
+    next.select();
+  });
 }
 
 export interface GraphHandlers {
