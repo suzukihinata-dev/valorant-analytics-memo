@@ -55,4 +55,11 @@ describe("ACS を画面から外す", () => {
     const body = serializeScoreboard(toScoreboardValues(scoreboardToInput(parsed.values)));
     expect(body).toContain("acs: 200");
   });
+  it("エコレーティングも今の Valorant に表示がないので、選択肢に出さない(ノートの値は消さない)", () => {
+    const withEcon = [pt(1, { econ: 80 }), pt(2, { econ: 90 })];
+    expect(graph(withEcon).querySelector('button.mm-chip[data-metric="econ"]')).toBeNull();
+    expect(dash(withEcon).querySelector('button[data-metric="econ"]')).toBeNull();
+    const body = serializeScoreboard(toScoreboardValues(scoreboardToInput(parseScoreboard("result: VICTORY\nps: 57\necon: 80\nkda: 1/2/3").values)));
+    expect(body).toContain("econ: 80");
+  });
 });

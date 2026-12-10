@@ -153,3 +153,9 @@ export function applyTableFilter(points: MatchPoint[], filter: TableFilter | und
   }
   return r;
 }
+
+/** 平均より標準偏差1つ分以上悪いか(アンダーパフォーム。デス数などは大きいほど悪い)。値がない・標準偏差が出せないときは偽。 */
+export function isUnderperform(value: number | null, stats: MetricStats, lowerIsBetter = false): boolean {
+  const c = classifyCell(value, stats, lowerIsBetter);
+  return c.tone === "bad" && classifyCell(value, stats, !lowerIsBetter).strong;
+}
