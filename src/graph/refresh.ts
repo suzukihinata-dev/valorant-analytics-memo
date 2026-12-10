@@ -186,3 +186,19 @@ export async function loadDashboardState(store: KeyValueStore): Promise<Dashboar
 export async function saveDashboardState(store: KeyValueStore, state: DashboardState): Promise<void> {
   await store.save({ ...(await store.load()), [DASHBOARD_KEY]: JSON.parse(JSON.stringify(state)) });
 }
+
+/** 保存した設定(ダッシュボード・グラフの状態)の中の特徴量 ID を、新しい名前に移す(元は変えない)。ヒートマップの非表示の組(pairKey)も並べ直す。 */
+export function renameMetricRefs<T>(value: T, from: string, to: string): T {
+  const map = (v: unknown): unknown => {
+    if (typeof v === "string") {
+      if (v === from) return to;
+      if (!v.includes("\t")) return v;
+      const [a, b] = v.split("\t").map((x) => (x === from ? to : x));
+      return a <= b ? `${a}\t${b}` : `${b}\t${a}`;
+    }
+    if (Array.isArray(v)) return v.map(map);
+    if (typeof v === "object" && v !== null) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, map(x)]));
+    return v;
+  };
+  return map(value) as T;
+}

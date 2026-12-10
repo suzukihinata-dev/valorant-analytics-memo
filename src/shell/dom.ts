@@ -12,7 +12,7 @@ import { applyDerived, formulaNames } from "../graph/formula";
 import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, applyTableFilter, performanceOf, isSignificant, pairKey, relatedOpacity, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
 import { buildRadarModel, defaultRadar, renderRadarSvg } from "../graph/radar";
 import { computeSummary } from "../graph/summary";
-import { addDerived, removeDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
+import { addDerived, removeDerived, renameCustom, updateDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
 import type { Condition, DashboardState, MissingFilter, DashboardView, NamedView, DerivedDef, Filter, GraphViewState, MatchPoint } from "../graph/types";
 
 export interface WizardHandlers {
@@ -811,13 +811,18 @@ function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewSt
 }
 
 /** 設定画面を描く。変更のたびに onChange を呼ぶ。 */
-export function renderSettings(el: HTMLElement, settings: PluginSettings, onChange: (next: PluginSettings) => void): void {
+export interface SettingsHooks {
+  /** 特徴量の名前を変えたとき(保存済みの設定やノートの値を新しい名前に移すため。T-0323 で追加)。 */
+  onRenameMetric?(kind: "custom" | "derived", from: string, to: string): void;
+}
+export function renderSettings(el: HTMLElement, settings: PluginSettings, onChange: (next: PluginSettings) => void, hooks: SettingsHooks = {}, editing: { kind: "custom" | "derived"; name: string } | null = null): void {
   let cur = settings;
   const apply = (next: PluginSettings, rerender = false) => {
     cur = next;
     onChange(cur);
-    if (rerender) renderSettings(el, cur, onChange);
+    if (rerender) renderSettings(el, cur, onChange, hooks);
   };
+  const edit = (kind: "custom" | "derived", name: string | null) => renderSettings(el, cur, onChange, hooks, name === null ? null : { kind, name });
   el.replaceChildren();
   const root = node("div", "mm-settings");
   const row = (label: string, control: HTMLElement) => {
@@ -834,9 +839,32 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
   const metrics = node("div", "mm-setting-metrics");
   cur.customMetrics.forEach((name, i) => {
     const line = node("div", "mm-metric-row");
+    if (editing?.kind === "custom" && editing.name === name) {
+      // 名前の編集(ノートに書いてある値も新しい名前に移す)
+      const input = document.createElement("input");
+      input.className = "mm-metric-edit-name";
+      input.value = name;
+      const err = node("div", "mm-metric-edit-error mm-error", "");
+      const save = node("button", "mm-metric-save", "保存");
+      save.addEventListener("click", () => {
+        const r = renameCustom(cur, name, input.value);
+        if (r.error !== null) { err.textContent = r.error; return; }
+        const to = input.value.trim();
+        apply(r.settings);
+        if (to !== name) hooks.onRenameMetric?.("custom", name, to);
+        edit("custom", null);
+      });
+      const cancel = node("button", "mm-metric-cancel", "キャンセル");
+      cancel.addEventListener("click", () => edit("custom", null));
+      line.append(input, save, cancel, node("div", "mm-metric-edit-note mm-derived-hint", "名前を変えると、ノートの scoreboard に書いてあるこの特徴量の値と、ダッシュボード・グラフの保存設定も新しい名前に書き換えます。"), err);
+      metrics.append(line);
+      return;
+    }
+    const editBtn = node("button", "mm-metric-edit", "編集");
+    editBtn.addEventListener("click", () => edit("custom", name));
     const del = node("button", "mm-remove-metric", "削除");
     del.addEventListener("click", () => apply({ ...cur, customMetrics: cur.customMetrics.filter((_, j) => j !== i) }, true));
-    line.append(node("span", "mm-metric-name", name), del);
+    line.append(node("span", "mm-metric-name", name), editBtn, del);
     metrics.append(line);
   });
   const newMetric = document.createElement("input");
@@ -856,9 +884,35 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
   derived.append(node("span", "mm-setting-label", "計算で作る特徴量"));
   for (const d of cur.derivedMetrics) {
     const line = node("div", "mm-derived-row");
+    if (editing?.kind === "derived" && editing.name === d.name) {
+      // 名前と式の編集
+      const eName = document.createElement("input");
+      eName.className = "mm-derived-edit-name";
+      eName.value = d.name;
+      const eFormula = document.createElement("input");
+      eFormula.className = "mm-derived-edit-formula";
+      eFormula.value = d.formula;
+      const eErr = node("div", "mm-derived-error mm-error", "");
+      const save = node("button", "mm-derived-save", "保存");
+      save.addEventListener("click", () => {
+        const r = updateDerived(cur, d.name, eName.value, eFormula.value);
+        if (r.error !== null) { eErr.textContent = r.error; return; }
+        const to = eName.value.trim();
+        apply(r.settings);
+        if (to !== d.name) hooks.onRenameMetric?.("derived", d.name, to);
+        edit("derived", null);
+      });
+      const cancel = node("button", "mm-derived-cancel", "キャンセル");
+      cancel.addEventListener("click", () => edit("derived", null));
+      line.append(eName, eFormula, save, cancel, eErr);
+      derived.append(line);
+      continue;
+    }
+    const editBtn = node("button", "mm-derived-edit", "編集");
+    editBtn.addEventListener("click", () => edit("derived", d.name));
     const del = node("button", "mm-derived-remove", "削除");
     del.addEventListener("click", () => apply(removeDerived(cur, d.name), true));
-    line.append(node("span", "mm-derived-name-text", d.name), node("span", "mm-derived-formula-text", d.formula), del);
+    line.append(node("span", "mm-derived-name-text", d.name), node("span", "mm-derived-formula-text", d.formula), editBtn, del);
     derived.append(line);
   }
   const dName = document.createElement("input");

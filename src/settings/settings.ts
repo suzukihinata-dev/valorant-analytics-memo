@@ -144,6 +144,32 @@ export function addDerived(s: PluginSettings, name: string, formula: string): { 
   if (!parsed.ok) return fail(parsed.error);
   return { settings: { ...s, derivedMetrics: [...s.derivedMetrics, { name: n, formula: f }] }, error: null };
 }
+/** 計算で作る特徴量の名前と式を変える(位置は変わらない)。誤りは error に理由を入れ、設定は変えない。 */
+export function updateDerived(s: PluginSettings, oldName: string, name: string, formula: string): { settings: PluginSettings; error: string | null } {
+  const n = name.trim();
+  const f = formula.trim();
+  const fail = (error: string) => ({ settings: s, error });
+  if (!s.derivedMetrics.some((d) => d.name === oldName)) return fail(`「${oldName}」という特徴量がありません`);
+  if (n === "") return fail("名前を入力してください");
+  if (allMetrics([]).some((m) => m.id === n) || s.customMetrics.includes(n) || s.derivedMetrics.some((d) => d.name === n && d.name !== oldName)) return fail(`「${n}」はすでにある特徴量の名前です`);
+  const parsed = parseFormula(f, formulaNames(s.customMetrics));
+  if (!parsed.ok) return fail(parsed.error);
+  return { settings: { ...s, derivedMetrics: s.derivedMetrics.map((d) => (d.name === oldName ? { name: n, formula: f } : d)) }, error: null };
+}
+/** 手入力の特徴量の名前を変える(位置は変わらない)。計算式で使われていて式が読めなくなるときは変えない。 */
+export function renameCustom(s: PluginSettings, oldName: string, name: string): { settings: PluginSettings; error: string | null } {
+  const n = name.trim();
+  const fail = (error: string) => ({ settings: s, error });
+  if (!s.customMetrics.includes(oldName)) return fail(`「${oldName}」という特徴量がありません`);
+  if (n === "") return fail("名前を入力してください");
+  if (n === oldName) return { settings: s, error: null };
+  if (allMetrics([]).some((m) => m.id === n) || s.customMetrics.includes(n) || s.derivedMetrics.some((d) => d.name === n)) return fail(`「${n}」はすでにある特徴量の名前です`);
+  const customMetrics = s.customMetrics.map((c) => (c === oldName ? n : c));
+  for (const d of s.derivedMetrics) {
+    if (!parseFormula(d.formula, formulaNames(customMetrics)).ok) return fail(`「${oldName}」は計算式「${d.name}」で使われているため変えられません。先に式を直してください`);
+  }
+  return { settings: { ...s, customMetrics }, error: null };
+}
 /** 計算で作る特徴量を消す(元は変更しない)。 */
 export function removeDerived(s: PluginSettings, name: string): PluginSettings {
   return { ...s, derivedMetrics: s.derivedMetrics.filter((d) => d.name !== name) };
