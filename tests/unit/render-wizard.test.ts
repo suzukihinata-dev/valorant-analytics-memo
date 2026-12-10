@@ -120,6 +120,19 @@ describe("renderWizardStep", () => {
     expect(sel.classList.contains("mm-invalid")).toBe(true);
     expect(sel.nextElementSibling?.textContent).toBe("エージェントを選んでください");
   });
+  it.fails("result の画面の数値欄の順が PS、キル、…、トレード、ファースト・キル、設置、解除、ACS の順で、econ の欄がない [T-0187]", () => {
+    const { el } = mount(base("result"));
+    const keys = Array.from(el.querySelectorAll("table.mm-num-table input")).map((i) => (i as HTMLElement).dataset.field);
+    expect(keys.slice(0, 11)).toEqual(["score_ally", "score_enemy", "ps", "k", "d", "a", "trade", "fb", "plants", "defuses", "acs"]);
+    expect(keys).not.toContain("econ");
+  });
+  it.fails("必須の印(「*」)は PS にあり、ACS・トレードにはない [T-0187]", () => {
+    const { el } = mount(base("result"));
+    const th = (k: string) => q(el, `table.mm-num-table [data-field="${k}"]`).closest("tr")!.querySelector("th")!.textContent;
+    expect(th("ps")).toContain("*");
+    expect(th("acs")).not.toContain("*");
+    expect(th("trade")).not.toContain("*");
+  });
   it("欄の入力で onChange を新しい state で呼ぶ", () => {
     const m = mount(base("result"));
     const input = q<HTMLInputElement>(m.el, '[data-field="acs"]');
