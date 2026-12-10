@@ -1018,6 +1018,17 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
     r.append(node("span", "mm-derived-hint", note));
     root.append(r);
   };
+  const formatSel = document.createElement("select");
+  formatSel.name = "stageFormat";
+  for (const [v, label] of [["excalidraw", "Excalidraw(マップの上に描ける。Excalidraw プラグインが必要)"], ["canvas", "Canvas(Obsidian 標準)"]]) {
+    const o = document.createElement("option");
+    o.value = v;
+    o.textContent = label;
+    formatSel.append(o);
+  }
+  formatSel.value = cur.stageFormat;
+  formatSel.addEventListener("change", () => apply({ ...cur, stageFormat: formatSel.value === "canvas" ? "canvas" : "excalidraw" }));
+  root.append(row("ステージのページの形式", formatSel));
   textSetting("canvasFolder", "ステージのキャンバスのフォルダ", "canvasFolder", "マップごとのキャンバス・画像・定点と基本戦術のメモを置きます");
   textSetting("bestPracticeFolder", "ベストプラクティスのフォルダ", "bestPracticeFolder", "共通とピック(エージェント)のメモを置きます");
   textSetting("afkMetric", "AFK の特徴量の名前", "afkMetric", "手入力の特徴量の名前。試合結果の画面に入力欄が常に出ます(登録は不要)。0より大きい試合を「不利な状況」として、参考の戦いを選びます");
