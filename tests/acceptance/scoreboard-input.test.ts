@@ -23,12 +23,20 @@ describe("F4 スコアボードの入力", () => {
     expect(fields({ ...INPUT, result: "WIN" })).toEqual(["result"]);
     expect(toScoreboardValues({ ...INPUT, custom: { x: "3" } }).custom).toEqual({ x: 3 });
   });
-  it("REQ-031 数値欄の格子とレスポンシブ", () => {
-    expect(css).toMatch(/\.mm-grid[^}]*repeat\(4, 1fr\)/);
-    expect(css).toMatch(/@media \(max-width: 600px\)[^@]*\.mm-grid[^}]*repeat\(2, 1fr\)/);
+  it.fails("REQ-031 数値欄のテーブル表示 [T-0151]", () => {
     const el = document.createElement("div");
     renderWizardStep(el, { ...createInitialState([], 1), step: "result" }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
-    expect(el.querySelector(".mm-grid")).not.toBeNull();
+    const table = el.querySelector("table.mm-num-table");
+    expect(table).not.toBeNull();
+    const rows = Array.from(table!.querySelectorAll("tbody tr"));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) {
+      expect(r.querySelectorAll("th")).toHaveLength(1);
+      expect(r.querySelectorAll("td input")).toHaveLength(1);
+    }
+    expect(el.querySelector(".mm-grid")).toBeNull();
+    expect(rows.find((r) => r.querySelector("input")?.getAttribute("data-field") === "acs")?.querySelector("th")?.textContent).toContain("*");
+    expect(css).not.toMatch(/\.mm-num-table[^}]*overflow-x/);
   });
   it("REQ-032 任意項目の空欄は保存しない", () => {
     const body = serializeScoreboard(toScoreboardValues({ ...INPUT, map: "", econ: "", dmg_r: "" }));
