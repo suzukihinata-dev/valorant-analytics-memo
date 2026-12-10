@@ -4,6 +4,7 @@ import type { FieldError, StepTemplate, WizardState } from "../wizard/types";
 import { buildMatchMarkdown, type DayReference } from "../wizard/flow";
 import { isRequiredNumField } from "../wizard/validation";
 import { attachFastTooltip, hideTooltip } from "./tooltip";
+import { defaultSides, parseRounds, serializeRounds, summarizeRounds, type RoundRecord } from "../core/rounds";
 import { TEAM_MAX, type TeamMember } from "../core/team";
 import { UNKNOWN_MARK } from "../wizard/types";
 import { allMetrics, applyFilter, categoryMetrics, metricLabel, metricValue, sortPoints, WIN_METRIC, type SortKey } from "../graph/aggregate";
@@ -76,6 +77,18 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
       grid.append(cell);
     }
     root.append(grid);
+  }
+  if (card.rounds && card.rounds.length > 0) {
+    // ラウンドごとの経過(勝ち=緑・負け=赤、攻撃/守りの文字つき)と、攻撃・防衛の勝ち負け(T-0341)
+    const box = node("div", "mm-card-rounds");
+    const strip = node("div", "mm-rounds-strip");
+    card.rounds.forEach((r, i) => {
+      const cell = node("span", `mm-round-cell ${r.win === true ? "mm-round-win" : r.win === false ? "mm-round-loss" : "mm-round-unknown"}`, r.side === "A" ? "攻" : "守");
+      cell.title = `${i + 1}ラウンド目 ${r.side === "A" ? "攻撃" : "防衛"} ${r.win === true ? "勝ち" : r.win === false ? "負け" : "不明"}`;
+      strip.append(cell);
+    });
+    box.append(strip, node("div", "mm-rounds-summary", roundsSummaryText(card.rounds)));
+    root.append(box);
   }
   if (card.unreadableNotice !== null) root.append(node("div", "mm-notice", card.unreadableNotice));
   const edit = node("button", "mm-edit", "編集");
@@ -323,6 +336,94 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     return box;
   };
 
+  // ラウンドごとの勝敗(攻撃/防衛)を、横長の表のボタンで記録する(T-0341)
+  const roundsEditor = (): HTMLElement => {
+    const box = node("div", "mm-rounds");
+    const draw = () => {
+      box.replaceChildren();
+      const start = cur.scoreboard.start_side === "attack" || cur.scoreboard.start_side === "defense" ? (cur.scoreboard.start_side as "attack" | "defense") : null;
+      const tokens = parseRounds((cur.scoreboard.rounds as string | undefined) ?? "") ?? [];
+      const count = tokens.length >= 24 ? Math.min(tokens.length + 1, 50) : 24;
+      const sides = defaultSides(start ?? "attack", count);
+      const commit = (next: RoundRecord[], startSide: "attack" | "defense" | null = start) => {
+        const kept = [...next];
+        while (kept.length > 0 && kept[kept.length - 1].win === null && kept[kept.length - 1].side === defaultSides(startSide ?? "attack", kept.length)[kept.length - 1]) kept.pop(); // 末尾の「不明」は落とす
+        update({ ...cur, scoreboard: { ...cur.scoreboard, ...(startSide ? { start_side: startSide } : {}), rounds: serializeRounds(kept) } });
+        draw();
+      };
+      const at = (i: number): RoundRecord => tokens[i] ?? { side: sides[i], win: null };
+      const filled = (i: number): RoundRecord[] => {
+        const next = [...tokens];
+        while (next.length <= i) next.push({ side: sides[next.length], win: null });
+        return next;
+      };
+      box.append(node("div", "mm-rounds-title", "ラウンドの記録"));
+      const startRow = node("div", "mm-rounds-start");
+      startRow.append(node("span", "mm-filter-label", "開始サイド"));
+      for (const [v, label] of [["attack", "攻撃スタート"], ["defense", "防衛スタート"]] as const) {
+        const b = node("button", `mm-start-side${start === v ? " mm-on" : ""}`, label);
+        b.dataset.side = v;
+        b.addEventListener("click", () => commit(tokens.map((t, i) => ({ ...t, side: defaultSides(v, Math.max(tokens.length, 1))[i] })), v));
+        startRow.append(b);
+      }
+      const clear = node("button", "mm-rounds-clear", "クリア");
+      clear.addEventListener("click", () => commit([]));
+      startRow.append(clear);
+      if (start === null) startRow.append(node("span", "mm-filter-note", "先に開始サイドを選んでください"));
+      box.append(startRow);
+      const scroll = node("div", "mm-rounds-scroll");
+      const table = node("table", "mm-rounds-table");
+      const head = document.createElement("tr");
+      head.append(node("th", "", "ラウンド"));
+      for (let i = 0; i < count; i++) head.append(node("th", i === 11 || i === 23 ? "mm-half-end" : "", String(i + 1)));
+      const thead = document.createElement("thead");
+      thead.append(head);
+      const rowOf = (label: string, cell: (i: number) => HTMLElement) => {
+        const tr = document.createElement("tr");
+        tr.append(node("th", "", label));
+        for (let i = 0; i < count; i++) {
+          const td = document.createElement("td");
+          if (i === 11 || i === 23) td.className = "mm-half-end";
+          td.append(cell(i));
+          tr.append(td);
+        }
+        return tr;
+      };
+      const tbody = document.createElement("tbody");
+      tbody.append(
+        rowOf("サイド", (i) => {
+          const b = node("button", `mm-round-side mm-side-${at(i).side === "A" ? "atk" : "def"}`, start === null ? "−" : at(i).side === "A" ? "攻" : "守") as HTMLButtonElement;
+          b.dataset.round = String(i + 1);
+          b.disabled = start === null;
+          b.addEventListener("click", () => { const next = filled(i); next[i] = { ...next[i], side: next[i].side === "A" ? "D" : "A" }; commit(next); });
+          return b;
+        }),
+        rowOf("勝ち", (i) => {
+          const b = node("button", `mm-round-win${at(i).win === true ? " mm-on" : ""}`, "勝") as HTMLButtonElement;
+          b.dataset.round = String(i + 1);
+          b.disabled = start === null;
+          b.addEventListener("click", () => { const next = filled(i); next[i] = { ...next[i], win: next[i].win === true ? null : true }; commit(next); });
+          return b;
+        }),
+        rowOf("負け", (i) => {
+          const b = node("button", `mm-round-loss${at(i).win === false ? " mm-on" : ""}`, "負") as HTMLButtonElement;
+          b.dataset.round = String(i + 1);
+          b.disabled = start === null;
+          b.addEventListener("click", () => { const next = filled(i); next[i] = { ...next[i], win: next[i].win === false ? null : false }; commit(next); });
+          return b;
+        }),
+      );
+      table.append(thead, tbody);
+      scroll.append(table);
+      box.append(scroll);
+      box.append(node("div", "mm-rounds-summary", roundsSummaryText(tokens)));
+      const err = errorOf("rounds");
+      if (err) box.append(node("div", "mm-error", err.message));
+    };
+    draw();
+    return box;
+  };
+
   el.replaceChildren();
   const root = node("div", "mm-wizard");
   root.dataset.step = state.step;
@@ -355,6 +456,7 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     const rerr = errorOf("result");
     if (rerr) root.append(node("div", "mm-error", rerr.message));
     root.append(choiceSelect("agent", "エージェント"), choiceSelect("map", "マップ"));
+    root.append(roundsEditor());
     // 追加した特徴量(手入力。AFK など)は、長い数値表の下に埋もれないよう、見出しをつけて数値表の上に出す
     if ((options.customMetrics ?? []).length > 0) {
       const section = node("div", "mm-custom-section");
@@ -593,6 +695,12 @@ function legend(items: [swatch: "green" | "red" | "gray" | "strong" | "dot" | "t
     box.append(item);
   }
   return box;
+}
+
+/** 「攻撃 7勝5敗 / 防衛 6勝4敗 / 計 13-9」の形の集計の文章。 */
+function roundsSummaryText(rounds: RoundRecord[]): string {
+  const s = summarizeRounds(rounds);
+  return `攻撃 ${s.atk.w}勝${s.atk.l}敗 / 防衛 ${s.def.w}勝${s.def.l}敗 / 計 ${s.total.w}-${s.total.l}`;
 }
 
 /** 他のメンバーのスコアボードの表(閲覧モード。メンバーがいなければ何も描かない。REQ-115)。 */

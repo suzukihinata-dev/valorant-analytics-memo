@@ -2,6 +2,7 @@
 import { loadMatches } from "../core/note";
 import { computeDerived, parseScoreboard } from "../core/scoreboard";
 import type { NoteStore } from "../core/types";
+import { summarizeRounds } from "../core/rounds";
 import type { Condition, Filter, MatchPoint, MetricId, MissingFilter } from "./types";
 
 export interface MetricDef { id: MetricId; label: string }
@@ -13,6 +14,8 @@ const BASE_METRICS: MetricDef[] = [
   { id: "kill_r", label: "調整済みキル/R" }, { id: "death_r", label: "調整済みデス/R" }, { id: "trade_r", label: "トレード/R" },
   { id: "assist_r", label: "アシスト/R" }, { id: "ability_r", label: "補助系使用量/R" }, { id: "plant_r", label: "スパイク設置/R" },
   { id: "defuse_r", label: "スパイク解除/R" },
+  { id: "atk_w", label: "攻撃ラウンド勝ち" }, { id: "atk_l", label: "攻撃ラウンド負け" }, { id: "def_w", label: "防衛ラウンド勝ち" }, { id: "def_l", label: "防衛ラウンド負け" },
+  { id: "atk_wr", label: "攻撃勝率(%)" }, { id: "def_wr", label: "防衛勝率(%)" },
 ];
 
 export function allMetrics(custom: string[]): MetricDef[] {
@@ -45,6 +48,14 @@ export function categoryMetrics(points: MatchPoint[]): MetricDef[] {
 /** 試合の指標の値。欠けていれば null。K/D は自動計算。 */
 export function metricValue(point: MatchPoint, metric: MetricId): number | null {
   const v = point.values;
+  if (/^(atk|def)_(w|l|wr)$/.test(metric)) {
+    // ラウンドごとの記録(攻撃/防衛)から出す特徴量。記録がなければ値なし
+    if (!v.rounds || v.rounds.length === 0) return null;
+    const s = summarizeRounds(v.rounds);
+    const side = metric.startsWith("atk") ? s.atk : s.def;
+    if (metric.endsWith("_wr")) return side.w + side.l === 0 ? null : (side.w / (side.w + side.l)) * 100;
+    return metric.endsWith("_w") ? side.w : side.l;
+  }
   if (metric === WIN_METRIC) return v.result === "VICTORY" ? 1 : v.result === "DEFEAT" ? 0 : null;
   if (metric.startsWith(AGENT_PREFIX)) return v.agent === undefined ? null : v.agent === metric.slice(AGENT_PREFIX.length) ? 1 : 0;
   if (metric.startsWith(MAP_PREFIX)) return v.map === undefined ? null : v.map === metric.slice(MAP_PREFIX.length) ? 1 : 0;

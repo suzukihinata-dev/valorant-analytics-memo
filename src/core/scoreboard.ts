@@ -1,9 +1,10 @@
 /** scoreboard ブロックの解析・保存・自動計算(REQ-033, 040〜043)。 */
+import { parseRounds, serializeRounds } from "./rounds";
 import type { DerivedValues, ParsedScoreboard, ScoreboardValues, UnreadableLine } from "./types";
 
 /** F4-1 の保存順のキー(custom.<名前> は最後)。 */
 export const SCOREBOARD_KEY_ORDER: readonly string[] = [
-  "result", "score", "agent", "map", "ps", "acs", "kda", "trade", "econ", "fb", "plants", "defuses",
+  "result", "score", "agent", "map", "start_side", "rounds", "ps", "acs", "kda", "trade", "econ", "fb", "plants", "defuses",
   "dmg_r", "kill_r", "death_r", "trade_r", "assist_r", "ability_r", "plant_r", "defuse_r",
 ];
 
@@ -42,7 +43,7 @@ export function parseScoreboard(body: string): ParsedScoreboard {
     const bad = () => unreadable.push({ line: i + 1, text: line });
     const v = values as unknown as Record<string, unknown>;
     // `キー: ?` はデータを持っていない(不明)という明示。score は score_ally・score_enemy、kda は k・d・a を不明にする
-    if (val === "?" && (key === "result" || key === "score" || key === "kda" || STRING_KEYS.includes(key) || NUMBER_KEYS.includes(key))) {
+    if (val === "?" && (key === "result" || key === "score" || key === "kda" || key === "rounds" || key === "start_side" || STRING_KEYS.includes(key) || NUMBER_KEYS.includes(key))) {
       for (const k of key === "score" ? ["score_ally", "score_enemy"] : key === "kda" ? ["k", "d", "a"] : [key]) unknown.add(k);
       return;
     }
@@ -55,6 +56,11 @@ export function parseScoreboard(body: string): ParsedScoreboard {
     } else if (key === "kda") {
       const m = /^(\d+)\s*\/\s*(\d+)\s*\/\s*(\d+)$/.exec(val);
       if (m) { values.k = Number(m[1]); values.d = Number(m[2]); values.a = Number(m[3]); } else bad();
+    } else if (key === "start_side") {
+      if (val === "attack" || val === "defense") values.start_side = val; else bad();
+    } else if (key === "rounds") {
+      const r = parseRounds(val);
+      if (r !== null && r.length > 0) values.rounds = r; else bad();
     } else if (STRING_KEYS.includes(key)) {
       v[key] = val;
     } else if (NUMBER_KEYS.includes(key)) {
@@ -85,6 +91,9 @@ export function serializeScoreboard(values: ScoreboardValues, unknownLines: stri
     } else if (key === "kda") {
       if (values.k !== undefined && values.d !== undefined && values.a !== undefined) out.push(`kda: ${values.k}/${values.d}/${values.a}`);
       else if (unk.has("k") || unk.has("d") || unk.has("a")) out.push("kda: ?");
+    } else if (key === "rounds") {
+      if (values.rounds && values.rounds.length > 0) out.push(`rounds: ${serializeRounds(values.rounds)}`);
+      else if (unk.has("rounds")) out.push("rounds: ?");
     } else if (v[key] !== undefined) {
       out.push(`${key}: ${v[key]}`);
     } else if (unk.has(key)) {

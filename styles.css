@@ -260,3 +260,26 @@
 
 .mm-custom-section { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m, 8px); }
 .mm-custom-title { font-weight: 600; }
+
+/* ラウンドの記録 */
+.mm-rounds { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m, 8px); }
+.mm-rounds-title { font-weight: 600; }
+.mm-rounds-start { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mm-start-side.mm-on { background: var(--interactive-accent); color: var(--text-on-accent); }
+.mm-rounds-scroll { overflow-x: auto; }
+.mm-rounds-table { border-collapse: collapse; }
+.mm-rounds-table th { font-weight: normal; color: var(--text-muted); font-size: var(--font-ui-smaller); padding: 2px 3px; text-align: center; white-space: nowrap; }
+.mm-rounds-table td { padding: 2px 2px; text-align: center; }
+.mm-rounds-table .mm-half-end { border-right: 2px solid var(--background-modifier-border); }
+.mm-rounds-table button { min-width: 2.1em; padding: 4px 2px; font-size: var(--font-ui-small); }
+.mm-rounds-table button.mm-round-win.mm-on { background: var(--color-green); color: var(--text-on-accent); }
+.mm-rounds-table button.mm-round-loss.mm-on { background: var(--color-red); color: var(--text-on-accent); }
+.mm-rounds-table button.mm-side-atk { color: var(--color-orange); }
+.mm-rounds-table button.mm-side-def { color: var(--color-blue); }
+.mm-rounds-summary { color: var(--text-muted); font-size: var(--font-ui-small); }
+.mm-card-rounds { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.mm-rounds-strip { display: flex; flex-wrap: wrap; gap: 3px; }
+.mm-round-cell { display: inline-block; min-width: 1.6em; padding: 2px 3px; border-radius: 4px; text-align: center; font-size: var(--font-ui-smaller); color: var(--text-on-accent); }
+.mm-round-cell.mm-round-win { background: var(--color-green); }
+.mm-round-cell.mm-round-loss { background: var(--color-red); }
+.mm-round-cell.mm-round-unknown { background: var(--background-modifier-border); color: var(--text-muted); }

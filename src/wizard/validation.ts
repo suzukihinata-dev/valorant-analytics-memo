@@ -1,4 +1,5 @@
 /** 対戦結果の入力チェック(REQ-030, 034, 035, 036)。 */
+import { parseRounds, serializeRounds, summarizeRounds } from "../core/rounds";
 import { normalizeDecimal } from "../core/scoreboard";
 import type { ScoreboardValues } from "../core/types";
 import { UNKNOWN_MARK, type FieldError, type ScoreboardInput, type Warning } from "./types";
@@ -56,6 +57,8 @@ export function validateScoreboardInput(input: ScoreboardInput): FieldError[] {
     else if (r.integer && !Number.isInteger(n)) errors.push({ field: r.key, message: `${r.label}は整数で入力してください` });
     else if (n < r.min || n > r.max) errors.push({ field: r.key, message: `${r.label}は${r.min}〜${r.max}の範囲で入力してください` });
   }
+  if (text("rounds") !== "" && !unknown("rounds") && parseRounds(text("rounds")) === null) errors.push({ field: "rounds", message: "ラウンドの記録を読み取れません(例: A+ A- D+)" });
+  if (text("start_side") !== "" && !unknown("start_side") && !["attack", "defense"].includes(text("start_side"))) errors.push({ field: "start_side", message: "開始サイドは 攻撃 / 防衛 のいずれかです" });
   const custom = (input as { custom?: Record<string, string> }).custom ?? {};
   for (const [name, v] of Object.entries(custom)) {
     if (v.trim() !== "" && normalizeDecimal(v) === null) errors.push({ field: `custom.${name}`, message: `${name}は数字で入力してください` });
@@ -82,6 +85,13 @@ export function toScoreboardValues(input: ScoreboardInput): ScoreboardValues {
     const n = normalizeDecimal(text(r.key));
     if (n !== null) v[r.key] = n;
   }
+  if (text("start_side") === UNKNOWN_MARK) unknown.push("start_side");
+  else if (text("start_side") === "attack" || text("start_side") === "defense") values.start_side = text("start_side") as "attack" | "defense";
+  if (text("rounds") === UNKNOWN_MARK) unknown.push("rounds");
+  else {
+    const r = parseRounds(text("rounds"));
+    if (r !== null && r.length > 0) values.rounds = r;
+  }
   if (unknown.length > 0) values.unknown = unknown;
   const custom = (input as { custom?: Record<string, string> }).custom ?? {};
   for (const [name, t] of Object.entries(custom)) {
@@ -94,11 +104,16 @@ export function toScoreboardValues(input: ScoreboardInput): ScoreboardValues {
 /** 勝敗とスコアの矛盾の警告(保存はできる)。 */
 export function checkConsistency(values: ScoreboardValues): Warning[] {
   const { result, score_ally: a, score_enemy: e } = values;
-  if (result === undefined || a === undefined || e === undefined) return [];
-  if (result === "VICTORY" && a <= e) return [{ message: `結果は VICTORY ですが、味方スコア(${a})が敵スコア(${e})以下です` }];
-  if (result === "DEFEAT" && a >= e) return [{ message: `結果は DEFEAT ですが、味方スコア(${a})が敵スコア(${e})以上です` }];
-  if (result === "DRAW" && a !== e) return [{ message: `結果は DRAW ですが、味方スコア(${a})と敵スコア(${e})が等しくありません` }];
-  return [];
+  const warnings: Warning[] = [];
+  if (values.rounds && values.rounds.length > 0 && a !== undefined && e !== undefined && values.rounds.every((r) => r.win !== null)) {
+    const t = summarizeRounds(values.rounds).total;
+    if (t.w !== a || t.l !== e) warnings.push({ message: `ラウンドの記録(${t.w}-${t.l})がスコア(${a}-${e})と合っていません` });
+  }
+  if (result === undefined || a === undefined || e === undefined) return warnings;
+  if (result === "VICTORY" && a <= e) warnings.push({ message: `結果は VICTORY ですが、味方スコア(${a})が敵スコア(${e})以下です` });
+  if (result === "DEFEAT" && a >= e) warnings.push({ message: `結果は DEFEAT ですが、味方スコア(${a})が敵スコア(${e})以上です` });
+  if (result === "DRAW" && a !== e) warnings.push({ message: `結果は DRAW ですが、味方スコア(${a})と敵スコア(${e})が等しくありません` });
+  return warnings;
 }
 
 /** 数値欄のキーが必須かどうか。未知のキーは false。 */
@@ -113,6 +128,8 @@ export function scoreboardToInput(values: ScoreboardValues): ScoreboardInput {
   for (const key of ["result", "agent", "map", ...NUM_RULES.map((r) => r.key)]) {
     if (typeof v[key] === "string" || typeof v[key] === "number") input[key] = String(v[key]);
   }
+  if (values.start_side) input.start_side = values.start_side;
+  if (values.rounds && values.rounds.length > 0) input.rounds = serializeRounds(values.rounds);
   for (const key of values.unknown ?? []) if (input[key] === undefined) input[key] = UNKNOWN_MARK;
   for (const [name, n] of Object.entries(values.custom)) (input.custom ??= {})[name] = String(n);
   return input;
