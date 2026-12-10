@@ -3,12 +3,13 @@ import { resultClass, type CardModel, type MatchCompare } from "../view/card";
 import type { FieldError, StepTemplate, WizardState } from "../wizard/types";
 import { buildMatchMarkdown, type DayReference } from "../wizard/flow";
 import { isRequiredNumField } from "../wizard/validation";
+import { attachFastTooltip, hideTooltip } from "./tooltip";
 import { TEAM_MAX, type TeamMember } from "../core/team";
 import { UNKNOWN_MARK } from "../wizard/types";
 import { allMetrics, applyFilter, categoryMetrics, metricLabel, metricValue, sortPoints, WIN_METRIC, type SortKey } from "../graph/aggregate";
 import { buildChartModel, buildOverlayModel, formatTick, renderChartSvg, renderOverlaySvg } from "../graph/chart";
 import { applyDerived, formulaNames } from "../graph/formula";
-import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, applyTableFilter, isSignificant, pairKey, relatedOpacity, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
+import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, applyTableFilter, performanceOf, isSignificant, pairKey, relatedOpacity, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
 import { buildRadarModel, defaultRadar, renderRadarSvg } from "../graph/radar";
 import { computeSummary } from "../graph/summary";
 import { addDerived, removeDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
@@ -30,6 +31,7 @@ function node(tag: string, cls: string, text?: string): HTMLElement {
 }
 
 export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void, compare?: MatchCompare): void {
+  attachFastTooltip(el);
   el.replaceChildren();
   const root = node("div", `mm-card ${resultClass(card.header.result)}`);
   const h = card.header;
@@ -583,7 +585,7 @@ function sectionTitle(title: string, sub: string): HTMLElement {
 }
 
 /** 色の凡例(色見本と意味を並べる)。緑・赤の意味を画面に書く。 */
-function legend(items: [swatch: "green" | "red" | "gray" | "strong" | "dot" | "none", text: string][]): HTMLElement {
+function legend(items: [swatch: "green" | "red" | "gray" | "strong" | "dot" | "tri" | "none", text: string][]): HTMLElement {
   const box = node("div", "mm-legend");
   for (const [sw, text] of items) {
     const item = node("span", "mm-legend-item");
@@ -632,6 +634,8 @@ export function renderGraphView(el: HTMLElement, points: MatchPoint[], state: Gr
   keepScroll(el, () => drawGraphView(el, points, state, customMetrics, handlers));
 }
 function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewState, customMetrics: string[], handlers: GraphHandlers): void {
+  hideTooltip();
+  attachFastTooltip(el);
   el.replaceChildren();
   const w = el.clientWidth;
   const wide = w >= 600;
@@ -999,6 +1003,8 @@ export function renderDashboard(el: HTMLElement, points: MatchPoint[], state: Da
   keepScroll(el, () => drawDashboard(el, points, state, ctx, handlers));
 }
 function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardState, ctx: DashboardContext, handlers: DashboardHandlers): void {
+  hideTooltip();
+  attachFastTooltip(el);
   el.replaceChildren();
   const root = node("div", "mm-dashboard");
   el.append(root);
@@ -1166,8 +1172,8 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
     save: (name) => setTemplates("trend", upsertNamed(state.templates?.trend, name, state.trend) as NamedView<never>[]),
   }));
   trend.append(legend(state.trend.overlay
-    ? [["dot", "大きい点・枠線の棒 = アウトパフォーム(その特徴量が平均より標準偏差1つ分以上良い試合)"], ["none", "色は特徴量ごと。高さは期間内の最大値を100%にそろえています"]]
-    : [["green", "緑 = 勝ち"], ["red", "赤 = 負け"], ["gray", "灰 = 引き分け・結果なし"], ["dot", "大きい点・枠線の棒 = アウトパフォーム(平均より標準偏差1つ分以上良い試合。デス数は少ないほど良い)"]]));
+    ? [["dot", "大きい点・枠線の棒 = アウトパフォーム(その特徴量が平均より標準偏差1つ分以上良い試合)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"], ["none", "色は特徴量ごと。高さは期間内の最大値を100%にそろえています"]]
+    : [["green", "緑 = 勝ち"], ["red", "赤 = 負け"], ["gray", "灰 = 引き分け・結果なし"], ["dot", "大きい点・枠線の棒 = アウトパフォーム(平均より標準偏差1つ分以上良い試合。デス数は少ないほど良い)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"]]));
   const chartWidth = w === 0 ? 600 : Math.max(300, w - 16);
   if (state.trend.metrics.length === 0) {
     trend.append(node("p", "mm-empty", "特徴量を選んでください"));
@@ -1203,7 +1209,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   trend.addEventListener("mouseover", (e) => dim(metricAt(e)));
   trend.addEventListener("mouseout", (e) => { if (metricAt(e) !== null) dim(null); });
   trend.addEventListener("click", (e) => {
-    const c = (e.target as Element).closest?.("rect.mm-bar[data-path], rect.mm-overlay-bar[data-path], circle.mm-dot[data-path], circle.mm-dot-ring[data-path], circle.mm-overlay-dot[data-path], circle.mm-overlay-dot-ring[data-path]") as SVGElement | null;
+    const c = (e.target as Element).closest?.("rect.mm-bar[data-path], rect.mm-overlay-bar[data-path], circle.mm-dot[data-path], polygon.mm-tri[data-path], polygon.mm-overlay-tri[data-path], circle.mm-dot-ring[data-path], circle.mm-overlay-dot[data-path], circle.mm-overlay-dot-ring[data-path]") as SVGElement | null;
     if (c) handlers.onOpenMatch(c.getAttribute("data-path") ?? "", Number(c.getAttribute("data-match")));
   });
   root.append(trend);
@@ -1375,7 +1381,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   tfRow("missing", "欠損値").append(missingEditor(tf?.missing, condDefs, (next) => setTf({ missing: next })));
   tfRow("cond", "条件").append(conditionEditor(tf?.conditions ?? [], condDefs, (next) => setTf({ conditions: next })));
   tableBox.append(tfBox);
-  tableBox.append(legend([["green", "緑 = 期間内の平均より良い"], ["red", "赤 = 期間内の平均より悪い"], ["strong", "太字 = 平均より標準偏差1つ分以上良い(アウトパフォーム)"], ["none", "デスなどは少ないほうが良い。得失点差は緑 = プラス、赤 = マイナス"]]));
+  tableBox.append(legend([["green", "緑 = 期間内の平均より良い"], ["red", "赤 = 期間内の平均より悪い"], ["strong", "太字 = 平均より標準偏差1つ分以上良い(アウトパフォーム)"], ["none", "取り消し線 = アンダーパフォームの試合(カーソルを載せると線が消えて読めます)"], ["none", "デスなどは少ないほうが良い。得失点差は緑 = プラス、赤 = マイナス"]]));
   const table = node("table", "mm-table");
   const thead = document.createElement("thead");
   const hr = document.createElement("tr");
@@ -1387,8 +1393,10 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
     const v = metricValue(p, id);
     return v !== null ? formatTick(v) : p.values.unknown?.includes(id) ? "不明" : "−";
   };
+  const tablePerf = performanceOf(filtered, state.table.metrics); // アンダーパフォームの行は取り消し線で表示する
   for (const p of tableRows) {
     const tr = document.createElement("tr");
+    if (tablePerf.get(p) === "under") tr.classList.add("mm-row-under");
     tr.addEventListener("click", () => handlers.onOpenMatch(p.path, p.matchNumber));
     tr.append(node("td", "", p.label), node("td", "", p.values.result ?? missing(p, ["result"])));
     tr.append(node("td", "", p.values.score_ally !== undefined && p.values.score_enemy !== undefined ? `${p.values.score_ally}-${p.values.score_enemy}` : missing(p, ["score_ally", "score_enemy"])));
