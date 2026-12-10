@@ -214,18 +214,3 @@ flowchart LR
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
-
-## Backlog（Milestone 未設定）
-
-どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
-
-```mermaid
-flowchart LR
-  classDef done fill:#dafbe1,stroke:#1a7f37,color:#0f3d1c
-  classDef doing fill:#fff8c5,stroke:#9a6700,color:#3d2e00
-  classDef wait fill:#f6f8fa,stroke:#8c959f,stroke-dasharray:4 3,color:#57606a
-  classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
-  classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
-  classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i279["T-0279 · IMP<br/>バージョンを 0.9.0 に上げる"]:::ready
-```
