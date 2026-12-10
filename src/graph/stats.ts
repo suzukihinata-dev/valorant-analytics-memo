@@ -1,6 +1,6 @@
 /** 特徴量の統計・相関・色分け(REQ-103, 106)。基本設計: docs/design/basic/view-graph.md */
-import { applyFilter, metricLabel, metricValue } from "./aggregate";
-import type { Filter, MatchPoint, MetricId } from "./types";
+import { applyFilter, matchesCondition, matchesMissing, metricLabel, metricValue, passesList } from "./aggregate";
+import type { Filter, MatchPoint, MetricId, TableFilter } from "./types";
 
 export interface MetricStats {
   /** 値のある試合の数。 */
@@ -107,4 +107,49 @@ export function applyDashboardFilter(points: MatchPoint[], filter: Filter, metri
   if (want === "all") return base;
   const perf = performanceOf(base, metrics);
   return base.filter((p) => perf.get(p) === want);
+}
+
+/** 信頼区間の水準(%)。 */
+export const CONFIDENCE_LEVELS: readonly number[] = [80, 90, 95, 99];
+const Z_CRIT: Record<number, number> = { 80: 1.2816, 90: 1.6449, 95: 1.96, 99: 2.5758 };
+/** 相関係数 r の n% 信頼区間(フィッシャーの z 変換。標準誤差 1/√(n-3))。n が4未満は null、r=±1 は幅0(REQ-116)。 */
+export function correlationInterval(r: number, n: number, level: number): { lo: number; hi: number } | null {
+  if (n < 4) return null;
+  if (Math.abs(r) >= 1) return { lo: r, hi: r };
+  const z = Math.atanh(r);
+  const w = (Z_CRIT[level] ?? Z_CRIT[95]) / Math.sqrt(n - 3);
+  return { lo: Math.tanh(z - w), hi: Math.tanh(z + w) };
+}
+/** 区間が0をまたがない(下限が正、または上限が負)とき真。r が出せない・n が4未満は偽。 */
+export function isSignificant(r: number | null, n: number, level: number): boolean {
+  if (r === null) return false;
+  const ci = correlationInterval(r, n, level);
+  return ci !== null && (ci.lo > 0 || ci.hi < 0);
+}
+/** 特徴量の組のキー(順序によらない。ヒートマップの非表示の管理に使う。REQ-117)。 */
+export function pairKey(a: string, b: string): string {
+  return a <= b ? `${a}\t${b}` : `${b}\t${a}`;
+}
+
+/** ある特徴量にカーソルを載せたときの、各特徴量の濃さ(REQ-119)。自分は1、ほかは相関係数の絶対値(最小0.12。r が出せない組も最小)。行列にない特徴量は空。 */
+export function relatedOpacity(cm: CorrelationMatrix, id: string): Record<string, number> {
+  const i = cm.metrics.findIndex((m) => m.id === id);
+  if (i < 0) return {};
+  const out: Record<string, number> = {};
+  cm.metrics.forEach((m, j) => {
+    const r = cm.r[i][j];
+    out[m.id] = j === i ? 1 : Math.max(0.12, r === null ? 0 : Math.abs(r));
+  });
+  return out;
+}
+
+/** 試合の一覧表だけのフィルター: 結果・条件・成績(表の特徴量で判定)。 */
+export function applyTableFilter(points: MatchPoint[], filter: TableFilter | undefined, metrics: MetricId[]): MatchPoint[] {
+  if (!filter) return points;
+  let r = points.filter((p) => passesList(filter.results ?? [], p.values.result, filter.resultMode) && matchesMissing(p, filter.missing) && (filter.conditions ?? []).every((c) => matchesCondition(p, c)));
+  if (filter.performance === "out" || filter.performance === "under") {
+    const perf = performanceOf(points, metrics);
+    r = r.filter((p) => perf.get(p) === filter.performance);
+  }
+  return r;
 }

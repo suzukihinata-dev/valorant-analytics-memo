@@ -3,16 +3,17 @@ import { resultClass, type CardModel, type MatchCompare } from "../view/card";
 import type { FieldError, StepTemplate, WizardState } from "../wizard/types";
 import { buildMatchMarkdown, type DayReference } from "../wizard/flow";
 import { isRequiredNumField } from "../wizard/validation";
+import { attachFastTooltip, hideTooltip } from "./tooltip";
 import { TEAM_MAX, type TeamMember } from "../core/team";
 import { UNKNOWN_MARK } from "../wizard/types";
 import { allMetrics, applyFilter, categoryMetrics, metricLabel, metricValue, sortPoints, WIN_METRIC, type SortKey } from "../graph/aggregate";
 import { buildChartModel, buildOverlayModel, formatTick, renderChartSvg, renderOverlaySvg } from "../graph/chart";
 import { applyDerived, formulaNames } from "../graph/formula";
-import { LOWER_IS_BETTER, applyDashboardFilter, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
+import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, applyTableFilter, performanceOf, isSignificant, pairKey, relatedOpacity, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
 import { buildRadarModel, defaultRadar, renderRadarSvg } from "../graph/radar";
 import { computeSummary } from "../graph/summary";
 import { addDerived, removeDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
-import type { DashboardState, DerivedDef, Filter, GraphViewState, MatchPoint } from "../graph/types";
+import type { Condition, DashboardState, ListMode, MissingFilter, DashboardView, NamedView, DerivedDef, Filter, GraphViewState, MatchPoint } from "../graph/types";
 
 export interface WizardHandlers {
   onChange(state: WizardState): void;
@@ -30,6 +31,7 @@ function node(tag: string, cls: string, text?: string): HTMLElement {
 }
 
 export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void, compare?: MatchCompare): void {
+  attachFastTooltip(el);
   el.replaceChildren();
   const root = node("div", `mm-card ${resultClass(card.header.result)}`);
   const h = card.header;
@@ -37,10 +39,17 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
   const orUnknown = (value: string | undefined, key: string) => value ?? (U.has(key) ? "不明" : undefined);
   const resultText = orUnknown(h.result, "result");
   const headParts = [resultText, orUnknown(h.score, "score"), orUnknown(h.agent, "agent"), orUnknown(h.map, "map")].filter((x): x is string => x !== undefined);
-  if (headParts.length > 0) {
+  const perf = compare?.performance;
+  if (headParts.length > 0 || perf !== undefined) {
     const header = node("div", "mm-card-header");
     if (resultText) header.append(node("span", "mm-result", resultText));
     for (const t of [orUnknown(h.score, "score"), orUnknown(h.agent, "agent"), orUnknown(h.map, "map")]) if (t !== undefined) header.append(node("span", "mm-header-item", t));
+    // この試合の成績(Day の他の試合との比較。アウトパフォーム/アンダーパフォーム/どちらでもない。REQ-124)
+    if (perf !== undefined) {
+      const badge = node("span", `mm-perf-badge mm-perf-${perf}`, perf === "out" ? "▲ アウトパフォーム" : perf === "under" ? "▼ アンダーパフォーム" : "－ 平均的");
+      badge.title = "この Day の他の試合の平均と比べた成績(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)";
+      header.append(badge);
+    }
     root.append(header);
   }
   const m = card.main;
@@ -81,7 +90,8 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
 /** この試合と Day の平均の比較(比較表とレーダー。REQ-048)。 */
 function renderCompare(compare: MatchCompare): HTMLElement {
   const box = node("div", "mm-compare");
-  box.append(node("div", "mm-chart-title", "この試合と Day の平均"));
+  const title = node("div", "mm-chart-title", "この試合と Day の平均");
+  box.append(title);
   const table = node("table", "mm-compare-table");
   const head = document.createElement("thead");
   const hr = document.createElement("tr");
@@ -92,16 +102,25 @@ function renderCompare(compare: MatchCompare): HTMLElement {
   for (const r of compare.rows) {
     const tr = document.createElement("tr");
     const diff = r.diff === null ? "−" : `${r.diff >= 0 ? "+" : "-"}${formatTick(Math.abs(r.diff))}`;
-    tr.append(node("th", "", r.label), node("td", "", num(r.value, r.unknown ? "不明" : "−")), node("td", "", num(r.dayAvg, "−")), node("td", "", diff));
+    const mark = r.strong ? (r.tone === "good" ? "▲ " : "▼ ") : "";
+    const valueTd = node("td", "", num(r.value, r.unknown ? "不明" : "−"));
+    const diffTd = node("td", "", `${mark}${diff}`);
+    for (const td of [valueTd, diffTd]) {
+      if (r.tone === "good") td.classList.add("mm-good");
+      if (r.tone === "bad") td.classList.add("mm-bad");
+    }
+    if (r.strong) diffTd.classList.add(r.tone === "good" ? "mm-strong" : "mm-bad-strong");
+    tr.append(node("th", "", r.label), valueTd, node("td", "", num(r.dayAvg, "−")), diffTd);
     body.append(tr);
   }
   table.append(head, body);
   box.append(table);
+  box.append(legend([["green", "緑 = Day の平均より良い"], ["red", "赤 = Day の平均より悪い"], ["strong", "▲ / ▼ = 標準偏差1つ分以上の差"], ["none", "試合の印: ▲ アウトパフォーム(平均より大きく良い指標があり、大きく悪いものがない)/ ▼ アンダーパフォーム(その逆)。デスは少ないほうが良い"]]));
   const radar = node("div", "mm-compare-radar");
   radar.innerHTML = renderRadarSvg(compare.radar);
-  const legend = node("div", "mm-radar-legend");
-  for (const s of compare.radar.series) legend.append(node("span", `mm-radar-legend-item mm-radar-${s.key}`, s.label));
-  radar.append(legend);
+  const radarLegend = node("div", "mm-radar-legend");
+  for (const s of compare.radar.series) radarLegend.append(node("span", `mm-radar-legend-item mm-radar-${s.key}`, s.label));
+  radar.append(radarLegend);
   box.append(radar);
   return box;
 }
@@ -443,8 +462,130 @@ function summaryBox(filtered: MatchPoint[], cls: string): HTMLElement {
   return summary;
 }
 
+const RESULT_CHOICES: [MatchResultValue, string][] = [["VICTORY", "勝ち"], ["DEFEAT", "負け"], ["DRAW", "引き分け"]];
+type MatchResultValue = "VICTORY" | "DEFEAT" | "DRAW";
+/** 特徴量の条件の編集(行の追加・変更・削除)。どの特徴量でも選べる(REQ-120)。 */
+function conditionEditor(conds: Condition[], defs: { id: string; label: string }[], onChange: (next: Condition[]) => void): HTMLElement {
+  const box = node("div", "mm-cond-editor");
+  conds.forEach((c, i) => {
+    const row = node("div", "mm-cond-row");
+    const set = (patch: Partial<Condition>) => onChange(conds.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+    const metric = document.createElement("select");
+    metric.className = "mm-cond-metric";
+    for (const m of defs.some((d) => d.id === c.metric) ? defs : [...defs, { id: c.metric, label: metricLabel(c.metric) }]) {
+      const o = document.createElement("option");
+      o.value = m.id;
+      o.textContent = m.label;
+      metric.append(o);
+    }
+    metric.value = c.metric;
+    metric.addEventListener("change", () => set({ metric: metric.value }));
+    const op = document.createElement("select");
+    op.className = "mm-cond-op";
+    for (const v of [">=", "<=", "=", "!="] as const) {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = v === ">=" ? "≥" : v === "<=" ? "≤" : v === "=" ? "＝" : "≠";
+      op.append(o);
+    }
+    op.value = c.op;
+    op.addEventListener("change", () => set({ op: op.value as Condition["op"] }));
+    const value = document.createElement("input");
+    value.type = "number";
+    value.step = "any";
+    value.className = "mm-cond-value";
+    value.value = String(c.value);
+    value.addEventListener("change", () => { const n = Number(value.value); set({ value: Number.isFinite(n) ? n : 0 }); });
+    const rm = node("button", "mm-cond-remove", "×");
+    rm.setAttribute("aria-label", "この条件を消す");
+    rm.addEventListener("click", () => onChange(conds.filter((_, j) => j !== i)));
+    row.append(metric, op, value, rm);
+    box.append(row);
+  });
+  const add = node("button", "mm-cond-add", "＋条件を追加");
+  add.addEventListener("click", () => onChange([...conds, { metric: defs[0]?.id ?? "ps", op: ">=", value: 0 }]));
+  box.append(add);
+  return box;
+}
+
+/** 名前を付けて保存・呼び出し・削除するバー(ビューのテンプレートと分析設定。REQ-121, 122)。 */
+function templateBar(kind: string, title: string, names: string[], on: { apply(name: string): void; remove(name: string): void; save(name: string): void }): HTMLElement {
+  const bar = node("div", "mm-template-bar");
+  bar.dataset.kind = kind;
+  bar.append(node("span", "mm-filter-label", title));
+  const sel = document.createElement("select");
+  sel.className = "mm-template-select";
+  for (const [v, label] of [["", "保存済みを選ぶ"], ...names.map((n) => [n, n])]) {
+    const o = document.createElement("option");
+    o.value = v;
+    o.textContent = label;
+    sel.append(o);
+  }
+  const apply = node("button", "mm-template-apply", "呼び出す");
+  apply.addEventListener("click", () => { if (sel.value !== "") on.apply(sel.value); });
+  const del = node("button", "mm-template-delete", "削除");
+  del.addEventListener("click", () => { if (sel.value !== "") on.remove(sel.value); });
+  const name = document.createElement("input");
+  name.className = "mm-template-name";
+  name.placeholder = "名前を付けて保存";
+  const save = node("button", "mm-template-save", "保存");
+  save.addEventListener("click", () => { if (name.value.trim() !== "") on.save(name.value.trim()); });
+  bar.append(sel, apply, del, name, save);
+  return bar;
+}
+const cloneJson = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+/** 同じ名前があれば置き換え、なければ末尾に足す。 */
+const upsertNamed = <T,>(list: NamedView<T>[] | undefined, name: string, value: T): NamedView<T>[] => {
+  const item = { name, value: cloneJson(value) };
+  return (list ?? []).some((x) => x.name === name) ? (list ?? []).map((x) => (x.name === name ? item : x)) : [...(list ?? []), item];
+};
+
+/** 「含める(ホワイトリスト)/除く(ブラックリスト)」の切り替え。行の先頭に足す。 */
+function listModeChips(body: HTMLElement, mode: ListMode | undefined, onChange: (m: ListMode) => void): void {
+  const group = node("span", "mm-list-group");
+  for (const [v, label] of [["include", "含める(ホワイトリスト)"], ["exclude", "除く(ブラックリスト)"]] as const) {
+    const b = node("button", `mm-list-mode${(mode ?? "include") === v ? " mm-on" : ""}`, label);
+    b.dataset.list = v;
+    b.addEventListener("click", () => onChange(v));
+    group.append(b);
+  }
+  body.prepend(group);
+}
+/** 欠損値の絞り込み(すべて/欠損あり/欠損なし と、対象の特徴量)。 */
+function missingEditor(cur: MissingFilter | undefined, defs: { id: string; label: string }[], onChange: (next: MissingFilter | undefined) => void): HTMLElement {
+  const box = node("div", "mm-missing-editor");
+  const modes = node("div", "mm-filter-chips");
+  for (const [v, label] of [["all", "すべて"], ["with", "欠損あり"], ["without", "欠損なし"]] as const) {
+    const b = node("button", `mm-chip${(cur?.mode ?? "all") === v ? " mm-on" : ""}`, label);
+    b.dataset.missing = v;
+    b.addEventListener("click", () => onChange(v === "all" ? undefined : { mode: v, metrics: cur?.metrics ?? [] }));
+    modes.append(b);
+  }
+  box.append(modes);
+  if (cur) {
+    box.append(node("div", "mm-filter-note", cur.mode === "with" ? "選んだ特徴量のどれかが欠損(未入力・不明)の試合だけ" : "選んだ特徴量がすべてそろっている試合だけ。特徴量を選んでください"));
+    const chips = node("div", "mm-filter-chips");
+    for (const m of defs) {
+      const on = cur.metrics.includes(m.id);
+      const b = node("button", `mm-chip mm-missing-metric${on ? " mm-on" : ""}`, m.label);
+      b.dataset.metric = m.id;
+      b.addEventListener("click", () => onChange({ mode: cur.mode, metrics: on ? cur.metrics.filter((x) => x !== m.id) : [...cur.metrics, m.id] }));
+      chips.append(b);
+    }
+    box.append(chips);
+  }
+  return box;
+}
+
+/** セクションの見出し(大きなタイトルと、一言の説明)。 */
+function sectionTitle(title: string, sub: string): HTMLElement {
+  const h = node("div", "mm-section-title");
+  h.append(node("span", "mm-section-name", title), node("span", "mm-section-sub", sub));
+  return h;
+}
+
 /** 色の凡例(色見本と意味を並べる)。緑・赤の意味を画面に書く。 */
-function legend(items: [swatch: "green" | "red" | "gray" | "strong" | "dot" | "none", text: string][]): HTMLElement {
+function legend(items: [swatch: "green" | "red" | "gray" | "strong" | "dot" | "tri" | "none", text: string][]): HTMLElement {
   const box = node("div", "mm-legend");
   for (const [sw, text] of items) {
     const item = node("span", "mm-legend-item");
@@ -493,6 +634,8 @@ export function renderGraphView(el: HTMLElement, points: MatchPoint[], state: Gr
   keepScroll(el, () => drawGraphView(el, points, state, customMetrics, handlers));
 }
 function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewState, customMetrics: string[], handlers: GraphHandlers): void {
+  hideTooltip();
+  attachFastTooltip(el);
   el.replaceChildren();
   const w = el.clientWidth;
   const wide = w >= 600;
@@ -826,7 +969,12 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
   el.append(root);
 }
 
-export interface DayFormHandlers { onChange(fields: WizardState["fields"]): void; onSave(): void }
+export interface DayFormHandlers {
+  onChange(fields: WizardState["fields"]): void;
+  onSave(): void;
+  /** 参考の本文をマークダウンとして描く(Obsidian の MarkdownRenderer。なければテキストのまま。T-0305 で追加)。 */
+  renderMarkdown?(el: HTMLElement, text: string): void;
+}
 /** Day のブリーフィング・分析の入力画面(隣に参考の欄)。 */
 export function renderDayForm(el: HTMLElement, kind: "briefing" | "analysis", templates: StepTemplate[], fields: WizardState["fields"], references: DayReference[], handlers: DayFormHandlers): void {
   el.replaceChildren();
@@ -835,7 +983,12 @@ export function renderDayForm(el: HTMLElement, kind: "briefing" | "analysis", te
   if (references.length === 0) ref.append(node("p", "mm-day-ref-empty", "参考にできる記録はまだありません"));
   for (const r of references) {
     const item = node("div", "mm-day-ref-item");
-    item.append(node("div", "mm-label", r.title), node("div", "mm-day-ref-text", r.text));
+    const text = node("div", "mm-day-ref-text", handlers.renderMarkdown ? "" : r.text);
+    if (handlers.renderMarkdown) {
+      text.classList.add("mm-day-ref-rendered");
+      handlers.renderMarkdown(text, r.text);
+    }
+    item.append(node("div", "mm-label", r.title), text);
     ref.append(item);
   }
   const body = node("div", "mm-day-fields");
@@ -860,6 +1013,8 @@ export function renderDashboard(el: HTMLElement, points: MatchPoint[], state: Da
   keepScroll(el, () => drawDashboard(el, points, state, ctx, handlers));
 }
 function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardState, ctx: DashboardContext, handlers: DashboardHandlers): void {
+  hideTooltip();
+  attachFastTooltip(el);
   el.replaceChildren();
   const root = node("div", "mm-dashboard");
   el.append(root);
@@ -876,6 +1031,13 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   const defs = allMetrics(custom);
   const emit = (next: Partial<DashboardState>) => handlers.onState({ ...state, ...next });
   const w = el.clientWidth;
+  // テンプレート(推移・ヒートマップ)と分析設定(ページ全体)。空になったらキーごと消す
+  const setTemplates = (kind: "trend" | "heatmap", list: NamedView<never>[]) => {
+    const next = { ...(state.templates ?? {}), [kind]: list.length > 0 ? list : undefined };
+    if (list.length === 0) delete (next as Record<string, unknown>)[kind];
+    emit({ templates: Object.keys(next).length > 0 ? (next as DashboardState["templates"]) : undefined } as Partial<DashboardState>);
+  };
+  const setPresets = (list: NamedView<DashboardView>[]) => emit({ presets: list.length > 0 ? list : undefined });
 
   // 絞り込み(期間・ピック・ステージ・成績)。ラベル付きの行に、押して切り替えるチップを並べる(REQ-113)
   const filterBox = node("div", "mm-filter mm-filter-panel");
@@ -885,6 +1047,11 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   const days = all.map((p) => p.day);
   const dayMin = days.length === 0 ? 1 : Math.min(...days);
   const dayMax = days.length === 0 ? 1 : Math.max(...days);
+  filterBox.append(templateBar("preset", "分析設定", (state.presets ?? []).map((p) => p.name), {
+    apply: (name) => { const p = state.presets?.find((x) => x.name === name); if (p) emit(cloneJson(p.value)); },
+    remove: (name) => setPresets((state.presets ?? []).filter((x) => x.name !== name)),
+    save: (name) => setPresets(upsertNamed(state.presets, name, { filter: state.filter, trend: state.trend, heatmap: state.heatmap, table: state.table })),
+  }));
   const head = node("div", "mm-filter-head");
   head.append(node("span", "mm-filter-count", `${filtered.length} / 全${all.length}試合`));
   const reset = node("button", "mm-filter-reset", "条件をリセット");
@@ -936,10 +1103,39 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   // ピック(エージェント)・ステージ(マップ)。押すごとに選択を入れ替える(複数可)
   const uniq = (xs: (string | undefined)[]) => [...new Set(xs.filter((x): x is string => x !== undefined && x !== ""))];
   const toggleIn = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const setMode = (key: "agentMode" | "mapMode" | "resultMode", m: ListMode) => {
+    const { [key]: _drop, ...rest } = f;
+    emit({ filter: { ...rest, performance, ...(m === "exclude" ? { [key]: "exclude" as const } : {}) } });
+  };
   const pick = filterRow("pick", "ピック");
+  listModeChips(pick, f.agentMode, (m) => setMode("agentMode", m));
   for (const a of uniq(all.map((p) => p.values.agent))) filterChip(pick, a, f.agents.includes(a), ["value", a], () => emitFilter({ agents: toggleIn(f.agents, a) }));
   const stage = filterRow("stage", "ステージ");
+  listModeChips(stage, f.mapMode, (m) => setMode("mapMode", m));
   for (const m of uniq(all.map((p) => p.values.map))) filterChip(stage, m, f.maps.includes(m), ["value", m], () => emitFilter({ maps: toggleIn(f.maps, m) }));
+  // 結果(勝ち・負け・引き分け。複数選択)
+  const resultRow = filterRow("result", "結果");
+  listModeChips(resultRow, f.resultMode, (m) => setMode("resultMode", m));
+  for (const [v, label] of RESULT_CHOICES) {
+    const cur = f.results ?? [];
+    filterChip(resultRow, label, cur.includes(v), ["result", v], () => {
+      const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v];
+      const { results: _drop, ...rest } = f;
+      emit({ filter: { ...rest, performance, ...(next.length > 0 ? { results: next } : {}) } });
+    });
+  }
+  // 条件(どの特徴量でも。例: 手入力の特徴量 AFK ≠ 1 で、AFK のあった試合を外れ値として除外)
+  const condDefs = [...defs, { id: WIN_METRIC, label: metricLabel(WIN_METRIC) }, ...categoryMetrics(all)];
+  const condRow = filterRow("cond", "条件");
+  condRow.append(conditionEditor(f.conditions ?? [], condDefs, (next) => {
+    const { conditions: _drop, ...rest } = f;
+    emit({ filter: { ...rest, performance, ...(next.length > 0 ? { conditions: next } : {}) } });
+  }));
+  // 欠損値(選んだ特徴量が欠損の試合だけ/そろっている試合だけ)
+  filterRow("missing", "欠損値").append(missingEditor(f.missing, condDefs, (next) => {
+    const { missing: _drop, ...rest } = f;
+    emit({ filter: { ...rest, performance, ...(next ? { missing: next } : {}) } });
+  }));
   // 成績(選んでいる推移の特徴量で判定する)
   const perf = filterRow("perf", "成績");
   for (const [v, label] of [["all", "すべて"], ["out", "アウトパフォームのみ"], ["under", "アンダーパフォームのみ"]] as const) {
@@ -947,16 +1143,17 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   }
   const basis = state.trend.metrics.map((id) => metricLabel(id, custom)).join("・");
   perf.append(node("span", "mm-filter-note", basis === "" ? "判定する特徴量を推移で選んでください" : `判定: ${basis}(平均より標準偏差1つ分以上の差)`));
-  root.append(filterBox);
+  filterBox.prepend(sectionTitle("絞り込み", "分析する試合を選びます。まとめ・推移・ヒートマップに効きます"));
 
   // まとめ
   const summaryEl = summaryBox(filtered, "mm-dash-summary");
+  summaryEl.prepend(sectionTitle("成績のまとめ", "絞り込んだ試合全体の平均です"));
   summaryEl.append(legend([["green", "緑の ▲ = 直近5試合の平均が全体の平均より上"], ["red", "赤の ▼ = 直近5試合の平均が全体の平均より下(6試合以上あるとき)"]]));
-  root.append(summaryEl);
+  root.append(summaryEl, filterBox); // まとめを上、絞り込みをその下に置く
 
   // 特徴量ごとの棒グラフ(並べる・重ね合わせ)
   const trend = node("div", "mm-dash-trend");
-  trend.append(node("div", "mm-chart-title", "特徴量ごとの推移"));
+  trend.append(sectionTitle("特徴量ごとの推移", "試合ごとの値の変化。平均より大きく良かった試合を強調します"));
   const chips = node("div", "mm-chips");
   for (const m of defs) {
     const on = state.trend.metrics.includes(m.id);
@@ -979,9 +1176,14 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   const trendTools = node("div", "mm-trend-tools");
   trendTools.append(kindBox, toggle);
   trend.append(trendTools);
+  trend.append(templateBar("trend", "テンプレート", (state.templates?.trend ?? []).map((t) => t.name), {
+    apply: (name) => { const t = state.templates?.trend?.find((x) => x.name === name); if (t) emit({ trend: cloneJson(t.value) }); },
+    remove: (name) => setTemplates("trend", (state.templates?.trend ?? []).filter((x) => x.name !== name) as NamedView<never>[]),
+    save: (name) => setTemplates("trend", upsertNamed(state.templates?.trend, name, state.trend) as NamedView<never>[]),
+  }));
   trend.append(legend(state.trend.overlay
-    ? [["dot", "大きい点・枠線の棒 = アウトパフォーム(その特徴量が平均より標準偏差1つ分以上良い試合)"], ["none", "色は特徴量ごと。高さは期間内の最大値を100%にそろえています"]]
-    : [["green", "緑 = 勝ち"], ["red", "赤 = 負け"], ["gray", "灰 = 引き分け・結果なし"], ["dot", "大きい点・枠線の棒 = アウトパフォーム(平均より標準偏差1つ分以上良い試合。デス数は少ないほど良い)"]]));
+    ? [["dot", "大きい点・枠線の棒 = アウトパフォーム(その特徴量が平均より標準偏差1つ分以上良い試合)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"], ["none", "色は特徴量ごと。高さは期間内の最大値を100%にそろえています"]]
+    : [["green", "緑 = 勝ち"], ["red", "赤 = 負け"], ["gray", "灰 = 引き分け・結果なし"], ["dot", "大きい点・枠線の棒 = アウトパフォーム(平均より標準偏差1つ分以上良い試合。デス数は少ないほど良い)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"]]));
   const chartWidth = w === 0 ? 600 : Math.max(300, w - 16);
   if (state.trend.metrics.length === 0) {
     trend.append(node("p", "mm-empty", "特徴量を選んでください"));
@@ -993,6 +1195,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
     const charts = node("div", "mm-charts");
     for (const id of state.trend.metrics) {
       const card = node("div", "mm-chart-card");
+      card.dataset.metric = id;
       card.append(node("div", "mm-chart-title", defs.find((m) => m.id === id)?.label ?? id));
       const holder = node("div", "mm-chart");
       holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: trendKind, highlight: true }));
@@ -1001,42 +1204,78 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
     }
     trend.append(charts);
   }
+  // 関連の強調: 線(重ね合わせ)かグラフ(並べる)にカーソルを載せると、ほかの特徴量を相関の絶対値に比例して薄くする(REQ-119)
+  trend.append(node("div", "mm-filter-note", "線やグラフにカーソルを載せると、相関の強い特徴量ほど濃く、弱いほど薄く表示されます(最小12%)"));
+  const related = correlationMatrix(filtered, state.trend.metrics, custom);
+  const dim = (metric: string | null) => {
+    const o = metric === null ? {} : relatedOpacity(related, metric);
+    trend.querySelectorAll<HTMLElement>("[data-metric]").forEach((n) => {
+      const v = o[n.dataset.metric ?? ""];
+      if (n instanceof HTMLElement) n.style.opacity = v === undefined ? "" : String(v);
+      else (n as unknown as SVGElement).style.opacity = v === undefined ? "" : String(v);
+    });
+  };
+  const metricAt = (e: Event) => (e.target as Element).closest?.("[data-metric]")?.getAttribute("data-metric") ?? null;
+  trend.addEventListener("mouseover", (e) => dim(metricAt(e)));
+  trend.addEventListener("mouseout", (e) => { if (metricAt(e) !== null) dim(null); });
   trend.addEventListener("click", (e) => {
-    const c = (e.target as Element).closest?.("rect.mm-bar[data-path], rect.mm-overlay-bar[data-path], circle.mm-dot[data-path], circle.mm-overlay-dot[data-path]") as SVGElement | null;
+    const c = (e.target as Element).closest?.("rect.mm-bar[data-path], rect.mm-overlay-bar[data-path], circle.mm-dot[data-path], polygon.mm-tri[data-path], polygon.mm-overlay-tri[data-path], circle.mm-dot-ring[data-path], circle.mm-overlay-dot[data-path], circle.mm-overlay-dot-ring[data-path]") as SVGElement | null;
     if (c) handlers.onOpenMatch(c.getAttribute("data-path") ?? "", Number(c.getAttribute("data-match")));
   });
   root.append(trend);
 
   // 相関のヒートマップ
   const heat = node("div", "mm-dash-heatmap");
-  heat.append(node("div", "mm-chart-title", "特徴量の相関(ピアソンの r)"));
+  heat.append(sectionTitle("特徴量どうしの相関(ヒートマップ)", "どの特徴量が一緒に動くか(ピアソンの相関係数 r)"));
   // 選択肢: スコア(数値の特徴量)・勝敗・ピック・ステージ。ピックとステージは期間の絞り込み前の試合から自動で出す。
   const heatDefs = [
     ...defs.map((m) => ({ ...m, group: "score" })),
     { id: WIN_METRIC, label: metricLabel(WIN_METRIC), group: "result" },
     ...categoryMetrics(all).map((m) => ({ ...m, group: m.id.startsWith("agent:") ? "pick" : "stage" })),
   ];
+  heat.append(templateBar("heatmap", "テンプレート", (state.templates?.heatmap ?? []).map((t) => t.name), {
+    apply: (name) => { const t = state.templates?.heatmap?.find((x) => x.name === name); if (t) emit({ heatmap: cloneJson(t.value) }); },
+    remove: (name) => setTemplates("heatmap", (state.templates?.heatmap ?? []).filter((x) => x.name !== name) as NamedView<never>[]),
+    save: (name) => setTemplates("heatmap", upsertNamed(state.templates?.heatmap, name, state.heatmap) as NamedView<never>[]),
+  }));
   const heatChecks = node("div", "mm-heat-groups");
   for (const [group, title] of [["score", "スコア"], ["result", "勝敗"], ["pick", "ピック"], ["stage", "ステージ"]]) {
     const members = heatDefs.filter((m) => m.group === group);
     if (members.length === 0) continue;
-    const box = node("div", "mm-heat-group mm-radar-controls");
+    const box = node("div", "mm-heat-group");
     box.dataset.group = group;
     box.append(node("span", "mm-heat-group-title", title));
     for (const m of members) {
-      const label = node("label", "mm-check");
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.className = "mm-heat-metric";
-      input.value = m.id;
-      input.checked = state.heatmap.metrics.includes(m.id);
-      input.addEventListener("change", () => emit({ heatmap: { metrics: heatDefs.map((x) => x.id).filter((id) => (id === m.id ? input.checked : state.heatmap.metrics.includes(id))) } }));
-      label.append(input, document.createTextNode(m.label));
-      box.append(label);
+      const on = state.heatmap.metrics.includes(m.id);
+      const chip = node("button", `mm-chip mm-heat-metric${on ? " mm-on" : ""}`, m.label);
+      chip.dataset.metric = m.id;
+      chip.setAttribute("aria-pressed", String(on));
+      chip.addEventListener("click", () => emit({ heatmap: { ...state.heatmap, metrics: heatDefs.map((x) => x.id).filter((id) => (id === m.id ? !on : state.heatmap.metrics.includes(id))) } }));
+      box.append(chip);
     }
     heatChecks.append(box);
   }
   heat.append(heatChecks);
+  // 信頼区間: 相関の n% 信頼区間が0をまたぐセルを薄くする(REQ-116)
+  const confRow = node("div", "mm-heat-conf");
+  confRow.append(node("span", "mm-filter-label", "信頼区間"));
+  for (const level of [0, ...CONFIDENCE_LEVELS]) {
+    const on = (state.heatmap.confidence ?? 0) === level;
+    const chip = node("button", `mm-chip${on ? " mm-on" : ""}`, level === 0 ? "オフ" : `${level}%`);
+    chip.dataset.conf = String(level);
+    chip.addEventListener("click", () => {
+      const { confidence: _drop, ...rest } = state.heatmap;
+      emit({ heatmap: level === 0 ? rest : { ...rest, confidence: level } });
+    });
+    confRow.append(chip);
+  }
+  confRow.append(node("span", "mm-filter-note", "オンにすると、相関が0と区別できないセル(区間が0をまたぐ・4試合未満)を薄くします"));
+  heat.append(confRow);
+  const hiddenSet = new Set(state.heatmap.hidden ?? []);
+  const setHidden = (list: string[]) => {
+    const { hidden: _drop, ...rest } = state.heatmap;
+    emit({ heatmap: list.length > 0 ? { ...rest, hidden: list } : rest });
+  };
   heat.append(legend([["green", "緑 = 正の相関(一方が高いともう一方も高い)"], ["red", "赤 = 負の相関(一方が高いともう一方は低い)"], ["none", "色が濃いほど関係が強い。「−」= 同時にデータのある試合が3試合未満で計算できない"]]));
   if (state.heatmap.metrics.length < 2) {
     heat.append(node("p", "mm-empty", "特徴量を2つ以上選んでください"));
@@ -1052,37 +1291,107 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
       tr.append(node("th", "", rowM.label));
       cm.metrics.forEach((colM, j) => {
         const v = cm.r[i][j];
-        const td = node("td", v === null ? "" : v > 0 ? "mm-heat-pos" : v < 0 ? "mm-heat-neg" : "", v === null ? "−" : v.toFixed(2));
+        const key = pairKey(rowM.id, colM.id);
+        const userHidden = i !== j && hiddenSet.has(key);
+        const ciHidden = !userHidden && i !== j && state.heatmap.confidence !== undefined && !isSignificant(v, cm.n[i][j], state.heatmap.confidence);
+        const td = userHidden ? node("td", "mm-heat-off", "×") : ciHidden ? node("td", "mm-heat-dim", "") : node("td", v === null ? "" : v > 0 ? "mm-heat-pos" : v < 0 ? "mm-heat-neg" : "", v === null ? "−" : v.toFixed(2));
+        if (userHidden) td.dataset.hidden = "user";
+        else if (ciHidden) td.dataset.hidden = "ci";
+        if (i !== j) {
+          td.classList.add("mm-cell-clickable");
+          td.addEventListener("click", () => setHidden(hiddenSet.has(key) ? [...hiddenSet].filter((k) => k !== key) : [...hiddenSet, key]));
+        }
         td.dataset.x = colM.id;
         td.dataset.y = rowM.id;
         td.dataset.r = v === null ? "" : String(Number(v.toFixed(4)));
         td.title = `${rowM.label} × ${colM.label}: r=${v === null ? "−" : v.toFixed(2)} (n=${cm.n[i][j]})`;
-        if (v !== null) td.style.setProperty("--mm-heat", String(Math.abs(Number(v.toFixed(4)))));
+        if (v !== null && !userHidden && !ciHidden) td.style.setProperty("--mm-heat", String(Math.abs(Number(v.toFixed(4)))));
         tr.append(td);
       });
       table.append(tr);
     });
     heat.append(table);
+    if (hiddenSet.size > 0) {
+      const list = node("div", "mm-heat-hidden-list");
+      list.append(node("span", "mm-filter-label", "非表示のセル"));
+      for (const key of hiddenSet) {
+        const order = state.heatmap.metrics;
+        const [a, b] = key.split("\t").sort((x, y) => (order.indexOf(x) < 0 ? 1e9 : order.indexOf(x)) - (order.indexOf(y) < 0 ? 1e9 : order.indexOf(y))); // 選んでいる特徴量の並びに合わせる
+        const btn = node("button", "mm-chip mm-hidden-pair", `${metricLabel(a, custom)} × ${metricLabel(b, custom)}`);
+        btn.title = "押すと表示に戻します";
+        btn.addEventListener("click", () => setHidden([...hiddenSet].filter((k) => k !== key)));
+        list.append(btn);
+      }
+      const reset = node("button", "mm-hidden-reset", "すべて戻す");
+      reset.addEventListener("click", () => setHidden([]));
+      list.append(reset);
+      heat.append(list);
+    }
   }
   root.append(heat);
 
   // 色分けの表
+  const tf = state.table.filter;
+  const tableRows = applyTableFilter(filtered, tf, state.table.metrics);
   const tableBox = node("div", "mm-dash-table");
-  tableBox.append(node("div", "mm-chart-title", "試合の一覧(平均との差で色分け)"));
-  const tChecks = node("div", "mm-radar-controls");
+  tableBox.append(sectionTitle("試合の一覧", "平均との差で色分けします"));
+  const tChecks = node("div", "mm-chips");
   for (const m of defs) {
-    const label = node("label", "mm-check");
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    box.className = "mm-table-metric";
-    box.value = m.id;
-    box.checked = state.table.metrics.includes(m.id);
-    box.addEventListener("change", () => emit({ table: { metrics: defs.map((x) => x.id).filter((id) => (id === m.id ? box.checked : state.table.metrics.includes(id))) } }));
-    label.append(box, document.createTextNode(m.label));
-    tChecks.append(label);
+    const on = state.table.metrics.includes(m.id);
+    const chip = node("button", `mm-chip mm-table-metric${on ? " mm-on" : ""}`, m.label);
+    chip.dataset.metric = m.id;
+    chip.setAttribute("aria-pressed", String(on));
+    chip.addEventListener("click", () => emit({ table: { ...state.table, metrics: defs.map((x) => x.id).filter((id) => (id === m.id ? !on : state.table.metrics.includes(id))) } }));
+    tChecks.append(chip);
   }
   tableBox.append(tChecks);
-  tableBox.append(legend([["green", "緑 = 期間内の平均より良い"], ["red", "赤 = 期間内の平均より悪い"], ["strong", "太字 = 平均より標準偏差1つ分以上良い(アウトパフォーム)"], ["none", "デスなどは少ないほうが良い。得失点差は緑 = プラス、赤 = マイナス"]]));
+  // 表だけのフィルター(結果・成績・条件)。まとめやグラフには効かない(REQ-120)
+  const tfBox = node("div", "mm-table-filter mm-filter-panel");
+  const setTf = (next: Partial<NonNullable<typeof tf>>) => {
+    const merged = { ...(tf ?? {}), ...next };
+    for (const k of Object.keys(merged) as (keyof typeof merged)[]) {
+      const val = merged[k];
+      if (val === undefined || (Array.isArray(val) && val.length === 0) || val === "all") delete merged[k];
+    }
+    const { filter: _drop, ...rest } = state.table;
+    emit({ table: Object.keys(merged).length > 0 ? { ...rest, filter: merged } : rest });
+  };
+  const tfHead = node("div", "mm-filter-head");
+  tfHead.append(node("span", "mm-table-count", `${tableRows.length} / ${filtered.length}試合`));
+  const tfReset = node("button", "mm-table-filter-reset", "表の条件をリセット");
+  tfReset.addEventListener("click", () => { const { filter: _drop, ...rest } = state.table; emit({ table: rest }); });
+  tfHead.append(tfReset);
+  tfBox.append(tfHead);
+  const tfRow = (key: string, title: string) => {
+    const r = node("div", "mm-filter-row");
+    r.dataset.row = key;
+    r.append(node("span", "mm-filter-label", title));
+    const body = node("div", "mm-filter-chips");
+    r.append(body);
+    tfBox.append(r);
+    return body;
+  };
+  const tfResult = tfRow("result", "結果");
+  listModeChips(tfResult, tf?.resultMode, (m) => setTf({ resultMode: m === "exclude" ? "exclude" : undefined }));
+  for (const [v, label] of RESULT_CHOICES) {
+    const cur = tf?.results ?? [];
+    const chip = node("button", `mm-chip${cur.includes(v) ? " mm-on" : ""}`, label);
+    chip.dataset.result = v;
+    chip.addEventListener("click", () => setTf({ results: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v] }));
+    tfResult.append(chip);
+  }
+  const tfPerf = tfRow("perf", "成績");
+  for (const [v, label] of [["all", "すべて"], ["out", "アウトパフォームのみ"], ["under", "アンダーパフォームのみ"]] as const) {
+    const chip = node("button", `mm-chip${(tf?.performance ?? "all") === v ? " mm-on" : ""}`, label);
+    chip.dataset.perf = v;
+    chip.addEventListener("click", () => setTf({ performance: v }));
+    tfPerf.append(chip);
+  }
+  tfPerf.append(node("span", "mm-filter-note", "表の特徴量で判定"));
+  tfRow("missing", "欠損値").append(missingEditor(tf?.missing, condDefs, (next) => setTf({ missing: next })));
+  tfRow("cond", "条件").append(conditionEditor(tf?.conditions ?? [], condDefs, (next) => setTf({ conditions: next })));
+  tableBox.append(tfBox);
+  tableBox.append(legend([["green", "緑 = 期間内の平均より良い"], ["red", "赤 = 期間内の平均より悪い"], ["strong", "太字 = 平均より標準偏差1つ分以上良い(アウトパフォーム)"], ["none", "取り消し線 = アンダーパフォームの試合(カーソルを載せると線が消えて読めます)"], ["none", "デスなどは少ないほうが良い。得失点差は緑 = プラス、赤 = マイナス"]]));
   const table = node("table", "mm-table");
   const thead = document.createElement("thead");
   const hr = document.createElement("tr");
@@ -1094,8 +1403,10 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
     const v = metricValue(p, id);
     return v !== null ? formatTick(v) : p.values.unknown?.includes(id) ? "不明" : "−";
   };
-  for (const p of filtered) {
+  const tablePerf = performanceOf(filtered, state.table.metrics); // アンダーパフォームの行は取り消し線で表示する
+  for (const p of tableRows) {
     const tr = document.createElement("tr");
+    if (tablePerf.get(p) === "under") tr.classList.add("mm-row-under");
     tr.addEventListener("click", () => handlers.onOpenMatch(p.path, p.matchNumber));
     tr.append(node("td", "", p.label), node("td", "", p.values.result ?? missing(p, ["result"])));
     tr.append(node("td", "", p.values.score_ally !== undefined && p.values.score_enemy !== undefined ? `${p.values.score_ally}-${p.values.score_enemy}` : missing(p, ["score_ally", "score_enemy"])));

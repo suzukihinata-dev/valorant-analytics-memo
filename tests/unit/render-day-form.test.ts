@@ -55,3 +55,22 @@ describe("renderDayForm(T-0228)", () => {
     expect(labels).toEqual(["良かった点", "自分の欄"]);
   });
 });
+
+describe("前回の分析などをレンダリングしたマークダウンで見る(T-0305)", () => {
+  it("renderMarkdown があれば、参考の本文をそれで描く(本文は渡した文章そのまま)", () => {
+    const calls: string[] = [];
+    const el = document.createElement("div");
+    renderDayForm(el, "briefing", T, {}, REFS, {
+      onChange() {}, onSave() {},
+      renderMarkdown: (target, text) => { calls.push(text); target.innerHTML = "<h2>見出し</h2>"; },
+    });
+    expect(calls).toEqual(["1行目\n2行目", "1戦目\nx"]);
+    const body = el.querySelector(".mm-day-ref-text") as HTMLElement;
+    expect(body.querySelector("h2")?.textContent).toBe("見出し");
+    expect(body.classList.contains("mm-day-ref-rendered")).toBe(true);
+  });
+  it("renderMarkdown がなければ今までどおり本文のテキストで出す", () => {
+    const { el } = mount("briefing");
+    expect(el.querySelector(".mm-day-ref-text")?.classList.contains("mm-day-ref-rendered")).toBe(false);
+  });
+});

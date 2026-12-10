@@ -50,5 +50,38 @@ describe("まとめのタイル", () => {
     const css = styles();
     expect(css).toMatch(/\.mm-stat-tile\s*\{[^}]*padding/);
     expect(css).toMatch(/\.mm-stat-tile \.mm-stat-value\s*\{[^}]*font-size:\s*2em/);
+    expect(css).toMatch(/\.mm-dash-summary \.mm-stat-tile \.mm-stat-value\s*\{[^}]*font-size:\s*3\.2em/); // ダッシュボードはさらに大きく
+    expect(css).toMatch(/\.mm-stat-tile\s*\{[^}]*text-align:\s*center/); // 中央揃え
+  });
+});
+
+describe("ダッシュボードの並びと見出し(レイアウト)", () => {
+  it("まとめが絞り込みより上に並ぶ", () => {
+    const order = Array.from(dash(few).querySelector(".mm-dashboard")!.children).map((c) => c.className.split(" ")[0]);
+    expect(order.slice(0, 2)).toEqual(["mm-dash-summary", "mm-filter"]);
+  });
+  it("各セクションに大きな見出し(名前と説明)がある", () => {
+    const el = dash(few);
+    const names = Array.from(el.querySelectorAll(".mm-section-title .mm-section-name")).map((e) => e.textContent);
+    expect(names).toEqual(["成績のまとめ", "絞り込み", "特徴量ごとの推移", "特徴量どうしの相関(ヒートマップ)", "試合の一覧"]);
+    for (const t of Array.from(el.querySelectorAll(".mm-section-title"))) expect(t.querySelector(".mm-section-sub")?.textContent).not.toBe("");
+    expect(styles()).toMatch(/\.mm-section-name\s*\{[^}]*font-size:\s*1\.8em/);
+  });
+  it("推移・ヒートマップ・表の特徴量の選択はすべてボタン(チェックボックスを使わない)", () => {
+    const el = dash(few);
+    expect(el.querySelectorAll(".mm-dash-trend button.mm-chip").length).toBeGreaterThan(0);
+    expect(el.querySelectorAll(".mm-dash-heatmap button.mm-heat-metric").length).toBeGreaterThan(0);
+    expect(el.querySelectorAll(".mm-dash-table button.mm-table-metric").length).toBeGreaterThan(0);
+    expect(el.querySelectorAll('input[type="checkbox"]')).toHaveLength(0);
+  });
+  it("表の特徴量を切り替えても、表のフィルターを失わない", () => {
+    const states: unknown[] = [];
+    const el = document.createElement("div");
+    renderDashboard(el, few, { ...defaultDashboard(), table: { metrics: ["ps"], filter: { results: ["VICTORY"] } } }, { customMetrics: [], derived: [] }, { onState: (s) => states.push(s), onOpenMatch() {}, onRecord() {} });
+    (el.querySelector('.mm-dash-table button.mm-table-metric[data-metric="kd"]') as HTMLElement).click();
+    expect((states.at(-1) as { table: { filter: unknown } }).table.filter).toEqual({ results: ["VICTORY"] });
+  });
+  it("セクションの間隔を広く取る", () => {
+    expect(styles()).toMatch(/\.mm-dashboard\s*\{[^}]*gap:\s*56px/);
   });
 });

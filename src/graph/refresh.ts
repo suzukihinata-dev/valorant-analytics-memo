@@ -1,7 +1,9 @@
 /** 更新の間引きと、画面の状態の保存(REQ-054, 058)。 */
 import { defaultMetrics } from "./aggregate";
+import { CONFIDENCE_LEVELS } from "./stats";
 import type { KeyValueStore } from "../wizard/types";
-import type { DashboardState, Filter, GraphViewState } from "./types";
+import type { MatchResult } from "../core/types";
+import type { Condition, DashboardState, DashboardView, Filter, GraphViewState, HeatmapSettings, MissingFilter, NamedView, TableFilter, TableSettings, TrendSettings } from "./types";
 
 export interface Debounced { call(): void; cancel(): void }
 /** 最後の呼び出しから ms 待って1回だけ fn を呼ぶ(既定 500ms)。 */
@@ -49,7 +51,48 @@ function parseFilter(v: unknown): Filter | null {
   else return null;
   const filter: Filter = { range, agents: [...f.agents], maps: [...f.maps] };
   if (f.performance === "out" || f.performance === "under") filter.performance = f.performance;
+  const results = parseResults(f.results);
+  if (results) filter.results = results;
+  const conditions = parseConditions(f.conditions);
+  if (conditions) filter.conditions = conditions;
+  if (f.agentMode === "exclude") filter.agentMode = "exclude";
+  if (f.mapMode === "exclude") filter.mapMode = "exclude";
+  if (f.resultMode === "exclude") filter.resultMode = "exclude";
+  const missing = parseMissing(f.missing);
+  if (missing) filter.missing = missing;
   return filter;
+}
+function parseMissing(v: unknown): MissingFilter | undefined {
+  const o = typeof v === "object" && v !== null ? (v as Record<string, unknown>) : null;
+  return o && (o.mode === "with" || o.mode === "without") && isStrings(o.metrics) ? { mode: o.mode, metrics: [...o.metrics] } : undefined;
+}
+const RESULTS = ["VICTORY", "DEFEAT", "DRAW"];
+function parseResults(v: unknown): MatchResult[] | undefined {
+  return isStrings(v) && v.length > 0 && v.every((x) => RESULTS.includes(x)) ? ([...v] as MatchResult[]) : undefined;
+}
+function parseConditions(v: unknown): Condition[] | undefined {
+  if (!Array.isArray(v) || v.length === 0) return undefined;
+  const out: Condition[] = [];
+  for (const c of v) {
+    const o = c as Record<string, unknown>;
+    if (typeof o !== "object" || o === null || typeof o.metric !== "string" || typeof o.value !== "number" || !Number.isFinite(o.value) || ![">=", "<=", "=", "!="].includes(o.op as string)) return undefined;
+    out.push({ metric: o.metric, op: o.op as Condition["op"], value: o.value });
+  }
+  return out;
+}
+function parseTableFilter(v: unknown): TableFilter | undefined {
+  if (typeof v !== "object" || v === null) return undefined;
+  const o = v as Record<string, unknown>;
+  const f: TableFilter = {};
+  const results = parseResults(o.results);
+  if (results) f.results = results;
+  if (o.performance === "out" || o.performance === "under") f.performance = o.performance;
+  const conditions = parseConditions(o.conditions);
+  if (conditions) f.conditions = conditions;
+  if (o.resultMode === "exclude") f.resultMode = "exclude";
+  const missing = parseMissing(o.missing);
+  if (missing) f.missing = missing;
+  return Object.keys(f).length > 0 ? f : undefined;
 }
 
 function parseState(v: unknown): GraphViewState | null {
@@ -88,21 +131,61 @@ export function defaultDashboard(): DashboardState {
     table: { metrics: ["ps", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"] },
   };
 }
+const asObj = (v: unknown): Record<string, unknown> | null => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
+function parseTrend(v: unknown): TrendSettings | null {
+  const t = asObj(v);
+  return t && isStrings(t.metrics) && typeof t.overlay === "boolean" ? { metrics: [...t.metrics], overlay: t.overlay, ...(t.kind === "bar" || t.kind === "line" ? { kind: t.kind } : {}) } : null;
+}
+function parseHeat(v: unknown): HeatmapSettings | null {
+  const h = asObj(v);
+  if (!h || !isStrings(h.metrics)) return null;
+  return {
+    metrics: [...h.metrics],
+    ...(typeof h.confidence === "number" && CONFIDENCE_LEVELS.includes(h.confidence) ? { confidence: h.confidence } : {}),
+    ...(isStrings(h.hidden) && h.hidden.length > 0 ? { hidden: [...h.hidden] } : {}),
+  };
+}
+function parseTable(v: unknown): TableSettings | null {
+  const t = asObj(v);
+  if (!t || !isStrings(t.metrics)) return null;
+  const filter = parseTableFilter(t.filter);
+  return { metrics: [...t.metrics], ...(filter ? { filter } : {}) };
+}
+/** 壊れた項目だけ初期値で補ってページ全体の設定を読む。 */
+function parseView(raw: unknown, d: DashboardView): DashboardView {
+  const o = asObj(raw) ?? {};
+  const f = parseFilter(o.filter);
+  return { filter: f ? { ...f, performance: f.performance ?? "all" } : d.filter, trend: parseTrend(o.trend) ?? d.trend, heatmap: parseHeat(o.heatmap) ?? d.heatmap, table: parseTable(o.table) ?? d.table };
+}
+/** 名前付きの項目の一覧を読む(名前が空・値が壊れたものは捨てる)。 */
+function parseNamed<T>(v: unknown, parse: (x: unknown) => T | null): NamedView<T>[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out: NamedView<T>[] = [];
+  for (const item of v) {
+    const o = asObj(item);
+    const value = o ? parse(o.value) : null;
+    if (o && typeof o.name === "string" && o.name.trim() !== "" && value !== null) out.push({ name: o.name, value });
+  }
+  return out.length > 0 ? out : undefined;
+}
 /** 保存したダッシュボードの状態を読む。壊れた項目だけ初期値で補う。 */
 export async function loadDashboardState(store: KeyValueStore): Promise<DashboardState> {
   const d = defaultDashboard();
-  const raw = (await store.load())[DASHBOARD_KEY];
-  if (typeof raw !== "object" || raw === null) return d;
-  const o = raw as Record<string, unknown>;
-  const trend = o.trend as Record<string, unknown> | undefined;
-  const heat = o.heatmap as Record<string, unknown> | undefined;
-  const table = o.table as Record<string, unknown> | undefined;
-  return {
-    filter: ((f) => (f ? { ...f, performance: f.performance ?? "all" } : d.filter))(parseFilter(o.filter)),
-    trend: trend && isStrings(trend.metrics) && typeof trend.overlay === "boolean" ? { metrics: [...trend.metrics], overlay: trend.overlay, ...(trend.kind === "bar" || trend.kind === "line" ? { kind: trend.kind } : {}) } : d.trend,
-    heatmap: heat && isStrings(heat.metrics) ? { metrics: [...heat.metrics] } : d.heatmap,
-    table: table && isStrings(table.metrics) ? { metrics: [...table.metrics] } : d.table,
-  };
+  const raw = asObj((await store.load())[DASHBOARD_KEY]);
+  if (!raw) return d;
+  const state: DashboardState = parseView(raw, d);
+  const tpl = asObj(raw.templates);
+  if (tpl) {
+    const trend = parseNamed(tpl.trend, parseTrend);
+    const heatmap = parseNamed(tpl.heatmap, parseHeat);
+    if (trend || heatmap) state.templates = { ...(trend ? { trend } : {}), ...(heatmap ? { heatmap } : {}) };
+  }
+  const presets = parseNamed(raw.presets, (x) => {
+    const o = asObj(x);
+    return o ? parseView(o, d) : null;
+  });
+  if (presets) state.presets = presets;
+  return state;
 }
 export async function saveDashboardState(store: KeyValueStore, state: DashboardState): Promise<void> {
   await store.save({ ...(await store.load()), [DASHBOARD_KEY]: JSON.parse(JSON.stringify(state)) });

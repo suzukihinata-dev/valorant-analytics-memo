@@ -51,4 +51,10 @@ describe("styles.css", () => {
     expect(css).not.toMatch(/\b(?:rgb|rgba|hsl|hsla)\(/);
     expect(css).not.toMatch(/:\s*(?:red|green|blue|gray|grey|black|white|orange|yellow)\b/);
   });
+  it("記入ウィンドウ(mm-modal-wide)と試合ウィンドウ(mm-modal-wizard)を広げる", () => {
+    expect(css).toMatch(/\.modal\.mm-modal-wide\s*\{[^}]*width:\s*min\(1[0-9]{3}px,\s*9\dvw\)/);
+    expect(css).toMatch(/\.modal\.mm-modal-wide\s*\{[^}]*height:\s*\d+vh/);
+    expect(css).toMatch(/\.modal\.mm-modal-wizard\s*\{[^}]*width:\s*min\(\d+px,\s*9\dvw\)/);
+    expect(css).toMatch(/\.mm-day-ref-rendered/);
+  });
 });

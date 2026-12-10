@@ -16,12 +16,31 @@ export interface MatchPoint {
 export type RangeFilter = { kind: "all" } | { kind: "recent"; count: number } | { kind: "day"; day: number } | { kind: "days"; from: number; to: number };
 /** 成績の絞り込み(ダッシュボード。REQ-113): すべて/アウトパフォームのみ/アンダーパフォームのみ。 */
 export type PerformanceFilter = "all" | "out" | "under";
+/** 特徴量の条件(どの特徴量でも指定できる。値のない試合は ≠ なら残し、ほかは外す。T-0291 で追加)。 */
+export type ConditionOp = ">=" | "<=" | "=" | "!=";
+export interface Condition { metric: MetricId; op: ConditionOp; value: number }
+/** 選んだ項目を含める(ホワイトリスト。既定)か除く(ブラックリスト)か(T-0298 で追加)。 */
+export type ListMode = "include" | "exclude";
+/** 欠損値の絞り込み: with=選んだ特徴量のどれかが欠損の試合、without=どれも欠損でない試合(T-0298 で追加)。 */
+export interface MissingFilter { mode: "with" | "without"; metrics: MetricId[] }
+/** 試合の一覧表だけのフィルター(T-0291 で追加)。 */
+export interface TableFilter { results?: MatchResult[]; resultMode?: ListMode; performance?: PerformanceFilter; conditions?: Condition[]; missing?: MissingFilter }
 export interface Filter {
   range: RangeFilter;
   agents: string[];
   maps: string[];
   /** ダッシュボードだけが使う。なければ all(T-0265 で追加)。 */
   performance?: PerformanceFilter;
+  /** 結果(複数)。なければすべて(T-0291 で追加)。 */
+  results?: MatchResult[];
+  /** 特徴量の条件(すべてを満たす試合だけ。T-0291 で追加)。 */
+  conditions?: Condition[];
+  /** ピック・ステージ・結果の選び方(なければ含める)。 */
+  agentMode?: ListMode;
+  mapMode?: ListMode;
+  resultMode?: ListMode;
+  /** 欠損値の絞り込み(なければなし)。 */
+  missing?: MissingFilter;
 }
 
 /** 指標ごとのグラフの種類(REQ-061)。 */
@@ -69,6 +88,8 @@ export interface ChartDot {
   matchNumber: number;
   /** この指標でアウトパフォーム(平均より標準偏差1つ分以上良い)。highlight 指定のときだけ(T-0266 で追加)。 */
   outperform?: boolean;
+  /** アンダーパフォーム(平均より標準偏差1つ分以上悪い)。折れ線では逆三角で描く。highlight 指定のときだけ。 */
+  underperform?: boolean;
 }
 /** 棒グラフの1本(値のある試合だけ。y は棒の上端、height は 0 の線までの長さ)。 */
 export interface ChartBar {
@@ -100,15 +121,20 @@ export interface ChartModel {
   empty: boolean;
 }
 
+/** ダッシュボードの設定の一部(推移・ヒートマップ・表)。 */
+export type TrendSettings = { metrics: MetricId[]; overlay: boolean; /** 棒か折れ線か。なければ棒(T-0266 で追加) */ kind?: ChartKind };
+export type HeatmapSettings = { metrics: MetricId[]; /** 信頼区間の水準(%)。なければオフ(T-0289 で追加) */ confidence?: number; /** 非表示にした特徴量の組(pairKey)。なければなし(T-0289 で追加) */ hidden?: string[] };
+export type TableSettings = { metrics: MetricId[]; /** 一覧表だけのフィルター(T-0291 で追加) */ filter?: TableFilter };
+/** ページ全体の設定(絞り込み・推移・ヒートマップ・表)。名前を付けて保存する(REQ-122)。 */
+export interface DashboardView { filter: Filter; trend: TrendSettings; heatmap: HeatmapSettings; table: TableSettings }
+export interface NamedView<T> { name: string; value: T }
+
 /** ダッシュボードの状態(REQ-100〜107。T-0243 で追加)。 */
-export interface DashboardState {
-  filter: Filter;
-  /** 棒グラフ: 出す特徴量と、重ね合わせ(1枚にまとめる)かどうか。 */
-  trend: { metrics: MetricId[]; overlay: boolean; /** 棒か折れ線か。なければ棒(T-0266 で追加) */ kind?: ChartKind };
-  /** 相関のヒートマップの特徴量。 */
-  heatmap: { metrics: MetricId[] };
-  /** 表の特徴量。 */
-  table: { metrics: MetricId[] };
+export interface DashboardState extends DashboardView {
+  /** 推移・ヒートマップのテンプレート(REQ-121。T-0292 で追加)。 */
+  templates?: { trend?: NamedView<TrendSettings>[]; heatmap?: NamedView<HeatmapSettings>[] };
+  /** 名前付きの分析設定(REQ-122。T-0292 で追加)。 */
+  presets?: NamedView<DashboardView>[];
 }
 /** 計算で作る特徴量(名前と式)。計算結果はノートには書かない。 */
 export interface DerivedDef { name: string; formula: string }

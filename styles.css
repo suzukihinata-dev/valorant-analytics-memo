@@ -119,11 +119,12 @@
 .mm-compare-radar svg { max-width: 100%; height: auto; }
 
 /* ダッシュボード */
-.mm-dashboard { display: flex; flex-direction: column; gap: 24px; }
-.mm-dash-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-.mm-stat-tile { padding: 14px 16px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m, 8px); background: var(--background-secondary); gap: 2px; }
+.mm-dashboard { display: flex; flex-direction: column; gap: 56px; padding-bottom: 48px; }
+.mm-dash-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+.mm-stat-tile { align-items: center; justify-content: center; text-align: center; padding: 14px 16px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m, 8px); background: var(--background-secondary); gap: 2px; }
 .mm-stat-tile .mm-stat-label { font-size: var(--font-ui-small); }
 .mm-stat-tile .mm-stat-value { font-size: 2em; line-height: 1.15; font-weight: 700; }
+.mm-dash-summary .mm-stat-tile .mm-stat-value { font-size: 3.2em; line-height: 1.1; }
 .mm-stat-sub { color: var(--text-muted); font-size: var(--font-ui-small); }
 .mm-stat-diff { font-size: var(--font-ui-smaller); }
 .mm-diff-pos { color: var(--color-green); }
@@ -190,3 +191,63 @@
 .mm-sw-gray { background: var(--text-muted); }
 .mm-sw-strong { background: transparent; border: 1px solid var(--text-muted); color: var(--text-normal); font-weight: 700; }
 .mm-sw-dot { border-radius: 50%; width: 14px; height: 14px; background: var(--text-muted); border: 2px solid var(--text-normal); }
+
+/* 比較表の印 */
+.mm-perf-badge { margin-left: 12px; padding: 2px 10px; border-radius: 999px; font-size: var(--font-ui-small); font-weight: 600; color: var(--text-on-accent); }
+.mm-perf-out { background: var(--color-green); }
+.mm-perf-under { background: var(--color-red); }
+.mm-compare-table td.mm-bad-strong { font-weight: 700; }
+
+/* ヒートマップの信頼区間・非表示 */
+.mm-heat-conf, .mm-heat-hidden-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.mm-heatmap td.mm-cell-clickable { cursor: pointer; }
+.mm-heatmap td.mm-heat-dim { background: var(--background-secondary); }
+.mm-heatmap td.mm-heat-off { color: var(--text-faint); background: var(--background-secondary); }
+
+/* 条件フィルター */
+.mm-cond-editor { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.mm-cond-row { display: flex; align-items: center; gap: 6px; }
+.mm-cond-row input.mm-cond-value { width: 6em; }
+.mm-table-filter { margin: 8px 0; }
+.mm-table-count { font-weight: 600; }
+
+/* テンプレート・分析設定 */
+.mm-template-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
+.mm-template-bar input.mm-template-name { min-width: 12em; }
+.mm-card .mm-perf-badge { margin-left: auto; }
+.mm-perf-even { background: var(--background-modifier-border); color: var(--text-muted); }
+
+/* ホワイトリスト/ブラックリスト・欠損値 */
+.mm-list-group { display: inline-flex; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s, 6px); overflow: hidden; margin-right: 6px; }
+.mm-list-group .mm-list-mode { border: none; border-radius: 0; box-shadow: none; background: transparent; font-size: var(--font-ui-smaller); }
+.mm-list-group .mm-list-mode.mm-on { background: var(--interactive-accent); color: var(--text-on-accent); }
+.mm-missing-editor { display: flex; flex-direction: column; gap: 4px; }
+
+/* ダッシュボードのセクション見出し・余白 */
+.mm-section-title { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 2px; margin: 0 0 8px; padding-left: 14px; border-left: 6px solid var(--interactive-accent); }
+.mm-section-name { font-size: 1.8em; font-weight: 700; line-height: 1.25; color: var(--text-normal); }
+.mm-section-sub { font-size: var(--font-ui-small); color: var(--text-muted); }
+.mm-dash-trend, .mm-dash-heatmap, .mm-dash-table { display: flex; flex-direction: column; gap: 16px; }
+.mm-filter-panel { gap: 14px; padding: 20px 22px; }
+.mm-dash-summary .mm-legend { margin-top: 4px; justify-content: center; }
+.mm-dash-summary .mm-stat-tile { padding: 28px 16px; }
+
+/* アンダーパフォーム・吹き出し */
+.mm-table tr.mm-row-under td, .mm-row-under td { text-decoration: line-through; color: var(--text-muted); }
+.mm-row-under:hover td { text-decoration: none; color: var(--text-normal); }
+.mm-sw-tri { width: 0; height: 0; background: none; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 11px solid var(--text-muted); border-radius: 0; }
+.mm-tooltip { position: fixed; z-index: 10000; max-width: 360px; padding: 6px 10px; border-radius: 6px; background: var(--background-primary); color: var(--text-normal); border: 1px solid var(--background-modifier-border); box-shadow: var(--shadow-s); font-size: var(--font-ui-small); line-height: 1.4; pointer-events: none; white-space: pre-wrap; }
+
+/* 記入ウィンドウ(Day のブリーフィング・分析)と試合ウィンドウの大きさ */
+.modal.mm-modal-wide { width: min(1400px, 94vw); max-width: 94vw; height: 88vh; max-height: 94vh; }
+.modal.mm-modal-wide .modal-content { height: 100%; overflow-y: auto; }
+.mm-modal-wide .mm-day-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+.mm-modal-wide .mm-day-reference { max-height: calc(88vh - 120px); padding: 16px 20px; }
+.mm-modal-wide .mm-wizard textarea { min-height: 14em; }
+.mm-day-ref-rendered { white-space: normal; line-height: 1.7; }
+.mm-day-ref-rendered h1, .mm-day-ref-rendered h2, .mm-day-ref-rendered h3, .mm-day-ref-rendered h4 { margin: 0.8em 0 0.4em; }
+.mm-day-ref-rendered ul, .mm-day-ref-rendered ol { margin: 0.4em 0; padding-left: 1.4em; }
+.modal.mm-modal-wizard { width: min(1000px, 94vw); max-width: 94vw; }
+.mm-modal-wizard .mm-team-editor { overflow-x: auto; }
+.mm-modal-wizard .mm-num-table { width: 100%; }
+@media (max-width: 800px) { .mm-modal-wide .mm-day-form { grid-template-columns: 1fr; } }

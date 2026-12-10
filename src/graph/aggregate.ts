@@ -2,7 +2,7 @@
 import { loadMatches } from "../core/note";
 import { computeDerived, parseScoreboard } from "../core/scoreboard";
 import type { NoteStore } from "../core/types";
-import type { Filter, MatchPoint, MetricId } from "./types";
+import type { Condition, Filter, ListMode, MatchPoint, MetricId, MissingFilter } from "./types";
 
 export interface MetricDef { id: MetricId; label: string }
 /** 全指標(F4-1 の数値項目 + K/D + custom)。 */
@@ -63,6 +63,24 @@ export async function collectPoints(store: NoteStore, folder: string): Promise<M
   }
   return points;
 }
+/** 特徴量の条件を満たすか。metricValue で値が出るものなら何でも使える(標準の指標・手入力・計算・勝利・ピック・ステージ)。値がなければ ≠ だけ満たす。 */
+export function matchesCondition(point: MatchPoint, c: Condition): boolean {
+  const v = metricValue(point, c.metric);
+  if (v === null) return c.op === "!=";
+  const eq = Math.abs(v - c.value) < 1e-9;
+  return c.op === ">=" ? v >= c.value : c.op === "<=" ? v <= c.value : c.op === "=" ? eq : !eq;
+}
+/** 選んだ項目のリストで通すか。含める(ホワイトリスト)は選んだものだけ、除く(ブラックリスト)は選んだもの以外(値のない試合は残る)。リストが空なら何も絞らない。 */
+export function passesList(list: readonly string[], value: string | undefined, mode: ListMode | undefined): boolean {
+  if (list.length === 0) return true;
+  return mode === "exclude" ? !list.includes(value ?? "") : list.includes(value ?? "");
+}
+/** 欠損値の絞り込み: with=選んだ特徴量のどれかが欠損、without=どれも欠損でない。指定がない・特徴量が空なら通す。 */
+export function matchesMissing(point: MatchPoint, m: MissingFilter | undefined): boolean {
+  if (!m || m.metrics.length === 0) return true;
+  const anyMissing = m.metrics.some((id) => metricValue(point, id) === null);
+  return m.mode === "with" ? anyMissing : !anyMissing;
+}
 export function applyFilter(points: MatchPoint[], filter: Filter): MatchPoint[] {
   // 範囲(直近N試合・Day)を先に適用し、そのあとエージェント・マップで絞る(画面の上から下の順)。
   let r = points;
@@ -77,9 +95,11 @@ export function applyFilter(points: MatchPoint[], filter: Filter): MatchPoint[] 
     r = r.slice(Math.max(0, r.length - filter.range.count));
   }
   return r.filter((p) => {
-    if (filter.agents.length > 0 && !filter.agents.includes(p.values.agent ?? "")) return false;
-    if (filter.maps.length > 0 && !filter.maps.includes(p.values.map ?? "")) return false;
-    return true;
+    if (!passesList(filter.agents, p.values.agent, filter.agentMode)) return false;
+    if (!passesList(filter.maps, p.values.map, filter.mapMode)) return false;
+    if (!passesList(filter.results ?? [], p.values.result, filter.resultMode)) return false;
+    if (!matchesMissing(p, filter.missing)) return false;
+    return (filter.conditions ?? []).every((c) => matchesCondition(p, c));
   });
 }
 export type SortKey = "match" | "result" | "score" | "diff" | "agent" | "ps" | "acs" | "kda" | "dmg_r" | "ability_r";

@@ -51,7 +51,7 @@ describe("v0.9.0 ダッシュボードの改善", () => {
     expect(r("agent:ジェット", "win")).toBe("-1");
     expect(r("map:アセント", "win")).toBe("1");
     // 選択肢にピック・ステージが自動で出る
-    const boxes = Array.from(el.querySelectorAll<HTMLInputElement>(".mm-dash-heatmap input.mm-heat-metric")).map((b) => b.value);
+    const boxes = Array.from(el.querySelectorAll<HTMLButtonElement>(".mm-dash-heatmap button.mm-heat-metric")).map((b) => b.dataset.metric);
     expect(boxes).toEqual(expect.arrayContaining(["win", "agent:セージ", "agent:ジェット", "map:アセント", "map:ヘイヴン"]));
   });
 

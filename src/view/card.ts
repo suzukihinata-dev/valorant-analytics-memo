@@ -3,6 +3,7 @@ import { computeDerived } from "../core/scoreboard";
 import type { MatchResult, ParsedScoreboard, ScoreboardValues } from "../core/types";
 import { allMetrics, metricValue } from "../graph/aggregate";
 import { buildRadarModel, type RadarModel } from "../graph/radar";
+import { LOWER_IS_BETTER, classifyCell, metricStats, performanceOf, type Performance } from "../graph/stats";
 import type { MatchPoint } from "../graph/types";
 
 export interface CardModel {
@@ -55,8 +56,18 @@ export function resultClass(result: MatchResult | undefined): string {
 }
 
 /** この試合と Day の平均の比較の1行(値のない指標は value・dayAvg・diff が null)。 */
-export interface CompareRow { id: string; label: string; value: number | null; dayAvg: number | null; diff: number | null; unknown: boolean }
-export interface MatchCompare { rows: CompareRow[]; radar: RadarModel }
+export interface CompareRow {
+  id: string; label: string; value: number | null; dayAvg: number | null; diff: number | null; unknown: boolean;
+  /** Day の平均との比較の色(good=緑、bad=赤)。標準偏差1つ分以上の差なら strong(良いほうは▲、悪いほうは▼)。 */
+  tone?: "good" | "bad" | "neutral";
+  strong?: boolean;
+}
+export interface MatchCompare {
+  rows: CompareRow[];
+  radar: RadarModel;
+  /** この試合の成績(Day の中で、out=アウトパフォーム、under=アンダーパフォーム、even=どちらでもない)。 */
+  performance?: Performance;
+}
 const COMPARE_METRICS = ["ps", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"];
 const RADAR_LABELS: Record<string, string> = { all: "Dayの平均", match: "この試合" };
 /** この試合と Day の平均の比較表とレーダーのモデル。dayPoints はその Day の全試合。 */
@@ -68,8 +79,13 @@ export function buildMatchCompare(dayPoints: MatchPoint[], matchNumber: number, 
     const value = target ? metricValue(target, id) : null;
     const present = dayPoints.map((p) => metricValue(p, id)).filter((v): v is number => v !== null);
     const dayAvg = present.length === 0 ? null : present.reduce((a, b) => a + b, 0) / present.length;
-    return { id, label: defs.find((m) => m.id === id)?.label ?? id, value, dayAvg, diff: value !== null && dayAvg !== null ? value - dayAvg : null, unknown: value === null && unknownOf(id, target) };
+    const stats = metricStats(dayPoints, id);
+    const lower = LOWER_IS_BETTER.includes(id);
+    const c = classifyCell(value, stats, lower);
+    const strong = c.tone === "good" ? c.strong : c.tone === "bad" ? classifyCell(value, stats, !lower).strong : false; // 悪いほうは、向きを逆にして強く良いなら強く悪い
+    return { id, label: defs.find((m) => m.id === id)?.label ?? id, value, dayAvg, diff: value !== null && dayAvg !== null ? value - dayAvg : null, unknown: value === null && unknownOf(id, target), tone: c.tone, strong };
   });
+  const performance = target ? performanceOf(dayPoints, COMPARE_METRICS).get(target) : undefined;
   const radar = buildRadarModel(dayPoints, { metrics: COMPARE_METRICS, recent: 1, match: target ? `${target.path}#${target.matchNumber}` : null }, custom);
-  return { rows, radar: { ...radar, series: radar.series.filter((s) => s.key !== "recent").map((s) => ({ ...s, label: RADAR_LABELS[s.key] ?? s.label })) } };
+  return { rows, performance, radar: { ...radar, series: radar.series.filter((s) => s.key !== "recent").map((s) => ({ ...s, label: RADAR_LABELS[s.key] ?? s.label })) } };
 }
