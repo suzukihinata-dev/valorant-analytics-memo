@@ -20,10 +20,23 @@ export interface Filter {
   maps: string[];
 }
 
+/** 指標ごとのグラフの種類(REQ-061)。 */
+export type ChartKind = "line" | "bar";
+/** レーダーチャートの設定(REQ-062, 063)。match は `パス#N戦目`(選んだ試合。なければ null)。 */
+export interface RadarSettings {
+  metrics: MetricId[];
+  recent: number;
+  match: string | null;
+}
+
 export interface GraphViewState {
   filter: Filter;
   metrics: MetricId[];
   movingAverage: boolean;
+  /** 指標ごとのグラフの種類。指標がなければ折れ線(T-0213 で追加)。 */
+  chartKinds?: Record<MetricId, ChartKind>;
+  /** レーダーチャートの設定。なければ初期値(T-0213 で追加)。 */
+  radar?: RadarSettings;
 }
 
 export interface Summary {
@@ -51,9 +64,24 @@ export interface ChartDot {
   path: string;
   matchNumber: number;
 }
+/** 棒グラフの1本(値のある試合だけ。y は棒の上端、height は 0 の線までの長さ)。 */
+export interface ChartBar {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  result?: MatchResult;
+  label: string;
+  tooltip: string;
+  path: string;
+  matchNumber: number;
+}
 export interface ChartModel {
   width: number;
   height: number;
+  /** グラフの種類。bar のとき segments・dots は空で、bars を使う(T-0213 で追加)。 */
+  kind: ChartKind;
+  bars: ChartBar[];
   /** 値のある点どうしを結ぶ線分。値のない試合で切れる(0として描かない)。 */
   segments: { x: number; y: number }[][];
   dots: ChartDot[];

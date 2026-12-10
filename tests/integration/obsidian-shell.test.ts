@@ -11,6 +11,7 @@ import { buildCardModel } from "../../src/view/card";
 import { parseScoreboard } from "../../src/core/scoreboard";
 import type { NoteStore } from "../../src/core/types";
 import type { WizardState } from "../../src/wizard/types";
+import type { GraphViewState } from "../../src/graph/types";
 
 function memoryVault(files: Record<string, string>): VaultLike {
   return {
@@ -157,6 +158,22 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     renderCard(el, buildCardModel(parseScoreboard("result: ?\nps: ?\nkda: 1/8/7")), () => {});
     expect(el.querySelector(".mm-result-none")).not.toBeNull();
     expect(el.querySelector(".mm-card-main")?.textContent).toContain("不明");
+  });
+  it("renderGraphView: 切り替えボタンで chartKinds を、レーダーの操作で radar を onState に渡す", () => {
+    const pts = [{ day: 1, matchNumber: 1, path: "p.md", label: "D1-1", values: { custom: {}, ps: 100 } }, { day: 1, matchNumber: 2, path: "p.md", label: "D1-2", values: { custom: {}, ps: 200 } }];
+    const states: GraphViewState[] = [];
+    const el = document.createElement("div");
+    const state: GraphViewState = { filter: { range: { kind: "all" }, agents: [], maps: [] }, metrics: ["ps"], movingAverage: false };
+    renderGraphView(el, pts, state, [], { onState: (s) => states.push(s), onOpenMatch() {}, onRecord() {} });
+    expect(Array.from(el.querySelector(".mm-graph")!.children).map((c) => c.className.split(" ")[0])).toEqual(["mm-filter", "mm-chips", "mm-summary", "mm-charts", "mm-radar", "mm-table"]);
+    (el.querySelector('button.mm-kind[data-metric="ps"]') as HTMLButtonElement).click();
+    expect(states.at(-1)?.chartKinds).toEqual({ ps: "bar" });
+    const axis = el.querySelector('input.mm-radar-axis[value="trade_r"]') as HTMLInputElement;
+    axis.checked = false;
+    axis.dispatchEvent(new Event("change"));
+    expect(states.at(-1)?.radar?.metrics).not.toContain("trade_r");
+    expect(states.at(-1)?.radar?.metrics.length).toBe(5);
+    expect(el.querySelectorAll("select.mm-radar-match option").length).toBe(3); // なし + 2試合
   });
   it("renderGraphView: 試合が0件のときは案内と「試合を記録」ボタンを出す", () => {
     const el = document.createElement("div");

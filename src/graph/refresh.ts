@@ -47,7 +47,18 @@ function parseState(v: unknown): GraphViewState | null {
   else if (r.kind === "recent" && typeof r.count === "number") range = { kind: "recent", count: r.count };
   else if (r.kind === "day" && typeof r.day === "number") range = { kind: "day", day: r.day };
   else return null;
-  return { filter: { range, agents: [...f.agents], maps: [...f.maps] }, metrics: [...o.metrics], movingAverage: o.movingAverage };
+  const state: GraphViewState = { filter: { range, agents: [...f.agents], maps: [...f.maps] }, metrics: [...o.metrics], movingAverage: o.movingAverage };
+  // 棒・レーダーの設定は、正しいときだけ読む(壊れていれば取り除き、画面は初期値で描く)
+  const kinds = o.chartKinds;
+  if (typeof kinds === "object" && kinds !== null && !Array.isArray(kinds) && Object.values(kinds).every((k) => k === "line" || k === "bar")) {
+    state.chartKinds = { ...(kinds as Record<string, "line" | "bar">) };
+  }
+  const radar = o.radar as Record<string, unknown> | undefined;
+  if (typeof radar === "object" && radar !== null && isStrings(radar.metrics) && radar.metrics.length >= 3
+    && typeof radar.recent === "number" && Number.isInteger(radar.recent) && radar.recent >= 1 && (radar.match === null || typeof radar.match === "string")) {
+    state.radar = { metrics: [...radar.metrics], recent: radar.recent, match: radar.match };
+  }
+  return state;
 }
 
 export async function loadGraphState(store: KeyValueStore): Promise<GraphViewState> {

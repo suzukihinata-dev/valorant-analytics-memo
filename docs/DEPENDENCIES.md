@@ -101,6 +101,27 @@ flowchart LR
   i202 --> i204
 ```
 
+## v0.6.0 棒グラフとレーダーチャート
+
+進捗：4 / 4 件完了
+
+```mermaid
+flowchart LR
+  classDef done fill:#dafbe1,stroke:#1a7f37,color:#0f3d1c
+  classDef doing fill:#fff8c5,stroke:#9a6700,color:#3d2e00
+  classDef wait fill:#f6f8fa,stroke:#8c959f,stroke-dasharray:4 3,color:#57606a
+  classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
+  classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
+  classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
+  i212["✓ T-0212 · REQ<br/>棒グラフとレーダーチャート"]:::done
+  i213["✓ T-0213 · BD<br/>棒グラフとレーダーチャート"]:::done
+  i215["✓ T-0215 · DD<br/>棒グラフとレーダーチャートのモデル・描画・状態・UI"]:::done
+  i217["✓ T-0217 · IMP<br/>棒グラフとレーダーチャートの実装"]:::done
+  i212 --> i213
+  i213 --> i215
+  i215 --> i217
+```
+
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
@@ -117,5 +138,5 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i207["T-0207 · IMP<br/>バージョンを 0.5.0 に上げる"]:::ready
+  i220["T-0220 · IMP<br/>バージョンを 0.6.0 に上げる"]:::ready
 ```

@@ -38,3 +38,29 @@ describe("renderChartSvg", () => {
     expect(s).not.toMatch(/(?:fill|stroke)="(?:red|green|blue|gray|grey|black|white)"/);
   });
 });
+
+describe("renderChartSvg の棒グラフ(T-0215)", () => {
+  const bars = (vals: [number, "VICTORY" | "DEFEAT" | "DRAW" | undefined][]) =>
+    renderChartSvg(buildChartModel(vals.map(([acs, r], i) => pt(i + 1, acs, r)), "acs", { width: 600, movingAverage: false, kind: "bar" }));
+  it("棒を rect.mm-bar で描き、結果のクラス・data-path・data-match・title が付く。点は描かない", () => {
+    const s = bars([[10, "VICTORY"], [30, "DEFEAT"], [20, "DRAW"], [5, undefined]]);
+    expect(s.match(/<rect class="mm-bar /g)).toHaveLength(4);
+    for (const c of ["mm-bar-win", "mm-bar-loss", "mm-bar-draw"]) expect(s).toContain(c);
+    expect(s).toContain('data-path="p"');
+    expect(s).toContain('data-match="2"');
+    expect(s).toMatch(/<title>Day1 2戦目/);
+    expect(s).not.toContain("<circle");
+    expect(s).not.toContain("<polyline");
+  });
+  it("棒の色は結果の色(勝ち=緑、負け=赤、引き分け・結果なし=灰色)の CSS 変数(折れ線の点と同じ色の指定を保つ)", () => {
+    const s = bars([[10, "VICTORY"], [30, "DEFEAT"], [20, undefined]]);
+    expect(s).toContain("var(--color-green)");
+    expect(s).toContain("var(--color-red)");
+    expect(s).toContain("var(--text-muted)");
+  });
+  it("平均の点線とラベルを描く(折れ線と同じ指定を保つ)", () => {
+    const s = bars([[100, undefined], [200, undefined]]);
+    expect(s).toMatch(/class="mm-avg"[^>]*stroke-dasharray/);
+    expect(s).toContain("平均 150.0");
+  });
+});
