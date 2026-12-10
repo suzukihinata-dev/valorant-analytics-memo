@@ -28,3 +28,20 @@ describe("applyFilter", () => {
     expect(P).toEqual(copy);
   });
 });
+
+describe("applyFilter の Day の範囲(T-0245)", () => {
+  const days = (r: { from: number; to: number }, over: Partial<Filter> = {}) => labels(applyFilter(P, f({ range: { kind: "days", ...r }, ...over })));
+  it.fails("days は from〜to の Day の試合(両端を含む) [T-0245]", () => {
+    expect(days({ from: 1, to: 2 })).toEqual(["D1-1", "D1-2", "D2-1", "D2-2"]);
+    expect(days({ from: 2, to: 2 })).toEqual(["D2-1", "D2-2"]);
+    expect(days({ from: 4, to: 9 })).toEqual([]);
+  });
+  it.fails("from と to が逆でも同じ [T-0245]", () => {
+    expect(days({ from: 3, to: 2 })).toEqual(["D2-1", "D2-2", "D3-1"]);
+    expect(days({ from: 2, to: 3 })).toEqual(["D2-1", "D2-2", "D3-1"]);
+  });
+  it.fails("エージェント・マップの絞り込みと併用できる [T-0245]", () => {
+    expect(days({ from: 1, to: 2 }, { agents: ["セージ"] })).toEqual(["D1-1", "D2-1"]);
+    expect(days({ from: 1, to: 3 }, { maps: ["アセント"] })).toEqual(["D1-1", "D2-2", "D3-1"]);
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadGraphState, saveGraphState } from "../../src/graph/refresh";
+import { defaultDashboard, loadDashboardState, loadGraphState, saveDashboardState, saveGraphState } from "../../src/graph/refresh";
 import type { GraphViewState } from "../../src/graph/types";
 import type { KeyValueStore } from "../../src/wizard/types";
 
@@ -68,5 +68,40 @@ describe("graphState の棒・レーダー(T-0215)", () => {
     const l = await loadGraphState(store);
     expect(l.chartKinds).toBeUndefined();
     expect(l.radar).toBeUndefined();
+  });
+});
+
+describe("ダッシュボードの状態(T-0245)", () => {
+  const SAVED_D = { filter: { range: { kind: "days" as const, from: 2, to: 4 }, agents: ["セージ"], maps: ["アセント"] }, trend: { metrics: ["ps", "kd"], overlay: true }, heatmap: { metrics: ["ps", "k", "d"] }, table: { metrics: ["ps"] } };
+  it.fails("defaultDashboard が初期値を返し、呼ぶたびに別のオブジェクト [T-0245]", () => {
+    const d = defaultDashboard();
+    expect(d).toEqual({
+      filter: { range: { kind: "all" }, agents: [], maps: [] },
+      trend: { metrics: ["ps", "kd", "dmg_r", "ability_r"], overlay: false },
+      heatmap: { metrics: ["ps", "k", "d", "a", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"] },
+      table: { metrics: ["ps", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"] },
+    });
+    expect(defaultDashboard()).not.toBe(d);
+  });
+  it.fails("保存して復元できる(days の範囲を含む) [T-0245]", async () => {
+    const { store } = memory();
+    await saveDashboardState(store, SAVED_D);
+    expect(await loadDashboardState(store)).toEqual(SAVED_D);
+  });
+  it.fails("壊れた項目だけ初期値にし、壊れていない項目は保つ。保存がなければ初期値 [T-0245]", async () => {
+    const d = defaultDashboard();
+    expect(await loadDashboardState(memory().store)).toEqual(d);
+    const l = await loadDashboardState(memory({ dashboardState: { ...SAVED_D, filter: { range: { kind: "weird" }, agents: [], maps: [] }, trend: { metrics: "x", overlay: 1 }, table: 5 } }).store);
+    expect(l.filter).toEqual(d.filter);
+    expect(l.trend).toEqual(d.trend);
+    expect(l.table).toEqual(d.table);
+    expect(l.heatmap).toEqual(SAVED_D.heatmap);
+    expect(await loadDashboardState(memory({ dashboardState: "壊れた" }).store)).toEqual(d);
+  });
+  it.fails("loadGraphState が days の範囲を読める [T-0245]", async () => {
+    const days = { ...SAVED, filter: { range: { kind: "days" as const, from: 1, to: 3 }, agents: [], maps: [] } };
+    const { store } = memory();
+    await saveGraphState(store, days);
+    expect(await loadGraphState(store)).toEqual(days);
   });
 });
