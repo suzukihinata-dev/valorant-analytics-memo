@@ -13,7 +13,7 @@ describe("styles.css", () => {
     expect(css).not.toMatch(/\.mm-grid\s*\{/);
     expect(css).not.toMatch(/\.mm-num-table[^}]*overflow-x/);
   });
-  it.fails(".mm-wizard の入力欄は枠線なしで、focus の表示と .mm-invalid の指定がある [T-0167]", () => {
+  it(".mm-wizard の入力欄は枠線なしで、focus の表示と .mm-invalid の指定がある", () => {
     expect(css).toMatch(/\.mm-wizard textarea[^}]*border:\s*none/);
     expect(css).toMatch(/\.mm-wizard textarea:focus/);
     expect(css).toMatch(/\.mm-wizard \.mm-invalid/);
