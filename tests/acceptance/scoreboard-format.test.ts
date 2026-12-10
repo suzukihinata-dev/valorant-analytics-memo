@@ -45,6 +45,13 @@ describe("F4 保存形式と表示", () => {
     expect(order.indexOf("mm-card-main")).toBeLessThan(order.indexOf("mm-card-grid"));
     expect(el.textContent).not.toContain("result:");
   });
+  it.fails("REQ-044 カードの中の段は PS(ps がなく acs だけのときは ACS)を先頭に出す [T-0184]", () => {
+    const main = (body: string) => card(body).querySelector(".mm-card-main")?.textContent ?? "";
+    expect(main("ps: 57\nacs: 40\nkda: 1/8/7")).toMatch(/^.*PS.*57/s);
+    expect(main("ps: 57\nacs: 40\nkda: 1/8/7").indexOf("PS")).toBeLessThan(main("ps: 57\nacs: 40\nkda: 1/8/7").indexOf("ACS"));
+    expect(main("acs: 40\nkda: 1/8/7")).toContain("ACS");
+    expect(main("acs: 40\nkda: 1/8/7")).not.toContain("PS");
+  });
   it("REQ-045 結果の色とテーマ対応", () => {
     expect([resultClass("VICTORY"), resultClass("DEFEAT"), resultClass("DRAW")]).toEqual(["mm-result-win", "mm-result-loss", "mm-result-draw"]);
     expect(css).toMatch(/\.mm-result-win \.mm-result \{ color: var\(--color-green\)/);
