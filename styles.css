@@ -62,9 +62,9 @@
 
 /* ウィザードの入力欄: 枠線で囲まず、薄い面と見出しで区切る */
 .mm-wizard { gap: 16px; }
-.mm-wizard input, .mm-wizard select, .mm-wizard textarea { border: none; background: var(--background-secondary); border-radius: var(--radius-s); padding: 8px 10px; width: 100%; box-sizing: border-box; box-shadow: none; }
+.mm-wizard input:not([type="checkbox"]), .mm-wizard select, .mm-wizard textarea { border: none; background: var(--background-secondary); border-radius: var(--radius-s); padding: 8px 10px; width: 100%; box-sizing: border-box; box-shadow: none; }
 .mm-wizard textarea { min-height: 7.5em; resize: vertical; line-height: 1.6; }
-.mm-wizard input:focus, .mm-wizard select:focus, .mm-wizard textarea:focus { background: var(--background-primary-alt); box-shadow: 0 0 0 2px var(--interactive-accent); }
+.mm-wizard input:not([type="checkbox"]):focus, .mm-wizard select:focus, .mm-wizard textarea:focus { background: var(--background-primary-alt); box-shadow: 0 0 0 2px var(--interactive-accent); }
 .mm-wizard .mm-invalid { box-shadow: 0 0 0 2px var(--text-error); }
 .mm-wizard .mm-label { font-weight: 600; color: var(--text-normal); margin-bottom: 4px; }
 
@@ -80,4 +80,4 @@
 .mm-num-table td .mm-unknown { order: 2; display: flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: var(--font-ui-smaller); white-space: nowrap; }
 .mm-num-table td .mm-error { order: 3; flex-basis: 100%; }
 .mm-num-table td input:disabled { opacity: 0.5; }
-.mm-wizard .mm-unknown-box { width: auto; box-shadow: none; }
+.mm-wizard .mm-unknown-box { margin: 0; }

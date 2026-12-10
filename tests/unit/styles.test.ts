@@ -26,7 +26,7 @@ describe("styles.css", () => {
   });
   it("入力欄用のスタイルはチェックボックスに当てない(input:not([type=checkbox])に限定する)", () => {
     // `.mm-wizard input` のような素の input 指定は、「不明」のチェックボックスにも当たって崩れる
-    expect(css).not.toMatch(/\.mm-wizard input[,\s{:]/);
+    expect(css).not.toMatch(/\.mm-wizard input(?!:not)/);
     expect(css).toMatch(/\.mm-wizard input:not\(\[type="checkbox"\]\)/);
     expect(css).toMatch(/\.mm-wizard input:not\(\[type="checkbox"\]\):focus/);
   });
