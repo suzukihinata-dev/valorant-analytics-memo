@@ -37,6 +37,7 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void)
   }
   const m = card.main;
   const mainItems: [string, string][] = [];
+  if (m.ps !== undefined) mainItems.push(["PS", String(m.ps)]);
   if (m.acs !== undefined) mainItems.push(["ACS", String(m.acs)]);
   if (m.kda !== undefined) mainItems.push(["K/D/A", m.kda]);
   if (m.kd !== undefined) mainItems.push(["K/D", String(m.kd)]);
@@ -245,6 +246,7 @@ const TABLE_COLUMNS: { key: SortKey; label: string; cell: (p: MatchPoint) => str
   { key: "result", label: "結果", cell: (p) => p.values.result ?? "−" },
   { key: "score", label: "スコア", cell: (p) => (p.values.score_ally !== undefined && p.values.score_enemy !== undefined ? `${p.values.score_ally}-${p.values.score_enemy}` : "−") },
   { key: "agent", label: "エージェント", cell: (p) => p.values.agent ?? "−" },
+  { key: "ps", label: "PS", cell: (p) => String(p.values.ps ?? "−") },
   { key: "acs", label: "ACS", cell: (p) => String(p.values.acs ?? "−") },
   { key: "kda", label: "K/D/A", cell: (p) => (p.values.k !== undefined && p.values.d !== undefined && p.values.a !== undefined ? `${p.values.k}/${p.values.d}/${p.values.a}` : "−") },
   { key: "dmg_r", label: "ダメージ/R", cell: (p) => String(p.values.dmg_r ?? "−") },
@@ -331,7 +333,7 @@ export function renderGraphView(el: HTMLElement, points: MatchPoint[], state: Gr
   summary.append(
     stat("試合数", String(sum.count), `${sum.wins}勝 ${sum.losses}敗 ${sum.draws}分`),
     stat("勝率", sum.winRate === null ? "−" : `${sum.winRate}%`),
-    stat("平均ACS", sum.avgAcs === null ? "−" : formatTick(sum.avgAcs), diff(sum.recentDiff?.acs)),
+    stat("平均PS", sum.avgPs === null ? "−" : formatTick(sum.avgPs), diff(sum.recentDiff?.ps)),
     stat("平均K/D", sum.avgKd === null ? "−" : formatTick(sum.avgKd), diff(sum.recentDiff?.kd)),
   );
   root.append(summary);

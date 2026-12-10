@@ -55,7 +55,8 @@ function tooltipOf(p: MatchPoint): string {
   const parts = [`Day${p.day} ${p.matchNumber}戦目`];
   if (v.agent !== undefined) parts.push(v.agent);
   if (v.result !== undefined) parts.push(v.score_ally !== undefined && v.score_enemy !== undefined ? `${v.result} ${v.score_ally}-${v.score_enemy}` : v.result);
-  if (v.acs !== undefined) parts.push(`ACS ${v.acs}`);
+  if (v.ps !== undefined) parts.push(`PS ${v.ps}`);
+  else if (v.acs !== undefined) parts.push(`ACS ${v.acs}`);
   return parts.join(" / ");
 }
 

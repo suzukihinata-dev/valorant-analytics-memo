@@ -3,7 +3,7 @@ import { loadGraphState, saveGraphState } from "../../src/graph/refresh";
 import type { GraphViewState } from "../../src/graph/types";
 import type { KeyValueStore } from "../../src/wizard/types";
 
-const INITIAL: GraphViewState = { filter: { range: { kind: "all" }, agents: [], maps: [] }, metrics: ["acs", "kd", "dmg_r", "ability_r"], movingAverage: false };
+const INITIAL: GraphViewState = { filter: { range: { kind: "all" }, agents: [], maps: [] }, metrics: ["ps", "kd", "dmg_r", "ability_r"], movingAverage: false };
 const SAVED: GraphViewState = { filter: { range: { kind: "recent", count: 5 }, agents: ["セージ"], maps: ["アセント"] }, metrics: ["acs"], movingAverage: true };
 function memory(initial: Record<string, unknown> = {}) {
   const box = { data: initial };

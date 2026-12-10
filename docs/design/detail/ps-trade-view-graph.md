@@ -18,33 +18,33 @@ Issue #188 (T-0188) / 親の基本設計: `docs/design/basic/view-graph.md`、`d
 
 ## buildCardModel・renderCard のテストリスト
 
-- [ ] `main` に `ps` と `acs` と `kda` と `kd` が入る [T-0188]
+- [x] `main` に `ps` と `acs` と `kda` と `kd` が入る [T-0188]
 - [x] `ps` がなく `acs` だけなら `main.ps` は入らない(`acs` だけ。今の動作を保つ回帰テスト)
-- [ ] 中の段の並びが PS、ACS、K/D/A、K/D の順で、PS がなければ ACS から [T-0188]
+- [x] 中の段の並びが PS、ACS、K/D/A、K/D の順で、PS がなければ ACS から [T-0188]
 
 ## allMetrics・defaultMetrics・metricValue・sortPoints のテストリスト
 
-- [ ] `defaultMetrics()` が `["ps", "kd", "dmg_r", "ability_r"]` [T-0188]
-- [ ] `allMetrics` に `trade`(表示名「トレード」)があり、`ps` の表示名は「PS」 [T-0188]
-- [ ] `metricValue(point, "trade")` が値を返し、欠けていれば null [T-0188]
-- [ ] `sortPoints` が `ps` で並べ替え、値のない試合は最後 [T-0188]
+- [x] `defaultMetrics()` が `["ps", "kd", "dmg_r", "ability_r"]` [T-0188]
+- [x] `allMetrics` に `trade`(表示名「トレード」)があり、`ps` の表示名は「PS」 [T-0188]
+- [x] `metricValue(point, "trade")` が値を返し、欠けていれば null [T-0188]
+- [x] `sortPoints` が `ps` で並べ替え、値のない試合は最後 [T-0188]
 
 ## computeSummary のテストリスト
 
-- [ ] `avgPs` は値のある試合だけの平均 [T-0188]
-- [ ] 6試合以上で `recentDiff.ps` は直近5試合の平均と全体の平均の差、5試合以下は `recentDiff` が null [T-0188]
+- [x] `avgPs` は値のある試合だけの平均 [T-0188]
+- [x] 6試合以上で `recentDiff.ps` は直近5試合の平均と全体の平均の差、5試合以下は `recentDiff` が null [T-0188]
 - [x] `ps` が1つもなければ `avgPs` は null(スタブでも満たす回帰テスト)
 
 ## buildChartModel(吹き出し)のテストリスト
 
-- [ ] `ps` があれば吹き出しは `Day2 3戦目 / セージ / VICTORY 13-2 / PS 57` [T-0188]
+- [x] `ps` があれば吹き出しは `Day2 3戦目 / セージ / VICTORY 13-2 / PS 57` [T-0188]
 - [x] `ps` がなく `acs` だけなら `... / ACS 57`(今の動作を保つ回帰テスト)
-- [ ] `ps` と `acs` の両方があれば PS だけ(上の項目に含む) [T-0188]
+- [x] `ps` と `acs` の両方があれば PS だけ(上の項目に含む) [T-0188]
 
 ## renderGraphView のテストリスト
 
-- [ ] まとめに「平均PS」が出て、値は PS の平均 [T-0188]
-- [ ] 一覧表に「PS」の列(`th[data-sort="ps"]`)があり、押すと PS で並べ替わる(ACS の列も残る) [T-0188]
+- [x] まとめに「平均PS」が出て、値は PS の平均 [T-0188]
+- [x] 一覧表に「PS」の列(`th[data-sort="ps"]`)があり、押すと PS で並べ替わる(ACS の列も残る) [T-0188]
 
 IMP では、意味が変わる既存の単体テスト(`defaultMetrics` の期待値、まとめの「平均ACS」、`main` の期待値の入力など)を新しい項目に置き換える。
 

@@ -35,7 +35,7 @@ describe("F5 グラフ画面", () => {
     const order = Array.from(el.querySelector(".mm-graph")!.children).map((c) => c.className.split(" ")[0]);
     expect(order).toEqual(["mm-filter", "mm-chips", "mm-summary", "mm-charts", "mm-table"]);
   });
-  it.fails("REQ-054 絞り込み・指標の選択と設定への保存 [T-0184]", async () => {
+  it("REQ-054 絞り込み・指標の選択と設定への保存", async () => {
     expect(defaultMetrics()).toEqual(["ps", "kd", "dmg_r", "ability_r"]);
     expect(allMetrics([]).length).toBeGreaterThanOrEqual(18);
     const pts = [pt(1, 1, { agent: "セージ", map: "A" }), pt(1, 2, { agent: "ジェット", map: "B" }), pt(2, 1, { agent: "セージ", map: "B" })];
@@ -60,7 +60,7 @@ describe("F5 グラフ画面", () => {
     expect(svg).not.toMatch(/#[0-9a-fA-F]{3,6}\b/);
     expect(buildChartModel(pts.slice(0, 4), "acs", { width: 600, movingAverage: true }).movingAverage).toBeNull();
   });
-  it.fails("REQ-056 まとめの数字 [T-0184]", () => {
+  it("REQ-056 まとめの数字", () => {
     const pts = [1, 2, 3].map((n) => pt(1, n, { result: "VICTORY", ps: 100, k: 10, d: 5 })).concat([pt(1, 4, { result: "DEFEAT", ps: 200 }), pt(1, 5, { result: "DRAW" })]);
     const s = computeSummary(pts);
     // 平均PS は avgPs(型は BD で追加するため、ここでは型に依存しない形で読む)

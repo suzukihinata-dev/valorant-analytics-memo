@@ -46,7 +46,7 @@ describe("computeSummary の PS(T-0188)", () => {
   });
   it("6試合以上で recentDiff.ps は直近5試合の平均と全体の平均の差、5試合以下は recentDiff が null", () => {
     const s = computeSummary(withPs([100, 100, 100, 100, 100, 160]));
-    expect(s.recentDiff?.ps).toBeCloseTo(10, 5); // 全体 110、直近5試合(2〜6)の平均 120
+    expect(s.recentDiff?.ps).toBeCloseTo(2, 5); // 全体 110、直近5試合(2〜6)の平均 112
     expect(computeSummary(withPs([1, 2, 3, 4, 5])).recentDiff).toBeNull();
   });
   it("ps が1つもなければ avgPs は null", () => {

@@ -24,7 +24,7 @@ describe("allMetrics", () => {
 });
 
 describe("defaultMetrics", () => {
-  it("ACS・K/D・ダメージ/R・アビリティ/R の順", () => expect(defaultMetrics()).toEqual(["acs", "kd", "dmg_r", "ability_r"]));
+  it("PS・K/D・ダメージ/R・アビリティ/R の順", () => expect(defaultMetrics()).toEqual(["ps", "kd", "dmg_r", "ability_r"]));
 });
 
 describe("metricValue", () => {

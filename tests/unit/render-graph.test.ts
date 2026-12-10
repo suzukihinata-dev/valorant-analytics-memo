@@ -51,8 +51,8 @@ describe("renderGraphView", () => {
     q<HTMLButtonElement>(m.el, 'button.mm-chip[data-metric="k"]').click();
     expect(m.states.at(-1)?.metrics).toContain("k");
   });
-  it("まとめの数字(試合数、勝率、平均ACS、平均K/D)を出す", () => {
-    const t = q(mount().el, ".mm-summary").textContent ?? "";
+  it("まとめの数字(試合数、勝率、平均PS、平均K/D)を出す", () => {
+    const t = q(mount(P.map((p) => ({ ...p, values: { ...p.values, ps: p.values.acs } }))).el, ".mm-summary").textContent ?? "";
     for (const w of ["3", "2勝 1敗 0分", "67%", "150"]) expect(t).toContain(w);
   });
   it("選んだ指標ごとにグラフ(SVG)を1枚出す", () => {
@@ -101,6 +101,8 @@ describe("renderGraphView の PS(T-0188)", () => {
   it("一覧表に PS の列(th[data-sort=\"ps\"])があり、押すと PS で並べ替わる(ACS の列も残る)", () => {
     const m = mount(PS);
     expect(q(m.el, 'th[data-sort="acs"]')).not.toBeNull();
+    q<HTMLElement>(m.el, 'th[data-sort="ps"]').click(); // 1回目は昇順(PS の小さい順)
+    expect(q(m.el, "table.mm-table tbody tr").textContent).toContain("D1-1");
     q<HTMLElement>(m.el, 'th[data-sort="ps"]').click();
     expect(q(m.el, "table.mm-table tbody tr").textContent).toContain("D1-2");
   });
