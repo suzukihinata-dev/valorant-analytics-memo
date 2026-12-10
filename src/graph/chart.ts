@@ -60,8 +60,50 @@ function tooltipOf(p: MatchPoint): string {
   return parts.join(" / ");
 }
 
+/** 棒グラフの縦軸(0 を必ず含む。値がすべて 0 以上なら下端は 0、負の値があれば最小値の側に伸ばす)。 */
+function computeBarAxis(values: number[]): { min: number; max: number; ticks: number[] } {
+  const lo = Math.min(0, ...values);
+  const hi = Math.max(0, ...values);
+  if (lo === hi) return { min: 0, max: 1, ticks: [0, 0.5, 1] };
+  const pad = (hi - lo) * 0.1;
+  const min = lo < 0 ? lo - pad : 0;
+  const max = hi + pad;
+  return { min, max, ticks: [min, (min + max) / 2, max] };
+}
+
+function buildBarModel(points: MatchPoint[], metric: MetricId, width: number): ChartModel {
+  const { height, padL, padR, padT, padB } = CHART_LAYOUT;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+  const n = points.length;
+  const vals = points.map((p) => metricValue(p, metric));
+  const present = vals.filter((v): v is number => v !== null);
+  const axis = computeBarAxis(present);
+  const xAt = (i: number) => (n <= 1 ? padL + plotW / 2 : padL + (i * plotW) / (n - 1));
+  const yAt = (v: number) => padT + plotH * (1 - (v - axis.min) / (axis.max - axis.min));
+  const barW = Math.max(4, Math.min(28, (plotW / Math.max(n, 1)) * 0.6));
+  const y0 = yAt(0);
+  const bars: ChartModel["bars"] = [];
+  points.forEach((p, i) => {
+    const v = vals[i];
+    if (v === null) return;
+    const y = yAt(v);
+    bars.push({ x: xAt(i) - barW / 2, y: Math.min(y, y0), width: barW, height: Math.abs(y0 - y), result: p.values.result, label: p.label, tooltip: tooltipOf(p), path: p.path, matchNumber: p.matchNumber });
+  });
+  const avg = present.length > 0 ? present.reduce((a, b) => a + b, 0) / present.length : null;
+  return {
+    width, height, kind: "bar", bars, segments: [], dots: [],
+    yAxis: { min: axis.min, max: axis.max, ticks: axis.ticks.map((t) => ({ y: yAt(t), label: formatTick(t) })) },
+    xTicks: xTickLabels(points, width).flatMap((label, i) => (label === null ? [] : [{ x: xAt(i), label }])),
+    average: avg === null ? null : { y: yAt(avg), label: `平均 ${formatTick(avg)}` },
+    movingAverage: null,
+    empty: present.length === 0,
+  };
+}
+
 export function buildChartModel(points: MatchPoint[], metric: MetricId, options: ChartOptions): ChartModel {
   const { width } = options;
+  if (options.kind === "bar") return buildBarModel(points, metric, width);
   const { height, padL, padR, padT, padB } = CHART_LAYOUT;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
@@ -128,6 +170,11 @@ export function renderChartSvg(model: ChartModel): string {
     if (model.average) {
       out.push(`<line class="mm-avg" x1="${padL}" x2="${width - padR}" y1="${num(model.average.y)}" y2="${num(model.average.y)}" stroke="var(--text-faint)" stroke-dasharray="4 4"/>`);
       out.push(`<text class="mm-avg-label" x="${width - padR}" y="${num(Math.max(12, model.average.y - 4))}" text-anchor="end" fill="var(--text-muted)" font-size="10">${esc(model.average.label)}</text>`);
+    }
+    for (const b of model.bars) {
+      const kind = b.result === "VICTORY" ? "win" : b.result === "DEFEAT" ? "loss" : "draw";
+      const color = kind === "win" ? "var(--color-green)" : kind === "loss" ? "var(--color-red)" : "var(--text-muted)";
+      out.push(`<rect class="mm-bar mm-bar-${kind}" x="${num(b.x)}" y="${num(b.y)}" width="${num(b.width)}" height="${num(b.height)}" fill="${color}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></rect>`);
     }
     for (const seg of model.segments) {
       if (seg.length >= 2) out.push(`<polyline class="mm-line" fill="none" stroke="var(--text-accent)" stroke-width="1.5" points="${seg.map((p) => `${num(p.x)},${num(p.y)}`).join(" ")}"/>`);

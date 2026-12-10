@@ -34,7 +34,7 @@ describe("カード表示(REQ-042, 044, 045)", () => {
 });
 
 describe("棒グラフ(REQ-061)", () => {
-  it.fails("buildChartModel(kind: bar): 値のある試合だけ棒にし、縦軸の下端は0、結果で色を決める [T-0213]", () => {
+  it("buildChartModel(kind: bar): 値のある試合だけ棒にし、縦軸の下端は0、結果で色を決める", () => {
     const pts = [pt(1, 1, { ps: 10, result: "VICTORY" }), pt(1, 2, {}), pt(1, 3, { ps: 30, result: "DEFEAT" })];
     const m = buildChartModel(pts, "ps", { width: 600, movingAverage: true, kind: "bar" });
     expect(m.kind).toBe("bar");
@@ -48,7 +48,7 @@ describe("棒グラフ(REQ-061)", () => {
     expect(m.bars[0].tooltip).toContain("PS 10");
     expect(m.average).not.toBeNull();
   });
-  it.fails("renderChartSvg: 棒は rect.mm-bar(結果のクラス、data-path・data-match、title)で描き、点は描かない [T-0213]", () => {
+  it("renderChartSvg: 棒は rect.mm-bar(結果のクラス、data-path・data-match、title)で描き、点は描かない", () => {
     const pts = [pt(1, 1, { ps: 10, result: "VICTORY" }), pt(1, 2, { ps: 30, result: "DEFEAT" })];
     const svg = renderChartSvg(buildChartModel(pts, "ps", { width: 600, movingAverage: false, kind: "bar" }));
     expect(svg.match(/<rect class="mm-bar /g)).toHaveLength(2);
@@ -67,10 +67,10 @@ describe("棒グラフ(REQ-061)", () => {
 
 describe("レーダーチャート(REQ-062)", () => {
   const PTS = [pt(1, 1, { ps: 100, k: 2, d: 1, result: "VICTORY" }), pt(1, 2, { ps: 200, k: 1, d: 1, result: "DEFEAT" })];
-  it.fails("defaultRadar: PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R、直近5試合、選んだ試合なし [T-0213]", () => {
+  it("defaultRadar: PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R、直近5試合、選んだ試合なし", () => {
     expect(defaultRadar()).toEqual({ metrics: ["ps", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"], recent: 5, match: null });
   });
-  it.fails("buildRadarModel: 軸ごとに最大値を100%にそろえ、全体の平均・直近N試合の平均を作る [T-0213]", () => {
+  it("buildRadarModel: 軸ごとに最大値を100%にそろえ、全体の平均・直近N試合の平均を作る", () => {
     const m = buildRadarModel(PTS, { metrics: ["ps", "kd", "dmg_r"], recent: 1, match: null });
     expect(m.axes.map((a) => a.id)).toEqual(["ps", "kd", "dmg_r"]);
     expect(m.axes[0].max).toBe(200);
@@ -80,13 +80,13 @@ describe("レーダーチャート(REQ-062)", () => {
     expect(s("recent")).toEqual([1, 0.5, 0]); // 直近1試合: PS 200÷200、K/D 1÷2
     expect(s("match")).toBeUndefined();
   });
-  it.fails("buildRadarModel: 選んだ試合(パス#N戦目)の系列を重ね、直近Nが試合数を超えたら全試合 [T-0213]", () => {
+  it("buildRadarModel: 選んだ試合(パス#N戦目)の系列を重ね、直近Nが試合数を超えたら全試合", () => {
     const m = buildRadarModel(PTS, { metrics: ["ps", "kd", "dmg_r"], recent: 9, match: "試合メモ/Day 1.md#1" });
     expect(m.series.find((x) => x.key === "match")?.values).toEqual([0.5, 1, 0]);
     expect(m.series.find((x) => x.key === "recent")?.values).toEqual(m.series.find((x) => x.key === "all")?.values);
     expect(buildRadarModel(PTS, { metrics: ["ps", "kd", "dmg_r"], recent: 1, match: "none#9" }).series.find((x) => x.key === "match")).toBeUndefined();
   });
-  it.fails("renderRadarSvg: 軸のラベル、系列の polygon と data-values を描く [T-0213]", () => {
+  it("renderRadarSvg: 軸のラベル、系列の polygon と data-values を描く", () => {
     const svg = renderRadarSvg(buildRadarModel(PTS, { metrics: ["ps", "kd", "dmg_r"], recent: 1, match: null }));
     expect(svg.match(/class="mm-radar-label"/g)).toHaveLength(3);
     expect(svg).toContain('class="mm-radar-all"');
@@ -97,7 +97,7 @@ describe("レーダーチャート(REQ-062)", () => {
 });
 
 describe("棒・レーダーの状態の保存(REQ-063)", () => {
-  it.fails("saveGraphState / loadGraphState: chartKinds と radar を保存して復元し、壊れた値は取り除く [T-0213]", async () => {
+  it("saveGraphState / loadGraphState: chartKinds と radar を保存して復元し、壊れた値は取り除く", async () => {
     let data: Record<string, unknown> = {};
     const kv: KeyValueStore = { load: async () => data, save: async (d) => { data = d; } };
     const base = { filter: { range: { kind: "all" as const }, agents: [], maps: [] }, metrics: ["ps"], movingAverage: false };

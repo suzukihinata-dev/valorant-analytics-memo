@@ -159,7 +159,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     expect(el.querySelector(".mm-result-none")).not.toBeNull();
     expect(el.querySelector(".mm-card-main")?.textContent).toContain("不明");
   });
-  it.fails("renderGraphView: 切り替えボタンで chartKinds を、レーダーの操作で radar を onState に渡す [T-0213]", () => {
+  it("renderGraphView: 切り替えボタンで chartKinds を、レーダーの操作で radar を onState に渡す", () => {
     const pts = [{ day: 1, matchNumber: 1, path: "p.md", label: "D1-1", values: { custom: {}, ps: 100 } }, { day: 1, matchNumber: 2, path: "p.md", label: "D1-2", values: { custom: {}, ps: 200 } }];
     const states: GraphViewState[] = [];
     const el = document.createElement("div");

@@ -6,6 +6,7 @@ import { isRequiredNumField } from "../wizard/validation";
 import { UNKNOWN_MARK } from "../wizard/types";
 import { allMetrics, applyFilter, sortPoints, type SortKey } from "../graph/aggregate";
 import { buildChartModel, formatTick, renderChartSvg } from "../graph/chart";
+import { buildRadarModel, defaultRadar, renderRadarSvg } from "../graph/radar";
 import { computeSummary } from "../graph/summary";
 import { addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
 import type { GraphViewState, MatchPoint } from "../graph/types";
@@ -371,18 +372,80 @@ export function renderGraphView(el: HTMLElement, points: MatchPoint[], state: Gr
   const chartWidth = w === 0 ? 600 : Math.max(300, wide ? Math.floor(w / 2) - 16 : w - 16);
   for (const id of state.metrics) {
     const label = allMetrics(customMetrics).find((m) => m.id === id)?.label ?? id;
+    const kind = state.chartKinds?.[id] ?? "line";
     const card = node("div", "mm-chart-card");
-    card.append(node("div", "mm-chart-title", label));
+    const head = node("div", "mm-chart-head");
+    head.append(node("div", "mm-chart-title", label));
+    // 折れ線 ⇄ 棒(REQ-061)
+    const toggle = node("button", "mm-kind", kind === "bar" ? "折れ線" : "棒");
+    toggle.dataset.metric = id;
+    toggle.dataset.kind = kind;
+    toggle.addEventListener("click", () => handlers.onState({ ...state, chartKinds: { ...state.chartKinds, [id]: kind === "bar" ? "line" : "bar" } }));
+    head.append(toggle);
+    card.append(head);
     const holder = node("div", "mm-chart");
-    holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: state.movingAverage }));
+    holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: state.movingAverage, kind }));
     card.append(holder);
     charts.append(card);
   }
   charts.addEventListener("click", (e) => {
-    const c = (e.target as Element).closest?.("circle[data-path]") as SVGElement | null;
+    const c = (e.target as Element).closest?.("circle[data-path], rect.mm-bar[data-path]") as SVGElement | null;
     if (c) handlers.onOpenMatch(c.getAttribute("data-path") ?? "", Number(c.getAttribute("data-match")));
   });
   root.append(charts);
+  // レーダーチャート(REQ-062)
+  const radar = state.radar ?? defaultRadar();
+  const radarBox = node("div", "mm-radar");
+  radarBox.append(node("div", "mm-chart-title", "レーダーチャート"));
+  const controls = node("div", "mm-radar-controls");
+  const emitRadar = (next: typeof radar) => handlers.onState({ ...state, radar: next });
+  for (const m of allMetrics(customMetrics)) {
+    const label = node("label", "mm-check");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.className = "mm-radar-axis";
+    box.value = m.id;
+    box.checked = radar.metrics.includes(m.id);
+    box.addEventListener("change", () => {
+      const next = box.checked ? allMetrics(customMetrics).map((x) => x.id).filter((id) => id === m.id || radar.metrics.includes(id)) : radar.metrics.filter((id) => id !== m.id);
+      if (next.length < 3) { box.checked = true; return; } // 軸は3つ以上
+      emitRadar({ ...radar, metrics: next });
+    });
+    label.append(box, document.createTextNode(m.label));
+    controls.append(label);
+  }
+  const recentLabel = node("label", "mm-radar-recent-label");
+  recentLabel.append(document.createTextNode("直近"));
+  const recent = document.createElement("input");
+  recent.type = "number";
+  recent.min = "1";
+  recent.className = "mm-radar-recent";
+  recent.value = String(radar.recent);
+  recent.addEventListener("change", () => emitRadar({ ...radar, recent: Math.max(1, Math.floor(Number(recent.value)) || 1) }));
+  recentLabel.append(recent, document.createTextNode("試合"));
+  const matchLabel = node("label", "mm-radar-match-label");
+  matchLabel.append(document.createTextNode("選んだ試合"));
+  const matchSel = document.createElement("select");
+  matchSel.className = "mm-radar-match";
+  for (const [value, text] of [["", "選ばない"], ...filtered.map((p): [string, string] => [`${p.path}#${p.matchNumber}`, p.label])]) {
+    const o = document.createElement("option");
+    o.value = value;
+    o.textContent = text;
+    matchSel.append(o);
+  }
+  matchSel.value = radar.match ?? "";
+  matchSel.addEventListener("change", () => emitRadar({ ...radar, match: matchSel.value === "" ? null : matchSel.value }));
+  matchLabel.append(matchSel);
+  controls.append(recentLabel, matchLabel);
+  radarBox.append(controls);
+  const radarModel = buildRadarModel(filtered, radar, customMetrics);
+  const radarChart = node("div", "mm-radar-chart");
+  radarChart.innerHTML = renderRadarSvg(radarModel);
+  radarBox.append(radarChart);
+  const legend = node("div", "mm-radar-legend");
+  for (const s of radarModel.series) legend.append(node("span", `mm-radar-legend-item mm-radar-${s.key}`, s.label));
+  radarBox.append(legend);
+  root.append(radarBox);
   // 一覧表
   let sortKey: SortKey = "match";
   let asc = false;
