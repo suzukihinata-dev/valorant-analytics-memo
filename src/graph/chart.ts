@@ -192,3 +192,23 @@ export function renderChartSvg(model: ChartModel): string {
   out.push("</svg>");
   return out.join("\n");
 }
+
+/** 重ね合わせの棒(試合ごとに、特徴量の数だけ。各特徴量は期間内の最大値を100%にする)。T-0243 */
+export interface OverlayBar { x: number; y: number; width: number; height: number; metric: MetricId; label: string; value: number; tooltip: string; path: string; matchNumber: number; color: string }
+export interface OverlayModel {
+  width: number;
+  height: number;
+  bars: OverlayBar[];
+  series: { id: MetricId; label: string; color: string }[];
+  yAxis: { ticks: { y: number; label: string }[] };
+  xTicks: { x: number; label: string }[];
+  empty: boolean;
+}
+/** 重ね合わせの棒グラフのモデル。T-0243 のスタブ。 */
+export function buildOverlayModel(_points: MatchPoint[], _metrics: MetricId[], _options: { width: number }, _custom?: string[]): OverlayModel {
+  throw new Error("not implemented");
+}
+/** OverlayModel を SVG 文字列にする(`rect.mm-overlay-bar`、`data-metric`・`data-path`・`data-match`、`<title>` に吹き出し)。T-0243 のスタブ。 */
+export function renderOverlaySvg(_model: OverlayModel): string {
+  throw new Error("not implemented");
+}

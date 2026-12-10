@@ -4,10 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import { parseScoreboard } from "../../src/core/scoreboard";
 import { buildCardModel, buildMatchCompare, resultClass } from "../../src/view/card";
 import { allMetrics, applyFilter, collectPoints, defaultMetrics, metricValue, sortPoints } from "../../src/graph/aggregate";
-import { buildChartModel, computeAxis, renderChartSvg, xTickLabels } from "../../src/graph/chart";
+import { buildChartModel, buildOverlayModel, computeAxis, renderChartSvg, renderOverlaySvg, xTickLabels } from "../../src/graph/chart";
+import { LOWER_IS_BETTER, classifyCell, correlationMatrix, metricStats } from "../../src/graph/stats";
 import { buildRadarModel, defaultRadar, renderRadarSvg } from "../../src/graph/radar";
 import { computeSummary } from "../../src/graph/summary";
-import { createDebouncer, isTargetPath, loadGraphState, saveGraphState } from "../../src/graph/refresh";
+import { createDebouncer, defaultDashboard, isTargetPath, loadDashboardState, loadGraphState, saveDashboardState, saveGraphState } from "../../src/graph/refresh";
 import type { MatchPoint } from "../../src/graph/types";
 import type { NoteStore } from "../../src/core/types";
 import type { KeyValueStore } from "../../src/wizard/types";
@@ -93,6 +94,88 @@ describe("レーダーチャート(REQ-062)", () => {
     expect(svg).toContain('data-values="0.75,0.75,0"');
     expect(svg).toContain('data-values="1,0.5,0"');
     expect(svg).not.toContain("mm-radar-match");
+  });
+});
+
+describe("ダッシュボードの統計・相関・色分け・期間・重ね合わせ(REQ-101〜107)", () => {
+  const P5 = [100, 100, 100, 100, 500].map((ps, i) => pt(1, i + 1, { ps, d: ps === 500 ? 2 : 10 }));
+  it.fails("metricStats: 値のある試合の数・平均・標準偏差(母集団) [T-0243]", () => {
+    const s = metricStats(P5, "ps");
+    expect([s.n, s.mean, s.std]).toEqual([5, 180, 160]);
+    expect(metricStats([pt(1, 1, { ps: 5 })], "ps")).toEqual({ n: 1, mean: 5, std: null });
+    expect(metricStats([pt(1, 1, {})], "ps")).toEqual({ n: 0, mean: null, std: null });
+  });
+  it.fails("correlationMatrix: ピアソンの r と試合数。3試合未満の組は null [T-0243]", () => {
+    const pts = [1, 2, 3, 4].map((n) => pt(1, n, { ps: n * 100, k: n, d: 10 - n * 2, ...(n <= 2 ? { trade_r: n / 10 } : {}) }));
+    const m = correlationMatrix(pts, ["ps", "k", "d", "trade_r", "dmg_r"]);
+    expect(m.metrics.map((x) => x.id)).toEqual(["ps", "k", "d", "trade_r", "dmg_r"]);
+    const r = (a: number, b: number) => m.r[a][b];
+    expect(r(0, 1)).toBeCloseTo(1, 10);
+    expect(r(0, 2)).toBeCloseTo(-1, 10);
+    expect(r(0, 0)).toBe(1);
+    expect(r(0, 3)).toBeNull();
+    expect(r(0, 4)).toBeNull();
+    expect(m.n[0][1]).toBe(4);
+    expect(m.n[0][3]).toBe(2);
+    expect(r(0, 1)).toBe(r(1, 0)); // 対称
+  });
+  it.fails("correlationMatrix: 片方の値が全部同じ(分散0)の組は null [T-0243]", () => {
+    const pts = [1, 2, 3].map((n) => pt(1, n, { ps: n * 10, k: 5 }));
+    expect(correlationMatrix(pts, ["ps", "k"]).r[0][1]).toBeNull();
+  });
+  it.fails("classifyCell: 平均との差で good・bad、良いほうに標準偏差1つ分以上なら strong、小さいほうが良い指標は逆 [T-0243]", () => {
+    const st = metricStats(P5, "ps");
+    expect(classifyCell(500, st)).toEqual({ tone: "good", strong: true });
+    expect(classifyCell(100, st)).toEqual({ tone: "bad", strong: false });
+    expect(classifyCell(180, st)).toEqual({ tone: "neutral", strong: false });
+    expect(classifyCell(null, st)).toEqual({ tone: "neutral", strong: false });
+    const d = metricStats(P5, "d");
+    expect(classifyCell(2, d, true)).toEqual({ tone: "good", strong: true });
+    expect(classifyCell(10, d, true)).toEqual({ tone: "bad", strong: false });
+    expect(LOWER_IS_BETTER).toEqual(["d", "death_r"]);
+    expect(classifyCell(5, { n: 1, mean: 5, std: null })).toEqual({ tone: "neutral", strong: false });
+    expect(classifyCell(9, { n: 3, mean: 5, std: 0 })).toEqual({ tone: "good", strong: false }); // 標準偏差0は太字にしない
+  });
+  it.fails("applyFilter: Day の範囲(from〜to。逆なら入れ替え) [T-0243]", () => {
+    const pts = [1, 2, 3, 4].map((d) => pt(d, 1, { ps: d }));
+    expect(applyFilter(pts, { range: { kind: "days", from: 2, to: 3 }, agents: [], maps: [] }).map((p) => p.day)).toEqual([2, 3]);
+    expect(applyFilter(pts, { range: { kind: "days", from: 3, to: 2 }, agents: [], maps: [] }).map((p) => p.day)).toEqual([2, 3]);
+  });
+  it.fails("buildOverlayModel: 試合ごとに特徴量の数だけ棒を作り、各特徴量は最大値が100%で、値のない棒は作らない [T-0243]", () => {
+    const pts = [pt(1, 1, { ps: 100, dmg_r: 50 }), pt(1, 2, { ps: 200, dmg_r: 100 }), pt(1, 3, { ps: 150 })];
+    const m = buildOverlayModel(pts, ["ps", "dmg_r"], { width: 600 });
+    expect(m.bars).toHaveLength(5);
+    const h = (id: string) => m.bars.filter((b) => b.metric === id).map((b) => b.height);
+    expect(Math.max(...h("ps"))).toBeCloseTo(Math.max(...h("dmg_r")), 5);
+    expect(h("ps")[0] / h("ps")[1]).toBeCloseTo(0.5, 5);
+    expect(m.series.map((s) => s.id)).toEqual(["ps", "dmg_r"]);
+    expect(new Set(m.series.map((s) => s.color)).size).toBe(2);
+    expect(m.bars[0].tooltip).toContain("PS");
+    expect(m.bars[0].tooltip).toContain("100");
+    expect(m.empty).toBe(false);
+    expect(buildOverlayModel([pt(1, 1, {})], ["ps"], { width: 600 }).empty).toBe(true);
+  });
+  it.fails("renderOverlaySvg: rect.mm-overlay-bar に data-metric・data-path・data-match・title を付ける [T-0243]", () => {
+    const svg = renderOverlaySvg(buildOverlayModel([pt(1, 1, { ps: 100 }), pt(1, 2, { ps: 200 })], ["ps"], { width: 600 }));
+    expect(svg.match(/<rect class="mm-overlay-bar"/g)).toHaveLength(2);
+    expect(svg).toContain('data-metric="ps"');
+    expect(svg).toContain('data-match="2"');
+    expect(svg).toMatch(/<title>[^<]*PS/);
+  });
+  it.fails("defaultDashboard・loadDashboardState・saveDashboardState: 保存・復元し、壊れた値は初期値で補う [T-0243]", async () => {
+    let data: Record<string, unknown> = {};
+    const kv: KeyValueStore = { load: async () => data, save: async (d) => { data = d; } };
+    const d = defaultDashboard();
+    expect([d.filter.range.kind, d.trend.overlay]).toEqual(["all", false]);
+    expect(d.trend.metrics.length).toBeGreaterThan(0);
+    expect(d.heatmap.metrics.length).toBeGreaterThan(2);
+    const saved = { ...d, filter: { range: { kind: "days" as const, from: 2, to: 4 }, agents: ["セージ"], maps: [] }, trend: { metrics: ["ps", "kd"], overlay: true }, heatmap: { metrics: ["ps", "k", "d"] }, table: { metrics: ["ps"] } };
+    await saveDashboardState(kv, saved);
+    expect(await loadDashboardState(kv)).toEqual(saved);
+    const broken = await loadDashboardState({ load: async () => ({ dashboardState: { ...saved, filter: 5, trend: { metrics: "x", overlay: 1 } } }), save: async () => {} });
+    expect(broken.filter).toEqual(d.filter);
+    expect(broken.trend).toEqual(d.trend);
+    expect(broken.heatmap).toEqual(saved.heatmap); // 壊れていない項目は保つ
   });
 });
 

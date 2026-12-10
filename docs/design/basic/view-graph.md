@@ -45,6 +45,14 @@ scoreboard のカード表示と、グラフ画面の**モデルと計算**。Ob
 | `computeSummary(points)` | 試合数、勝率、平均PS(`avgPs`)、平均K/D、直近5試合との差(`recentDiff.ps`、`kd`)。`avgAcs`・`recentDiff.acs` も残す(画面は PS を出す) | REQ-056 |
 | `createDebouncer(fn, ms)` | 最後の呼び出しから 500ms 後に1回だけ実行 | REQ-058 |
 | `buildMatchCompare(dayPoints, n, custom?)` | この試合と Day の平均の比較(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R の value・dayAvg・diff。不明は `unknown`)と、この試合と Day の平均を重ねたレーダーのモデル | REQ-048 |
+| `metricStats(points, metric, custom?)` | 値のある試合の数・平均・標準偏差(母集団。2試合未満は null) | REQ-106 |
+| `correlationMatrix(points, metrics, custom?)` | 指標の組ごとのピアソンの r と試合数(同時に値のある試合が3未満は null) | REQ-103 |
+| `classifyCell(value, stats, lowerIsBetter?)` | 平均との差で `good`・`bad`・`neutral`、良いほうに標準偏差1つ分以上なら `strong`。`LOWER_IS_BETTER` は `d`・`death_r` | REQ-106 |
+| `parseFormula(src, names)` / `evalFormula(ast, lookup)` / `formulaNames(custom)` | 計算で作る特徴量の式(四則・かっこ・数・名前。eval は使わない)の読み込みと計算。誤りは理由つき、値なし・0割りは null | REQ-105 |
+| `applyDerived(points, derived, custom?)` | 計算結果を `values.custom[名前]` に足した試合の配列(元は変えない)。以後、グラフ・相関・表は手入力の特徴量と同じに扱う | REQ-105 |
+| `buildOverlayModel(points, metrics, opts, custom?)` / `renderOverlaySvg(model)` | 重ね合わせの棒(試合ごとに特徴量の数だけ。各特徴量は最大値が100%。`rect.mm-overlay-bar`) | REQ-101 |
+| `defaultDashboard()` / `loadDashboardState` / `saveDashboardState` | ダッシュボードの状態(期間・絞り込み・棒グラフ・ヒートマップ・表)の初期値と保存・復元(壊れた値は初期値) | REQ-107 |
+| `applyFilter(points, filter)` | 範囲に `days`(`from`〜`to`。逆なら入れ替え)を足す | REQ-102 |
 | `isTargetPath(path, folder)` | 保存先(サブフォルダ込み)のノートか | REQ-058 |
 | `loadGraphState` / `saveGraphState` | 絞り込み・指標・移動平均と、指標ごとの折れ線／棒(`chartKinds`)・レーダーの設定(`radar`)の保存と復元。壊れた `chartKinds`・`radar` は取り除く(画面は初期値で描く) | REQ-054, 063 |
 

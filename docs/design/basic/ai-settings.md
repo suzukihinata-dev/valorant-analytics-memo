@@ -35,6 +35,7 @@ Obsidian に依存しない純粋な TypeScript の層で、次を担う。
 | `defaultSettings()` | 初期値(保存先 `試合メモ/`、移動平均オフ、仮のテンプレート、依頼文) | REQ-002, 014, 055 |
 | `loadSettings` / `saveSettings` | `loadData`/`saveData` の抽象で保存と復元。壊れた項目(`agents`・`maps` を含む)は初期値で補う。保存済みのテンプレートに `reflection` がなければ初期値を補い、廃止した `freeform` を取り除く | REQ-094, 080 |
 | `addField` / `removeField` / `renameField` / `moveField` | 入力欄の編集(元を変えない) | REQ-080 |
+| `addDerived(s, name, formula)` / `removeDerived(s, name)` | 計算で作る特徴量(`derivedMetrics`)の追加・削除(元を変えない)。式が読めない・未知の名前・名前の重複は `error` に理由を入れ、設定は変えない | REQ-105 |
 | `resetTemplates(s)` | 入力欄を初期値に戻す | REQ-080 |
 | `defaultAgents()` / `defaultMaps()` | エージェント・マップの標準の一覧(カタカナ)。`defaultSettings()` の `agents`・`maps` の初期値 | REQ-025 |
 | `addOption` / `removeOption` / `moveOption` / `resetOptions` | 一覧の編集(元を変えない。空・重複は足さない) | REQ-025 |
