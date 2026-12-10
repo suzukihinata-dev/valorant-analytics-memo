@@ -6,7 +6,7 @@ import { isRequiredNumField } from "../wizard/validation";
 import { allMetrics, applyFilter, sortPoints, type SortKey } from "../graph/aggregate";
 import { buildChartModel, formatTick, renderChartSvg } from "../graph/chart";
 import { computeSummary } from "../graph/summary";
-import { addField, addOption, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
+import { addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
 import type { GraphViewState, MatchPoint } from "../graph/types";
 
 export interface WizardHandlers {
@@ -75,7 +75,7 @@ const NUM_FIELDS: [string, string][] = [
 /** ウィザードの選択式の欄(エージェント・マップ)の選択肢(T-0165)。 */
 export interface ChoiceOptions { agents: string[]; maps: string[] }
 
-export function renderWizardStep(el: HTMLElement, state: WizardState, templates: StepTemplate[], errors: FieldError[], handlers: WizardHandlers, _options?: ChoiceOptions): void {
+export function renderWizardStep(el: HTMLElement, state: WizardState, templates: StepTemplate[], errors: FieldError[], handlers: WizardHandlers, options: ChoiceOptions = { agents: [], maps: [] }): void {
   let cur = state;
   const update = (next: WizardState) => {
     cur = next;
@@ -97,6 +97,36 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     return wrap;
   };
 
+  const choiceSelect = (key: "agent" | "map", label: string): HTMLElement => {
+    const wrap = node("label", "mm-field");
+    wrap.append(node("span", "mm-label", label));
+    const current = (cur.scoreboard[key] as string | undefined) ?? "";
+    const sel = document.createElement("select");
+    sel.dataset.field = key;
+    const empty = document.createElement("option");
+    empty.value = "";
+    empty.textContent = key === "agent" ? "選択してください" : "未選択";
+    sel.append(empty);
+    for (const name of optionsWithCurrent(key === "agent" ? options.agents : options.maps, current)) {
+      const o = document.createElement("option");
+      o.value = name;
+      o.textContent = name;
+      sel.append(o);
+    }
+    sel.value = current;
+    sel.addEventListener("change", () => setScore(key, sel.value));
+    const err = errorOf(key);
+    if (err) sel.classList.add("mm-invalid");
+    wrap.append(sel);
+    if (err) wrap.append(node("div", "mm-error", err.message));
+    return wrap;
+  };
+  const autoGrow = (ta: HTMLTextAreaElement) => {
+    if (ta.scrollHeight > 0) {
+      ta.style.height = "auto";
+      ta.style.height = `${ta.scrollHeight}px`;
+    }
+  };
   const numRow = (key: string, label: string): HTMLElement => {
     const row = node("tr", "");
     row.append(node("th", "mm-num-label", isRequiredNumField(key) ? `${label} *` : label));
@@ -120,7 +150,7 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
   root.dataset.step = state.step;
 
   if (state.step === "info") {
-    root.append(node("div", "mm-match-number", `${state.matchNumber}戦目`), scoreInput("agent", "エージェント"), scoreInput("map", "マップ"));
+    root.append(node("div", "mm-match-number", `${state.matchNumber}戦目`), choiceSelect("agent", "エージェント"), choiceSelect("map", "マップ"));
   } else if (state.step === "result") {
     const paste = document.createElement("textarea");
     paste.className = "mm-paste";
@@ -146,7 +176,7 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     root.append(buttons);
     const rerr = errorOf("result");
     if (rerr) root.append(node("div", "mm-error", rerr.message));
-    root.append(scoreInput("agent", "エージェント"), scoreInput("map", "マップ"));
+    root.append(choiceSelect("agent", "エージェント"), choiceSelect("map", "マップ"));
     const table = node("table", "mm-num-table");
     const tbody = node("tbody", "");
     for (const [k, label] of NUM_FIELDS) tbody.append(numRow(k, label));
@@ -163,35 +193,30 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
       const box = node("div", "mm-field");
       box.dataset.field = f.id;
       box.append(node("div", "mm-label", f.label));
+      const ta = document.createElement("textarea");
+      ta.className = "mm-editor";
+      ta.rows = 5;
       if (f.kind === "text") {
-        const ta = document.createElement("textarea");
         ta.dataset.field = f.id;
         ta.value = typeof cur.fields[f.id] === "string" ? (cur.fields[f.id] as string) : "";
-        ta.addEventListener("input", () => update({ ...cur, fields: { ...cur.fields, [f.id]: ta.value } }));
+        ta.addEventListener("input", () => {
+          autoGrow(ta);
+          update({ ...cur, fields: { ...cur.fields, [f.id]: ta.value } });
+        });
         box.replaceChildren(box.firstChild as Node, ta);
         box.removeAttribute("data-field");
       } else {
-        const items = Array.isArray(cur.fields[f.id]) ? [...(cur.fields[f.id] as string[])] : [""];
-        const list = node("div", "mm-list");
-        const addRow = (value: string, index: number) => {
-          const input = document.createElement("input");
-          input.value = value;
-          input.addEventListener("input", () => {
-            const arr = [...((cur.fields[f.id] as string[] | undefined) ?? items)];
-            arr[index] = input.value;
-            update({ ...cur, fields: { ...cur.fields, [f.id]: arr } });
-          });
-          list.append(input);
-        };
-        items.forEach((v, i) => addRow(v, i));
-        const add = node("button", "mm-add", "＋項目を追加");
-        add.addEventListener("click", () => {
-          const arr = [...((cur.fields[f.id] as string[] | undefined) ?? items), ""];
-          addRow("", arr.length - 1);
-          update({ ...cur, fields: { ...cur.fields, [f.id]: arr } });
+        // 箇条書き: 1行が1項目(空行は捨て、行頭の「- 」「* 」は取る)
+        const items = Array.isArray(cur.fields[f.id]) ? (cur.fields[f.id] as string[]) : [];
+        ta.value = items.join("\n");
+        ta.addEventListener("input", () => {
+          autoGrow(ta);
+          const lines = ta.value.split("\n").map((l) => l.trim().replace(/^[-*]\s+/, "").trim()).filter((l) => l !== "");
+          update({ ...cur, fields: { ...cur.fields, [f.id]: lines } });
         });
-        box.append(list, add);
+        box.append(ta);
       }
+      autoGrow(ta);
       root.append(box);
     }
   }

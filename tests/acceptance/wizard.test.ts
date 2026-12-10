@@ -72,7 +72,7 @@ describe("F3 Markdown を直接書かない入力", () => {
       expect(el.textContent).not.toMatch(/Markdown|```/);
     }
   });
-  it.fails("REQ-021 箇条書き欄は複数行のテキスト欄 [T-0164]", () => {
+  it("REQ-021 箇条書き欄は複数行のテキスト欄", () => {
     const el = document.createElement("div");
     renderWizardStep(el, { ...createInitialState([], 1), step: "briefing" }, T, [], handlers);
     expect(el.querySelector("button.mm-add")).toBeNull();
@@ -80,11 +80,11 @@ describe("F3 Markdown を直接書かない入力", () => {
     const state = { ...createInitialState([], 1), scoreboard: INPUT, fields: { focus: ["詰める", "", "- 引く"] } };
     expect(buildMatchMarkdown(state, T)).toContain("#### この試合で意識すること\n- 詰める\n- 引く");
   });
-  it.fails("REQ-023 エディター風の入力欄 [T-0164]", () => {
+  it("REQ-023 エディター風の入力欄", () => {
     const el = document.createElement("div");
     renderWizardStep(el, { ...createInitialState([], 1), step: "briefing" }, T, [], handlers);
     const ta = el.querySelector('[data-field="focus"] textarea') as HTMLTextAreaElement;
-    expect(ta.rows).toBeGreaterThanOrEqual(5);
+    expect(Number(ta.rows)).toBeGreaterThanOrEqual(5);
     expect(css).toMatch(/\.mm-wizard textarea[^}]*border:\s*none/);
     expect(css).toMatch(/\.mm-wizard textarea:focus/);
   });

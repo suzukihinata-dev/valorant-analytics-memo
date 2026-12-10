@@ -144,7 +144,7 @@ class WizardModal extends Modal {
       onBack: () => { this.errors = []; this.state = goBack(this.state); this.render(); },
       onSave: () => void this.save(),
       onPaste: (text) => this.paste(text),
-    });
+    }, { agents: this.plugin.settings.agents, maps: this.plugin.settings.maps });
     if (this.state.step === "briefing" && this.suggestions.length > 0) {
       const hint = document.createElement("div");
       hint.className = "mm-suggest";

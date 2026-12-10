@@ -96,15 +96,15 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     expect(row!.textContent).toContain("ACSを入力してください");
     expect(row!.querySelector("input.mm-invalid")).not.toBeNull();
   });
-  it.fails("renderWizardStep: 箇条書き欄は複数行の textarea で、追加ボタンがない [T-0165]", () => {
+  it("renderWizardStep: 箇条書き欄は複数行の textarea で、追加ボタンがない", () => {
     const el = document.createElement("div");
     renderWizardStep(el, { ...STATE, step: "briefing", fields: { focus: ["詰める", "引く"] } }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
     expect(el.querySelector("button.mm-add")).toBeNull();
     const ta = el.querySelector('[data-field="focus"] textarea') as HTMLTextAreaElement;
     expect(ta.value).toBe("詰める\n引く");
-    expect(ta.rows).toBeGreaterThanOrEqual(5);
+    expect(Number(ta.rows)).toBeGreaterThanOrEqual(5);
   });
-  it.fails("renderWizardStep: 箇条書き欄の入力は1行1項目で onChange に渡り、空行は捨てる [T-0165]", () => {
+  it("renderWizardStep: 箇条書き欄の入力は1行1項目で onChange に渡り、空行は捨てる", () => {
     const el = document.createElement("div");
     const changes: WizardState[] = [];
     renderWizardStep(el, { ...STATE, step: "briefing", fields: {} }, defaultTemplates(), [], { onChange: (s) => changes.push(s), onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
@@ -113,7 +113,7 @@ describe("DOM の描画(REQ-031, 034, 044, 045, 053〜058, 080)", () => {
     ta.dispatchEvent(new Event("input"));
     expect(changes.at(-1)?.fields.focus).toEqual(["詰める", "引く"]);
   });
-  it.fails("renderWizardStep: エージェント・マップは select で、保存済みの値が一覧になくても選択肢に残る [T-0165]", () => {
+  it("renderWizardStep: エージェント・マップは select で、保存済みの値が一覧になくても選択肢に残る", () => {
     const el = document.createElement("div");
     const changes: WizardState[] = [];
     renderWizardStep(el, { ...STATE, step: "info", scoreboard: { agent: "旧エージェント" } }, [], [], { onChange: (s) => changes.push(s), onNext() {}, onBack() {}, onSave() {}, onPaste() {} }, { agents: ["ジェット", "セージ"], maps: ["アセント"] });

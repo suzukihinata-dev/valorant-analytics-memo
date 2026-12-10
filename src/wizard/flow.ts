@@ -83,7 +83,7 @@ export function buildMatchMarkdown(state: WizardState, templates: StepTemplate[]
     for (const f of t.fields) {
       const v = state.fields[f.id];
       if (Array.isArray(v)) {
-        const items = v.map((x) => x.trim()).filter((x) => x !== "");
+        const items = v.map((x) => x.trim().replace(/^[-*]\s+/, "").trim()).filter((x) => x !== ""); // 行頭の「- 」は取る(REQ-021)
         if (items.length > 0) parts.push(`#### ${f.label}\n` + items.map((x) => `- ${x}`).join("\n"));
       } else if (typeof v === "string" && v.trim() !== "") {
         parts.push(t.fields.length === 1 && f.kind === "text" ? v.trim() : `#### ${f.label}\n${v.trim()}`);
