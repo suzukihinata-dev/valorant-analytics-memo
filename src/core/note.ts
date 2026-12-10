@@ -188,3 +188,16 @@ export function renderMatchBlock(matchNumber: number, scoreboardBody: string, re
   if (reflectionMarkdown.trim() !== "") lines.push("", "### 振り返り", reflectionMarkdown.trim());
   return lines.join("\n") + "\n";
 }
+
+/** 保存先フォルダのノートの `custom.<旧名>:` の行(scoreboard ブロックの手入力の特徴量)を新しい名前に書き換える。書き換えたノートの数を返す。 */
+export async function renameCustomKey(store: NoteStore, folder: string, from: string, to: string): Promise<number> {
+  const esc = from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(`^([ \\t]*custom\\.)${esc}([ \\t]*:)`, "gm");
+  let changed = 0;
+  for (const path of await store.listNotes(folder)) {
+    if (!new RegExp(re.source, "m").test(await store.read(path))) continue;
+    await store.process(path, (t) => t.replace(re, `$1${to.replace(/\$/g, "$$$$")}$2`));
+    changed++;
+  }
+  return changed;
+}
