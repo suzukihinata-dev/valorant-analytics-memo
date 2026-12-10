@@ -17,10 +17,10 @@ const dash = (points: MatchPoint[]) => {
 const tiles = (el: Element) => Array.from(el.querySelectorAll(".mm-dash-summary .mm-stat-tile"));
 
 describe("まとめのタイル", () => {
-  it("勝率・試合数・平均PS・平均ACS・平均K/D の5枚で、ラベルと大きな値を持つ", () => {
+  it("勝率・試合数・平均PS・平均K/D の4枚で、ラベルと大きな値を持つ", () => {
     const t = tiles(dash(few));
-    expect(t.map((x) => x.querySelector(".mm-stat-label")?.textContent)).toEqual(["勝率", "試合数", "平均PS", "平均ACS", "平均K/D"]);
-    expect(t.map((x) => x.querySelector(".mm-stat-value")?.textContent)).toEqual(["50%", "2", "75.0", "150.0", "1.25"]);
+    expect(t.map((x) => x.querySelector(".mm-stat-label")?.textContent)).toEqual(["勝率", "試合数", "平均PS", "平均K/D"]);
+    expect(t.map((x) => x.querySelector(".mm-stat-value")?.textContent)).toEqual(["50%", "2", "75.0", "1.25"]);
     expect(t[1].querySelector(".mm-stat-sub")?.textContent).toBe("1勝 1敗 0分");
   });
   it("値がないときは「−」", () => {
@@ -44,7 +44,7 @@ describe("まとめのタイル", () => {
   it("スコアの推移の画面のまとめも同じタイルで出る", () => {
     const el = document.createElement("div");
     renderGraphView(el, few, { filter: { range: { kind: "all" }, agents: [], maps: [] }, metrics: ["ps"], movingAverage: false }, [], { onState() {}, onOpenMatch() {}, onRecord() {} } as never);
-    expect(el.querySelectorAll(".mm-summary .mm-stat-tile")).toHaveLength(5);
+    expect(el.querySelectorAll(".mm-summary .mm-stat-tile")).toHaveLength(4);
   });
   it("数字は大きく(約2em)、タイルは枠と余白を持つ", () => {
     const css = styles();
@@ -89,7 +89,7 @@ describe("ダッシュボードの並びと見出し(レイアウト)", () => {
 describe("まとめを横幅いっぱいに広げる", () => {
   it("タイルの数で等分する列を指定し(--mm-tiles)、幅100%にする", () => {
     const withAcs = dash(few).querySelector(".mm-dash-summary") as HTMLElement;
-    expect(withAcs.style.getPropertyValue("--mm-tiles")).toBe("5");
+    expect(withAcs.style.getPropertyValue("--mm-tiles")).toBe("4");
     const noAcs = dash([pt(1, { ps: 10 })]).querySelector(".mm-dash-summary") as HTMLElement;
     expect(noAcs.style.getPropertyValue("--mm-tiles")).toBe("4");
     expect(styles()).toMatch(/\.mm-dash-summary\s*\{[^}]*repeat\(var\(--mm-tiles, 4\), minmax\(0, 1fr\)\)[^}]*width:\s*100%/);
