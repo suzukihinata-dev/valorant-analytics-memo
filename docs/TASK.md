@@ -4,9 +4,14 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
+未リリース：develop は v0.1.0 より 1 コミット先行（マージした PR 0 件。前回のリリース v0.1.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+
 ## v0.2.0 入力画面の改善
 
-Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
+進捗：0 / 1 件完了
+完了見込み：2026-12-11（直近の実績 39.75 人日/日、残り 0.5 人日）
+
+- [ ] T-0151 [REQ] 数値入力をテーブル形式にする(REQ-031 変更) (#151) @suzukihinata-dev
 
 ## 要件を確定させる
 

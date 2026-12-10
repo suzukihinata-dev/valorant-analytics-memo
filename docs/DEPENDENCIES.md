@@ -11,7 +11,18 @@ Open な Milestone（目標）ごとの依存関係です。閉じた Milestone 
 
 ## v0.2.0 入力画面の改善
 
-Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
+進捗：0 / 1 件完了
+
+```mermaid
+flowchart LR
+  classDef done fill:#dafbe1,stroke:#1a7f37,color:#0f3d1c
+  classDef doing fill:#fff8c5,stroke:#9a6700,color:#3d2e00
+  classDef wait fill:#f6f8fa,stroke:#8c959f,stroke-dasharray:4 3,color:#57606a
+  classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
+  classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
+  classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
+  i151["T-0151 · REQ<br/>数値入力をテーブル形式にする(REQ-031 変更)<br/>@suzukihinata-dev"]:::doing
+```
 
 ## 要件を確定させる
 
