@@ -63,4 +63,12 @@ describe("styles.css", () => {
     expect(css).toMatch(/\.mm-modal-wizard \.mm-wizard\s*\{[^}]*min-width:\s*0/);
     expect(css).toMatch(/\.mm-modal-wizard \.mm-team-table select\s*\{[^}]*width:\s*auto/); // メンバーの表のエージェント欄が幅いっぱいに広がらない
   });
+  it("ベストプラクティスの表示は、項目をカードにし、専用ウィンドウでは残りの高さいっぱいにスクロールさせる", () => {
+    expect(css).toMatch(/\.mm-bp-item\s*\{[^}]*border-left:\s*4px solid/);
+    expect(css).toMatch(/\.mm-bp-body\s*\{[^}]*overflow-wrap:\s*anywhere/);
+    expect(css).toMatch(/\.mm-bp-bar\s*\{[^}]*flex-wrap:\s*wrap/);
+    expect(css).toMatch(/\.mm-bp-modal\s*\{[^}]*flex-direction:\s*column[^}]*height:\s*100%/);
+    expect(css).toMatch(/\.mm-bp-modal \.mm-best-practice\s*\{[^}]*max-height:\s*none/);
+    expect(css).toMatch(/\.mm-best-practice\s*\{[^}]*overflow-y:\s*auto/);
+  });
 });
