@@ -8,11 +8,11 @@ import { UNKNOWN_MARK } from "../wizard/types";
 import { allMetrics, applyFilter, categoryMetrics, metricLabel, metricValue, sortPoints, WIN_METRIC, type SortKey } from "../graph/aggregate";
 import { buildChartModel, buildOverlayModel, formatTick, renderChartSvg, renderOverlaySvg } from "../graph/chart";
 import { applyDerived, formulaNames } from "../graph/formula";
-import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, isSignificant, pairKey, relatedOpacity, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
+import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, applyTableFilter, isSignificant, pairKey, relatedOpacity, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
 import { buildRadarModel, defaultRadar, renderRadarSvg } from "../graph/radar";
 import { computeSummary } from "../graph/summary";
 import { addDerived, removeDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
-import type { DashboardState, DerivedDef, Filter, GraphViewState, MatchPoint } from "../graph/types";
+import type { Condition, DashboardState, DerivedDef, Filter, GraphViewState, MatchPoint } from "../graph/types";
 
 export interface WizardHandlers {
   onChange(state: WizardState): void;
@@ -453,6 +453,52 @@ function summaryBox(filtered: MatchPoint[], cls: string): HTMLElement {
   if (sum.avgAcs !== null) summary.append(tile("平均ACS", avg(sum.avgAcs), "", sum.recentDiff?.acs)); // ACS は任意の項目なので、値がある試合があるときだけ
   summary.append(tile("平均K/D", avg(sum.avgKd), "", sum.recentDiff?.kd));
   return summary;
+}
+
+const RESULT_CHOICES: [MatchResultValue, string][] = [["VICTORY", "勝ち"], ["DEFEAT", "負け"], ["DRAW", "引き分け"]];
+type MatchResultValue = "VICTORY" | "DEFEAT" | "DRAW";
+/** 特徴量の条件の編集(行の追加・変更・削除)。どの特徴量でも選べる(REQ-120)。 */
+function conditionEditor(conds: Condition[], defs: { id: string; label: string }[], onChange: (next: Condition[]) => void): HTMLElement {
+  const box = node("div", "mm-cond-editor");
+  conds.forEach((c, i) => {
+    const row = node("div", "mm-cond-row");
+    const set = (patch: Partial<Condition>) => onChange(conds.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+    const metric = document.createElement("select");
+    metric.className = "mm-cond-metric";
+    for (const m of defs.some((d) => d.id === c.metric) ? defs : [...defs, { id: c.metric, label: metricLabel(c.metric) }]) {
+      const o = document.createElement("option");
+      o.value = m.id;
+      o.textContent = m.label;
+      metric.append(o);
+    }
+    metric.value = c.metric;
+    metric.addEventListener("change", () => set({ metric: metric.value }));
+    const op = document.createElement("select");
+    op.className = "mm-cond-op";
+    for (const v of [">=", "<=", "=", "!="] as const) {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = v === ">=" ? "≥" : v === "<=" ? "≤" : v === "=" ? "＝" : "≠";
+      op.append(o);
+    }
+    op.value = c.op;
+    op.addEventListener("change", () => set({ op: op.value as Condition["op"] }));
+    const value = document.createElement("input");
+    value.type = "number";
+    value.step = "any";
+    value.className = "mm-cond-value";
+    value.value = String(c.value);
+    value.addEventListener("change", () => { const n = Number(value.value); set({ value: Number.isFinite(n) ? n : 0 }); });
+    const rm = node("button", "mm-cond-remove", "×");
+    rm.setAttribute("aria-label", "この条件を消す");
+    rm.addEventListener("click", () => onChange(conds.filter((_, j) => j !== i)));
+    row.append(metric, op, value, rm);
+    box.append(row);
+  });
+  const add = node("button", "mm-cond-add", "＋条件を追加");
+  add.addEventListener("click", () => onChange([...conds, { metric: defs[0]?.id ?? "ps", op: ">=", value: 0 }]));
+  box.append(add);
+  return box;
 }
 
 /** 色の凡例(色見本と意味を並べる)。緑・赤の意味を画面に書く。 */
@@ -952,6 +998,23 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   for (const a of uniq(all.map((p) => p.values.agent))) filterChip(pick, a, f.agents.includes(a), ["value", a], () => emitFilter({ agents: toggleIn(f.agents, a) }));
   const stage = filterRow("stage", "ステージ");
   for (const m of uniq(all.map((p) => p.values.map))) filterChip(stage, m, f.maps.includes(m), ["value", m], () => emitFilter({ maps: toggleIn(f.maps, m) }));
+  // 結果(勝ち・負け・引き分け。複数選択)
+  const resultRow = filterRow("result", "結果");
+  for (const [v, label] of RESULT_CHOICES) {
+    const cur = f.results ?? [];
+    filterChip(resultRow, label, cur.includes(v), ["result", v], () => {
+      const next = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v];
+      const { results: _drop, ...rest } = f;
+      emit({ filter: { ...rest, performance, ...(next.length > 0 ? { results: next } : {}) } });
+    });
+  }
+  // 条件(どの特徴量でも。例: 手入力の特徴量 AFK ≠ 1 で、AFK のあった試合を外れ値として除外)
+  const condDefs = [...defs, { id: WIN_METRIC, label: metricLabel(WIN_METRIC) }, ...categoryMetrics(all)];
+  const condRow = filterRow("cond", "条件");
+  condRow.append(conditionEditor(f.conditions ?? [], condDefs, (next) => {
+    const { conditions: _drop, ...rest } = f;
+    emit({ filter: { ...rest, performance, ...(next.length > 0 ? { conditions: next } : {}) } });
+  }));
   // 成績(選んでいる推移の特徴量で判定する)
   const perf = filterRow("perf", "成績");
   for (const [v, label] of [["all", "すべて"], ["out", "アウトパフォームのみ"], ["under", "アンダーパフォームのみ"]] as const) {
@@ -1139,6 +1202,8 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   root.append(heat);
 
   // 色分けの表
+  const tf = state.table.filter;
+  const tableRows = applyTableFilter(filtered, tf, state.table.metrics);
   const tableBox = node("div", "mm-dash-table");
   tableBox.append(node("div", "mm-chart-title", "試合の一覧(平均との差で色分け)"));
   const tChecks = node("div", "mm-radar-controls");
@@ -1154,6 +1219,50 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
     tChecks.append(label);
   }
   tableBox.append(tChecks);
+  // 表だけのフィルター(結果・成績・条件)。まとめやグラフには効かない(REQ-120)
+  const tfBox = node("div", "mm-table-filter mm-filter-panel");
+  const setTf = (next: Partial<NonNullable<typeof tf>>) => {
+    const merged = { ...(tf ?? {}), ...next };
+    for (const k of Object.keys(merged) as (keyof typeof merged)[]) {
+      const val = merged[k];
+      if (val === undefined || (Array.isArray(val) && val.length === 0) || val === "all") delete merged[k];
+    }
+    const { filter: _drop, ...rest } = state.table;
+    emit({ table: Object.keys(merged).length > 0 ? { ...rest, filter: merged } : rest });
+  };
+  const tfHead = node("div", "mm-filter-head");
+  tfHead.append(node("span", "mm-table-count", `${tableRows.length} / ${filtered.length}試合`));
+  const tfReset = node("button", "mm-table-filter-reset", "表の条件をリセット");
+  tfReset.addEventListener("click", () => { const { filter: _drop, ...rest } = state.table; emit({ table: rest }); });
+  tfHead.append(tfReset);
+  tfBox.append(tfHead);
+  const tfRow = (key: string, title: string) => {
+    const r = node("div", "mm-filter-row");
+    r.dataset.row = key;
+    r.append(node("span", "mm-filter-label", title));
+    const body = node("div", "mm-filter-chips");
+    r.append(body);
+    tfBox.append(r);
+    return body;
+  };
+  const tfResult = tfRow("result", "結果");
+  for (const [v, label] of RESULT_CHOICES) {
+    const cur = tf?.results ?? [];
+    const chip = node("button", `mm-chip${cur.includes(v) ? " mm-on" : ""}`, label);
+    chip.dataset.result = v;
+    chip.addEventListener("click", () => setTf({ results: cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v] }));
+    tfResult.append(chip);
+  }
+  const tfPerf = tfRow("perf", "成績");
+  for (const [v, label] of [["all", "すべて"], ["out", "アウトパフォームのみ"], ["under", "アンダーパフォームのみ"]] as const) {
+    const chip = node("button", `mm-chip${(tf?.performance ?? "all") === v ? " mm-on" : ""}`, label);
+    chip.dataset.perf = v;
+    chip.addEventListener("click", () => setTf({ performance: v }));
+    tfPerf.append(chip);
+  }
+  tfPerf.append(node("span", "mm-filter-note", "表の特徴量で判定"));
+  tfRow("cond", "条件").append(conditionEditor(tf?.conditions ?? [], condDefs, (next) => setTf({ conditions: next })));
+  tableBox.append(tfBox);
   tableBox.append(legend([["green", "緑 = 期間内の平均より良い"], ["red", "赤 = 期間内の平均より悪い"], ["strong", "太字 = 平均より標準偏差1つ分以上良い(アウトパフォーム)"], ["none", "デスなどは少ないほうが良い。得失点差は緑 = プラス、赤 = マイナス"]]));
   const table = node("table", "mm-table");
   const thead = document.createElement("thead");
@@ -1166,7 +1275,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
     const v = metricValue(p, id);
     return v !== null ? formatTick(v) : p.values.unknown?.includes(id) ? "不明" : "−";
   };
-  for (const p of filtered) {
+  for (const p of tableRows) {
     const tr = document.createElement("tr");
     tr.addEventListener("click", () => handlers.onOpenMatch(p.path, p.matchNumber));
     tr.append(node("td", "", p.label), node("td", "", p.values.result ?? missing(p, ["result"])));

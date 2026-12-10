@@ -2,7 +2,7 @@
 import { loadMatches } from "../core/note";
 import { computeDerived, parseScoreboard } from "../core/scoreboard";
 import type { NoteStore } from "../core/types";
-import type { Filter, MatchPoint, MetricId } from "./types";
+import type { Condition, Filter, MatchPoint, MetricId } from "./types";
 
 export interface MetricDef { id: MetricId; label: string }
 /** 全指標(F4-1 の数値項目 + K/D + custom)。 */
@@ -63,6 +63,13 @@ export async function collectPoints(store: NoteStore, folder: string): Promise<M
   }
   return points;
 }
+/** 特徴量の条件を満たすか。metricValue で値が出るものなら何でも使える(標準の指標・手入力・計算・勝利・ピック・ステージ)。値がなければ ≠ だけ満たす。 */
+export function matchesCondition(point: MatchPoint, c: Condition): boolean {
+  const v = metricValue(point, c.metric);
+  if (v === null) return c.op === "!=";
+  const eq = Math.abs(v - c.value) < 1e-9;
+  return c.op === ">=" ? v >= c.value : c.op === "<=" ? v <= c.value : c.op === "=" ? eq : !eq;
+}
 export function applyFilter(points: MatchPoint[], filter: Filter): MatchPoint[] {
   // 範囲(直近N試合・Day)を先に適用し、そのあとエージェント・マップで絞る(画面の上から下の順)。
   let r = points;
@@ -79,7 +86,8 @@ export function applyFilter(points: MatchPoint[], filter: Filter): MatchPoint[] 
   return r.filter((p) => {
     if (filter.agents.length > 0 && !filter.agents.includes(p.values.agent ?? "")) return false;
     if (filter.maps.length > 0 && !filter.maps.includes(p.values.map ?? "")) return false;
-    return true;
+    if (filter.results && filter.results.length > 0 && !filter.results.includes(p.values.result as never)) return false;
+    return (filter.conditions ?? []).every((c) => matchesCondition(p, c));
   });
 }
 export type SortKey = "match" | "result" | "score" | "diff" | "agent" | "ps" | "acs" | "kda" | "dmg_r" | "ability_r";
