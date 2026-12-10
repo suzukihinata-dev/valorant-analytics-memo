@@ -27,6 +27,23 @@ export interface MapSceneInput {
 }
 
 const IMG = { x: -450, y: -450, size: 900 };
+/**
+ * 要素の id の決め方。Excalidraw プラグインは `## Text Elements` の各テキストを `^` に続く「正確に8文字」の id で読む
+ * (/\s\^(.{8})\n+/)ので、テキスト要素の id は必ず8文字にする。自動で作り直す要素(参考になる戦い)の id は mmA で始める。
+ */
+const ID = {
+  img: "mm-img",
+  spot: (i: number) => `mm-spot-${i}`,
+  spotLabel: (i: number) => `mmL${String(i).padStart(5, "0")}`,
+  noteSpots: "mmN-spot",
+  noteTactics: "mmN-tact",
+  noteCommon: "mmN-comm",
+  head: (side: "D" | "A") => `mmAhead${side}`,
+  refText: (side: "D" | "A", cat: number) => `mmAtxt${side}${cat}`,
+  refBox: (side: "D" | "A", cat: number) => `mmAbox${side}${cat}`,
+};
+/** 自動で作り直す要素(参考になる戦い)か。 */
+const isAutoId = (id: string) => id.startsWith(AUTO_PREFIX) || id.startsWith("mmA");
 const AREA_COLOR: Record<string, string> = { A: "#e5534b", B: "#3b82f6", Mid: "#e0a030", Mid2: "#e0a030" };
 const SIDE_LABEL = { D: "防衛", A: "攻撃" } as const;
 const CARD_COLOR = (c: number) => (c === 3 ? "#e9d8fd" : c <= 2 ? "#d3f9d8" : "#ffe3e3");
@@ -63,27 +80,27 @@ export function buildMapScene(input: MapSceneInput): Scene {
   if (input.image) {
     const fileId = fileIdOf(input.image);
     files[fileId] = input.image;
-    elements.push({ ...base, ...meta(), id: "mm-img", type: "image", x: IMG.x, y: IMG.y, width: IMG.size, height: IMG.size, fileId, status: "saved", scale: [1, 1] });
+    elements.push({ ...base, ...meta(), id: ID.img, type: "image", x: IMG.x, y: IMG.y, width: IMG.size, height: IMG.size, fileId, status: "saved", scale: [1, 1] });
     (input.info?.callouts ?? []).forEach((c, i) => {
       const cx = IMG.x + c.x * IMG.size;
       const cy = IMG.y + c.y * IMG.size;
       const color = AREA_COLOR[c.area] ?? "#868e96";
-      elements.push({ ...base, ...meta(), id: `mm-spot-${i}`, type: "ellipse", x: cx - 7, y: cy - 7, width: 14, height: 14, backgroundColor: color, strokeColor: color });
-      elements.push(text(`mm-spot-label-${i}`, cx + 12, cy - 10, Math.max(40, c.name.length * 16), c.name, 16, "#f1f3f5"));
+      elements.push({ ...base, ...meta(), id: ID.spot(i), type: "ellipse", x: cx - 7, y: cy - 7, width: 14, height: 14, backgroundColor: color, strokeColor: color });
+      elements.push(text(ID.spotLabel(i), cx + 12, cy - 10, Math.max(40, c.name.length * 16), c.name, 16, "#f1f3f5"));
     });
   }
   // 左: メモへのリンク(クリックで開ける)
-  elements.push(text("mm-note-spots", -1300, -450, 600, `📍 定点\n[[${noExt(input.spotsPath)}]]`, 22));
-  elements.push(text("mm-note-tactics", -1300, -300, 600, `🧭 基本戦術\n[[${noExt(input.tacticsPath)}]]`, 22));
-  if (input.commonPath) elements.push(text("mm-note-common", -1300, -150, 600, `✅ 共通のベストプラクティス\n[[${noExt(input.commonPath)}]]`, 22));
+  elements.push(text(ID.noteSpots, -1300, -450, 600, `📍 定点\n[[${noExt(input.spotsPath)}]]`, 22));
+  elements.push(text(ID.noteTactics, -1300, -300, 600, `🧭 基本戦術\n[[${noExt(input.tacticsPath)}]]`, 22));
+  if (input.commonPath) elements.push(text(ID.noteCommon, -1300, -150, 600, `✅ 共通のベストプラクティス\n[[${noExt(input.commonPath)}]]`, 22));
   // 右: 参考になる戦い(防衛を上、攻撃を下)
   const top = { D: -500, A: 520 } as const;
   for (const side of ["D", "A"] as const) {
-    elements.push(text(`${AUTO_PREFIX}head-${side}`, 550, top[side], 1000, `${SIDE_LABEL[side]} 参考になる戦い`, 28));
+    elements.push(text(ID.head(side), 550, top[side], 1000, `${SIDE_LABEL[side]} 参考になる戦い`, 28));
     for (const r of input.refs.filter((x) => x.side === side)) {
       const y = top[side] + 50 + (r.category - 1) * 150;
-      elements.push(rect(`${AUTO_PREFIX}ref-box-${side}-${r.category}`, 550, y, 1000, 130, CARD_COLOR(r.category)));
-      elements.push(text(`${AUTO_PREFIX}ref-${side}-${r.category}`, 570, y + 12, 960, refText(r), 18));
+      elements.push(rect(ID.refBox(side, r.category), 550, y, 1000, 130, CARD_COLOR(r.category)));
+      elements.push(text(ID.refText(side, r.category), 570, y + 12, 960, refText(r), 18));
     }
   }
   return { elements, files };
@@ -123,18 +140,30 @@ export function parseExcalidrawMd(md: string): Scene | null {
   }
 }
 
+/** 旧形式(8文字でない id のテキスト要素 mm-...)を含む描画か。プラグインがテキストを読めないので、作り直す。 */
+const isLegacy = (scene: Scene) => scene.elements.some((e) => e.type === "text" && e.id.startsWith("mm") && e.id.length !== 8);
+
 /**
- * 既存の描画の、自動の要素(mm-auto-: 参考になる戦い)だけを新しいものに置き換える。
+ * 既存の描画の、自動の要素(参考になる戦い。id が mmA / mm-auto- で始まる)だけを新しいものに置き換える。
  * あなたが描いた・動かした・消した要素はそのまま。画像がまだなければ足す。
+ * 旧形式(テキストの id が8文字でない)の描画は、プラグインが読めないので新しい形式に作り直す(mm で始まらない id のあなたの要素と、貼った画像の情報は残す)。
  */
 export function mergeAutoElements(existing: Scene, fresh: Scene): Scene {
-  const isAuto = (id: string) => id.startsWith(AUTO_PREFIX);
-  const elements = [...existing.elements.filter((e) => !isAuto(e.id)), ...fresh.elements.filter((e) => isAuto(e.id))];
+  const keep = { ...(existing.appState ? { appState: existing.appState } : {}), ...(existing.rawFiles ? { rawFiles: existing.rawFiles } : {}) };
+  if (isLegacy(existing)) {
+    const mine = existing.elements.filter((e) => !e.id.startsWith("mm"));
+    // 旧い mm の画像の fileId は捨て、あなたが貼った画像など(mm の要素が使っていないもの)は残す
+    const oldMmFiles = new Set(existing.elements.filter((e) => e.id.startsWith("mm")).map((e) => e.fileId).filter((x): x is string => typeof x === "string"));
+    const files = { ...fresh.files };
+    for (const [id, path] of Object.entries(existing.files)) if (!oldMmFiles.has(id)) files[id] = path;
+    return { elements: [...mine, ...fresh.elements], files, ...keep };
+  }
+  const elements = [...existing.elements.filter((e) => !isAutoId(e.id)), ...fresh.elements.filter((e) => isAutoId(e.id))];
   const files = { ...existing.files };
-  const img = fresh.elements.find((e) => e.id === "mm-img");
-  if (img && !existing.elements.some((e) => e.id === "mm-img")) {
+  const img = fresh.elements.find((e) => e.id === ID.img);
+  if (img && !existing.elements.some((e) => e.id === ID.img)) {
     elements.unshift(img);
     if (img.fileId && fresh.files[img.fileId]) files[img.fileId] = fresh.files[img.fileId];
   }
-  return { elements, files, ...(existing.appState ? { appState: existing.appState } : {}), ...(existing.rawFiles ? { rawFiles: existing.rawFiles } : {}) };
+  return { elements, files, ...keep };
 }

@@ -122,7 +122,7 @@ describe("Excalidraw 形式(T-0365)", () => {
     const scene = parseExcalidrawMd(m.text[p.excalidraw])!;
     expect(scene.elements.some((e) => e.id === "mm-img")).toBe(true);
     expect(scene.elements.some((e) => e.id === "mm-spot-0")).toBe(true); // コールアウトの点
-    expect(scene.elements.some((e) => e.id.startsWith("mm-auto-ref-"))).toBe(true);
+    expect(scene.elements.some((e) => e.id.startsWith("mmAtxt"))).toBe(true);
     expect(Object.values(scene.files)).toContain(p.pngBg);
     expect(p.pngBg in m.bin).toBe(true);
   });
@@ -155,6 +155,6 @@ describe("Excalidraw 形式(T-0365)", () => {
     expect(r.warnings.join()).toContain("画像");
     const scene = parseExcalidrawMd(m.text[stagePaths(X, "アセント").excalidraw])!;
     expect(scene.elements.some((e) => e.id === "mm-img")).toBe(false);
-    expect(scene.elements.some((e) => e.id === "mm-note-spots")).toBe(true);
+    expect(scene.elements.some((e) => e.id === "mmN-spot")).toBe(true);
   });
 });

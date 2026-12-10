@@ -73,8 +73,8 @@ describe("selectReferences(参考の戦い)", () => {
     const big = pt(21, { result: "VICTORY", score_ally: 13, score_enemy: 5, ps: 120, rounds: R("A+ A+ D+ D+ D-") }, even);
     expect(selectReferences([...base, big], "アセント").filter((r) => r.category === 2).map((r) => r.point.matchNumber)).toContain(21);
   });
-  it("3 不利な状況から逆転して勝った試合: AFK あり、または味方が敵より10%以上弱い勝ち(平均的でなくてよい)", () => {
-    const afk = pt(22, { result: "VICTORY", score_ally: 13, score_enemy: 12, ps: 90, custom: { AFK: 1 }, rounds: R("A+ D+ D-") }, even);
+  it("3 不利な状況から逆転して勝った試合: 味方に AFK がいた、または味方が敵より10%以上弱い勝ち(平均的でなくてよい)", () => {
+    const afk = pt(22, { result: "VICTORY", score_ally: 13, score_enemy: 12, ps: 90, afk_ally: 1, rounds: R("A+ D+ D-") }, even);
     const weak = pt(23, { result: "VICTORY", score_ally: 13, score_enemy: 10, ps: 70, rounds: R("A+ D+ D-") }, { team: [{ ps: 60 }], enemy: [{ ps: 100 }] });
     const c3 = selectReferences([...base, afk, weak], "アセント").filter((r) => r.category === 3).map((r) => r.point.matchNumber);
     expect(new Set(c3)).toEqual(new Set([22, 23]));
@@ -109,11 +109,6 @@ describe("selectReferences(参考の戦い)", () => {
     const refs = selectReferences(base, "アセント");
     expect(refs.length).toBeLessThanOrEqual(10);
     expect(refs.filter((r) => r.side === "D").length).toBeLessThanOrEqual(5);
-  });
-  it("AFK の特徴量の名前は指定できる", () => {
-    const p = pt(50, { result: "VICTORY", score_ally: 13, score_enemy: 12, ps: 90, custom: { 放置: 2 }, rounds: R("A+ D+") }, even);
-    expect(selectReferences([...base, p], "アセント", { afkMetric: "放置" }).some((r) => r.category === 3 && r.point.matchNumber === 50)).toBe(true);
-    expect(selectReferences([...base, p], "アセント").some((r) => r.category === 3 && r.point.matchNumber === 50)).toBe(false);
   });
 });
 
