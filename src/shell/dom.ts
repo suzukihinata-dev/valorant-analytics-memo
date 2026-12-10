@@ -380,8 +380,23 @@ function summaryBox(filtered: MatchPoint[], cls: string): HTMLElement {
   return summary;
 }
 
+/** 描き直しの前後でスクロール位置を保つ(中身を消すとブラウザが先頭へ戻すため。REQ-110)。 */
+export function keepScroll(el: HTMLElement, draw: () => void): void {
+  const top = el.scrollTop;
+  const left = el.scrollLeft;
+  try {
+    draw();
+  } finally {
+    if (top !== 0) el.scrollTop = top;
+    if (left !== 0) el.scrollLeft = left;
+  }
+}
+
 /** グラフ画面(絞り込み、指標チップ、まとめ、グラフ、一覧表)を描く。 */
 export function renderGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewState, customMetrics: string[], handlers: GraphHandlers): void {
+  keepScroll(el, () => drawGraphView(el, points, state, customMetrics, handlers));
+}
+function drawGraphView(el: HTMLElement, points: MatchPoint[], state: GraphViewState, customMetrics: string[], handlers: GraphHandlers): void {
   el.replaceChildren();
   const w = el.clientWidth;
   const wide = w >= 600;
@@ -746,6 +761,9 @@ export interface DashboardHandlers {
 }
 /** ダッシュボード画面(絞り込み・まとめ・棒グラフ・ヒートマップ・色分けの表)を描く。 */
 export function renderDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardState, ctx: DashboardContext, handlers: DashboardHandlers): void {
+  keepScroll(el, () => drawDashboard(el, points, state, ctx, handlers));
+}
+function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardState, ctx: DashboardContext, handlers: DashboardHandlers): void {
   el.replaceChildren();
   const root = node("div", "mm-dashboard");
   el.append(root);
