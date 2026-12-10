@@ -67,6 +67,16 @@ describe("F5 グラフ画面", () => {
     expect([s.count, s.wins, s.losses, s.draws, s.winRate, (s as unknown as { avgPs: number | null }).avgPs, s.avgKd]).toEqual([5, 3, 1, 1, 75, 125, 2]);
     expect(s.recentDiff).toBeNull(); // 6試合未満
   });
+  it.fails("REQ-047 「不明」はグラフと集計で欠損値として扱い、一覧表では「不明」と表示する [T-0199]", async () => {
+    const files = { "試合メモ/Day 1.md": section(1, "ps: ?") + section(2, "ps: 100") };
+    const pts = await collectPoints(memoryStore(files), "試合メモ/");
+    expect(metricValue(pts[0], "ps")).toBeNull();
+    expect(computeSummary(pts).avgPs).toBe(100); // 0 を混ぜない
+    expect(buildChartModel(pts, "ps", OPT).segments.flat().length).toBe(1);
+    const el = document.createElement("div");
+    renderGraphView(el, pts, STATE, [], noop);
+    expect(el.querySelector("table.mm-table tbody")?.textContent).toContain("不明");
+  });
   it("REQ-057 操作(吹き出し・ジャンプ・並べ替え)", () => {
     const pts = [pt(2, 3, { acs: 57, agent: "セージ", result: "VICTORY", score_ally: 13, score_enemy: 2 }), pt(2, 4, { acs: 10 })];
     expect(buildChartModel(pts, "acs", OPT).dots[0].tooltip).toBe("Day2 3戦目 / セージ / VICTORY 13-2 / ACS 57");
