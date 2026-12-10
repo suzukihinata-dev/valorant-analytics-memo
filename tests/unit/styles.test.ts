@@ -30,6 +30,10 @@ describe("styles.css", () => {
     expect(css).toMatch(/\.mm-wizard input:not\(\[type="checkbox"\]\)/);
     expect(css).toMatch(/\.mm-wizard input:not\(\[type="checkbox"\]\):focus/);
   });
+  it.fails("styles.css に .mm-radar・.mm-kind があり、棒グラフ用の指定で固定の色を書かない [T-0215]", () => {
+    expect(css).toMatch(/\.mm-radar\s*\{/);
+    expect(css).toMatch(/\.mm-kind\s*\{/);
+  });
   it("色は Obsidian の CSS 変数(var(--...))だけで、固定の色を書かない", () => {
     expect(css).toContain("var(--");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);

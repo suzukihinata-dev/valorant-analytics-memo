@@ -40,3 +40,33 @@ describe("loadGraphState / saveGraphState", () => {
     expect(SAVED).toEqual(copy);
   });
 });
+
+describe("graphState の棒・レーダー(T-0215)", () => {
+  const WITH: GraphViewState = { ...SAVED, chartKinds: { ps: "bar", kd: "line" }, radar: { metrics: ["ps", "kd", "trade_r"], recent: 3, match: "p.md#2" } };
+  it.fails("chartKinds・radar を保存して復元できる [T-0215]", async () => {
+    const { store } = memory();
+    await saveGraphState(store, WITH);
+    expect(await loadGraphState(store)).toEqual(WITH);
+  });
+  it("壊れた chartKinds(数値・値が不正)は取り除く(未知の項目を読まない今の動作を保つ)", async () => {
+    for (const bad of [5, { ps: "area" }, [1]]) {
+      const l = await loadGraphState(memory({ graphState: { ...SAVED, chartKinds: bad } }).store);
+      expect(l.chartKinds).toBeUndefined();
+      expect(l.metrics).toEqual(SAVED.metrics);
+    }
+  });
+  it("壊れた radar は取り除き、ほかの項目は保つ(未知の項目を読まない今の動作を保つ)", async () => {
+    for (const bad of [{ metrics: "x", recent: 3, match: null }, { metrics: ["ps", "kd"], recent: 3, match: null }, { metrics: ["a", "b", "c"], recent: "y", match: null }, { metrics: ["a", "b", "c"], recent: 0, match: null }, { metrics: ["a", "b", "c"], recent: 3, match: 5 }]) {
+      const l = await loadGraphState(memory({ graphState: { ...SAVED, radar: bad } }).store);
+      expect(l.radar).toBeUndefined();
+      expect(l.filter).toEqual(SAVED.filter);
+    }
+  });
+  it("保存になければ chartKinds・radar は付かない(今の動作)", async () => {
+    const { store } = memory();
+    await saveGraphState(store, SAVED);
+    const l = await loadGraphState(store);
+    expect(l.chartKinds).toBeUndefined();
+    expect(l.radar).toBeUndefined();
+  });
+});
