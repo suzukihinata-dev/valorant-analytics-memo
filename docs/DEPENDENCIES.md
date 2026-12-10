@@ -153,7 +153,7 @@ flowchart LR
 
 ## v0.8.0 ダッシュボードと特徴量
 
-進捗：0 / 1 件完了
+進捗：0 / 2 件完了
 
 ```mermaid
 flowchart LR
@@ -164,6 +164,8 @@ flowchart LR
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i242["T-0242 · REQ<br/>ダッシュボードと特徴量(棒グラフ・相関ヒートマップ・特…<br/>@suzukihinata-dev"]:::doing
+  i243["T-0243 · BD<br/>ダッシュボードと特徴量(統計・相関・式・重ね合わせ・画…"]:::wait
+  i242 --> i243
 ```
 
 ## 要件を確定させる
