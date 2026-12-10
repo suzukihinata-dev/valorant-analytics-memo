@@ -45,7 +45,7 @@ describe("copyDayForAi の新しい構成(T-0227)", () => {
   const M = (n: number, sb: string, refl: string) => `## ${n}戦目\n### 試合結果\n\`\`\`scoreboard\n${sb}\n\`\`\`\n\n### 振り返り\n${refl}\n`;
   const day = (b: string, refl: string, a: string, sb = "ps: 1") => `記入日時: x\n\n## ブリーフィング\n${b}\n\n${M(1, sb, refl)}\n## 分析\n${a}\n`;
   const mk = (files: Record<string, string>): NoteStore => ({ listNotes: async (f) => Object.keys(files).filter((p) => p.startsWith(f)), read: async (p) => files[p], create: async () => {}, process: async () => {} });
-  it.fails("新形式の Day を、前の Day の分析つきで1回でコピーし、まとめた文章を返す [T-0227]", async () => {
+  it("新形式の Day を、前の Day の分析つきで1回でコピーし、まとめた文章を返す", async () => {
     const c = clip();
     const files = { "試合メモ/Day 1.md": day("b1", "r1", "a1"), "試合メモ/Day 2.md": day("b2", "r2", "a2", "ps: 2") };
     const text = await copyDayForAi(mk(files), "試合メモ/", 2, "依頼", c);
@@ -56,7 +56,7 @@ describe("copyDayForAi の新しい構成(T-0227)", () => {
     expect(text).not.toContain("b1");
     expect(text).not.toContain("r1");
   });
-  it.fails("1つ前の Day は番号が小さい最大の Day(欠番があってもよい)で、最初の Day は前の分析なし [T-0227]", async () => {
+  it("1つ前の Day は番号が小さい最大の Day(欠番があってもよい)で、最初の Day は前の分析なし", async () => {
     const files = { "試合メモ/Day 1.md": day("b1", "r1", "a1"), "試合メモ/Day 3.md": day("b3", "r3", "a3"), "試合メモ/Day 5.md": day("b5", "r5", "a5") };
     const t5 = await copyDayForAi(mk(files), "試合メモ/", 5, "x", clip());
     expect(t5).toContain("前のDayの分析\na3");
