@@ -31,9 +31,12 @@ Obsidian に依存しない純粋な TypeScript の層で、次を担う。
 | `currentDay(names)` | 現在の Day(最大の番号) | REQ-072 |
 | `copyDayForAi(store, folder, day, instruction, clipboard)` | 1回の呼び出しで Day をコピー | REQ-072 |
 | `defaultSettings()` | 初期値(保存先 `試合メモ/`、移動平均オフ、仮のテンプレート、依頼文) | REQ-002, 014, 055 |
-| `loadSettings` / `saveSettings` | `loadData`/`saveData` の抽象で保存と復元。壊れた項目は初期値で補う | REQ-094 |
+| `loadSettings` / `saveSettings` | `loadData`/`saveData` の抽象で保存と復元。壊れた項目(`agents`・`maps` を含む)は初期値で補う | REQ-094 |
 | `addField` / `removeField` / `renameField` / `moveField` | 入力欄の編集(元を変えない) | REQ-080 |
 | `resetTemplates(s)` | 入力欄を初期値に戻す | REQ-080 |
+| `defaultAgents()` / `defaultMaps()` | エージェント・マップの標準の一覧(カタカナ)。`defaultSettings()` の `agents`・`maps` の初期値 | REQ-025 |
+| `addOption` / `removeOption` / `moveOption` / `resetOptions` | 一覧の編集(元を変えない。空・重複は足さない) | REQ-025 |
+| `optionsWithCurrent(options, current)` | 現在の値が一覧になければ末尾に足す(保存済みの値を消さない) | REQ-024 |
 | `validateManifest(m)` | version、isDesktopOnly、id、説明の検査 | REQ-090, 095 |
 | `missingRootFiles(names)` | README.md・LICENSE・manifest.json の不足 | REQ-095 |
 | `findForbiddenImports(sources)` | Node.js・Electron の import の検出 | REQ-090 |
@@ -48,7 +51,7 @@ Obsidian に依存しない純粋な TypeScript の層で、次を担う。
 - 検査(`validateManifest` など)は例外を投げず、誤りの一覧を返す。
 
 ## 6. テスト
-- 結合テスト: `tests/integration/ai-settings.test.ts`(16 関数に1つ以上。pending、理由は T-0009)。
+- 結合テスト: `tests/integration/ai-settings.test.ts`(20 関数に1つ以上。pending、理由は T-0009)。
 - 型チェック: `npm run typecheck`。
 - スマホ対応(REQ-090)は、`findForbiddenImports` を `src/` 全体に適用するテストをシステムテスト(ST)で追加する。
 
