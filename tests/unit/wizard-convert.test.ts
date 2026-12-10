@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkConsistency, toScoreboardValues } from "../../src/wizard/validation";
+import { checkConsistency, scoreboardToInput, toScoreboardValues } from "../../src/wizard/validation";
 import type { ScoreboardValues } from "../../src/core/types";
 
 const sv = (x: Partial<ScoreboardValues>): ScoreboardValues => ({ custom: {}, ...x });
@@ -41,5 +41,26 @@ describe("checkConsistency", () => {
   it("score が欠けていれば警告しない", () => {
     expect(checkConsistency(sv({ result: "VICTORY", score_ally: 13 }))).toEqual([]);
     expect(checkConsistency(sv({ score_ally: 1, score_enemy: 2 }))).toEqual([]);
+  });
+});
+
+describe("不明 `?` の変換(T-0202)", () => {
+  it.fails("toScoreboardValues は \"?\" の欄を値にせず unknown に入れる [T-0202]", () => {
+    const v = toScoreboardValues({ ps: "?", k: "1", result: "?" });
+    expect(v.ps).toBeUndefined();
+    expect(v.k).toBe(1);
+    expect(v.unknown).toEqual(expect.arrayContaining(["ps", "result"]));
+  });
+  it("不明がなければ unknown は付かない", () => {
+    expect(toScoreboardValues({ ps: "57" }).unknown).toBeUndefined();
+  });
+  it.fails("scoreboardToInput は値を文字列に、不明のキーを \"?\" に、custom を文字列にする [T-0202]", () => {
+    const i = scoreboardToInput(sv({ result: "VICTORY", score_ally: 13, score_enemy: 2, agent: "セージ", k: 1, unknown: ["ps", "d"], custom: { x: 2 } }));
+    expect(i).toMatchObject({ result: "VICTORY", score_ally: "13", score_enemy: "2", agent: "セージ", k: "1", ps: "?", d: "?" });
+    expect(i.custom).toEqual({ x: "2" });
+  });
+  it.fails("scoreboardToInput に toScoreboardValues をかけると元の入力に戻る(\"?\" も保たれる) [T-0202]", () => {
+    const input = { result: "?", score_ally: "13", score_enemy: "2", agent: "セージ", ps: "?", k: "1", d: "8", a: "7" };
+    expect(scoreboardToInput(toScoreboardValues(input))).toMatchObject(input);
   });
 });
