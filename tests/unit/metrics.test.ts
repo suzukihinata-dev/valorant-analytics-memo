@@ -44,15 +44,15 @@ describe("metricValue", () => {
 
 
 describe("PS・trade の指標(T-0188)", () => {
-  it.fails("defaultMetrics() が ps・kd・dmg_r・ability_r [T-0188]", () => {
+  it("defaultMetrics() が ps・kd・dmg_r・ability_r", () => {
     expect(defaultMetrics()).toEqual(["ps", "kd", "dmg_r", "ability_r"]);
   });
-  it.fails("allMetrics に trade(表示名「トレード」)があり、ps の表示名は「PS」 [T-0188]", () => {
+  it("allMetrics に trade(表示名「トレード」)があり、ps の表示名は「PS」", () => {
     const label = (id: string) => allMetrics([]).find((m) => m.id === id)?.label;
     expect(label("trade")).toBe("トレード");
     expect(label("ps")).toBe("PS");
   });
-  it.fails("metricValue(trade) が値を返し、欠けていれば null [T-0188]", () => {
+  it("metricValue(trade) が値を返し、欠けていれば null", () => {
     expect(metricValue(pt({ trade: 2 }), "trade")).toBe(2);
     expect(metricValue(pt({}), "trade")).toBeNull();
   });

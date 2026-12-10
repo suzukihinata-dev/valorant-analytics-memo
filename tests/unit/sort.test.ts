@@ -42,7 +42,7 @@ describe("sortPoints", () => {
 });
 
 describe("sortPoints の ps(T-0188)", () => {
-  it.fails("ps で並べ替え、値のない試合は最後 [T-0188]", () => {
+  it("ps で並べ替え、値のない試合は最後", () => {
     const Q = [pt(1, { ps: 30 }), pt(2, { ps: 10 }), pt(3, {}), pt(4, { ps: 20 })];
     expect(labels(sortPoints(Q, "ps", true))).toEqual(["D1-2", "D1-4", "D1-1", "D1-3"]);
     expect(labels(sortPoints(Q, "ps", false))).toEqual(["D1-1", "D1-4", "D1-2", "D1-3"]);
