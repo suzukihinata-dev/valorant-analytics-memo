@@ -13,7 +13,7 @@ import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, applyTableFil
 import { buildRadarModel, defaultRadar, renderRadarSvg } from "../graph/radar";
 import { computeSummary } from "../graph/summary";
 import { addDerived, removeDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
-import type { Condition, DashboardState, ListMode, MissingFilter, DashboardView, NamedView, DerivedDef, Filter, GraphViewState, MatchPoint } from "../graph/types";
+import type { Condition, DashboardState, MissingFilter, DashboardView, NamedView, DerivedDef, Filter, GraphViewState, MatchPoint } from "../graph/types";
 
 export interface WizardHandlers {
   onChange(state: WizardState): void;
@@ -527,20 +527,10 @@ const upsertNamed = <T,>(list: NamedView<T>[] | undefined, name: string, value: 
   return (list ?? []).some((x) => x.name === name) ? (list ?? []).map((x) => (x.name === name ? item : x)) : [...(list ?? []), item];
 };
 
-/** 「含める(ホワイトリスト)/除く(ブラックリスト)」の切り替え。行の先頭に足す。 */
-function listModeChips(body: HTMLElement, mode: ListMode | undefined, onChange: (m: ListMode) => void): void {
-  const group = node("span", "mm-list-group");
-  for (const [v, label] of [["include", "含める(ホワイトリスト)"], ["exclude", "除く(ブラックリスト)"]] as const) {
-    const b = node("button", `mm-list-mode${(mode ?? "include") === v ? " mm-on" : ""}`, label);
-    b.dataset.list = v;
-    b.addEventListener("click", () => onChange(v));
-    group.append(b);
-  }
-  body.prepend(group);
-}
 /** 欠損値の絞り込み(すべて/欠損あり/欠損なし と、対象の特徴量)。 */
 function missingEditor(cur: MissingFilter | undefined, defs: { id: string; label: string }[], onChange: (next: MissingFilter | undefined) => void): HTMLElement {
   const box = node("div", "mm-missing-editor");
+  box.append(node("div", "mm-filter-note", "すべて = 欠損を許容 / 欠損なし = 選んだ特徴量の欠損を許さない / 欠損あり = 欠損のある試合だけ"));
   const modes = node("div", "mm-filter-chips");
   for (const [v, label] of [["all", "すべて"], ["with", "欠損あり"], ["without", "欠損なし"]] as const) {
     const b = node("button", `mm-chip${(cur?.mode ?? "all") === v ? " mm-on" : ""}`, label);
@@ -550,7 +540,9 @@ function missingEditor(cur: MissingFilter | undefined, defs: { id: string; label
   }
   box.append(modes);
   if (cur) {
-    box.append(node("div", "mm-filter-note", cur.mode === "with" ? "選んだ特徴量のどれかが欠損(未入力・不明)の試合だけ" : "選んだ特徴量がすべてそろっている試合だけ。特徴量を選んでください"));
+    box.append(node("div", "mm-filter-note", cur.mode === "with"
+      ? "選んだ特徴量のどれかが欠損(未入力・不明)の試合だけを残します"
+      : "選んだ特徴量は欠損を許さず、欠損のある試合を除きます。選ばなかった特徴量の欠損は許容します(特徴量を選んでください)"));
     const chips = node("div", "mm-filter-chips");
     for (const m of defs) {
       const on = cur.metrics.includes(m.id);
@@ -1090,19 +1082,12 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
   // ピック(エージェント)・ステージ(マップ)。押すごとに選択を入れ替える(複数可)
   const uniq = (xs: (string | undefined)[]) => [...new Set(xs.filter((x): x is string => x !== undefined && x !== ""))];
   const toggleIn = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-  const setMode = (key: "agentMode" | "mapMode" | "resultMode", m: ListMode) => {
-    const { [key]: _drop, ...rest } = f;
-    emit({ filter: { ...rest, performance, ...(m === "exclude" ? { [key]: "exclude" as const } : {}) } });
-  };
   const pick = filterRow("pick", "ピック");
-  listModeChips(pick, f.agentMode, (m) => setMode("agentMode", m));
   for (const a of uniq(all.map((p) => p.values.agent))) filterChip(pick, a, f.agents.includes(a), ["value", a], () => emitFilter({ agents: toggleIn(f.agents, a) }));
   const stage = filterRow("stage", "ステージ");
-  listModeChips(stage, f.mapMode, (m) => setMode("mapMode", m));
   for (const m of uniq(all.map((p) => p.values.map))) filterChip(stage, m, f.maps.includes(m), ["value", m], () => emitFilter({ maps: toggleIn(f.maps, m) }));
   // 結果(勝ち・負け・引き分け。複数選択)
   const resultRow = filterRow("result", "結果");
-  listModeChips(resultRow, f.resultMode, (m) => setMode("resultMode", m));
   for (const [v, label] of RESULT_CHOICES) {
     const cur = f.results ?? [];
     filterChip(resultRow, label, cur.includes(v), ["result", v], () => {
@@ -1359,7 +1344,6 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardSt
     return body;
   };
   const tfResult = tfRow("result", "結果");
-  listModeChips(tfResult, tf?.resultMode, (m) => setTf({ resultMode: m === "exclude" ? "exclude" : undefined }));
   for (const [v, label] of RESULT_CHOICES) {
     const cur = tf?.results ?? [];
     const chip = node("button", `mm-chip${cur.includes(v) ? " mm-on" : ""}`, label);

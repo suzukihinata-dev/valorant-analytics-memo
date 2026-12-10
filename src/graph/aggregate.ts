@@ -2,7 +2,7 @@
 import { loadMatches } from "../core/note";
 import { computeDerived, parseScoreboard } from "../core/scoreboard";
 import type { NoteStore } from "../core/types";
-import type { Condition, Filter, ListMode, MatchPoint, MetricId, MissingFilter } from "./types";
+import type { Condition, Filter, MatchPoint, MetricId, MissingFilter } from "./types";
 
 export interface MetricDef { id: MetricId; label: string }
 /** 全指標(F4-1 の数値項目 + K/D + custom)。 */
@@ -70,11 +70,6 @@ export function matchesCondition(point: MatchPoint, c: Condition): boolean {
   const eq = Math.abs(v - c.value) < 1e-9;
   return c.op === ">=" ? v >= c.value : c.op === "<=" ? v <= c.value : c.op === "=" ? eq : !eq;
 }
-/** 選んだ項目のリストで通すか。含める(ホワイトリスト)は選んだものだけ、除く(ブラックリスト)は選んだもの以外(値のない試合は残る)。リストが空なら何も絞らない。 */
-export function passesList(list: readonly string[], value: string | undefined, mode: ListMode | undefined): boolean {
-  if (list.length === 0) return true;
-  return mode === "exclude" ? !list.includes(value ?? "") : list.includes(value ?? "");
-}
 /** 欠損値の絞り込み: with=選んだ特徴量のどれかが欠損、without=どれも欠損でない。指定がない・特徴量が空なら通す。 */
 export function matchesMissing(point: MatchPoint, m: MissingFilter | undefined): boolean {
   if (!m || m.metrics.length === 0) return true;
@@ -95,9 +90,9 @@ export function applyFilter(points: MatchPoint[], filter: Filter): MatchPoint[] 
     r = r.slice(Math.max(0, r.length - filter.range.count));
   }
   return r.filter((p) => {
-    if (!passesList(filter.agents, p.values.agent, filter.agentMode)) return false;
-    if (!passesList(filter.maps, p.values.map, filter.mapMode)) return false;
-    if (!passesList(filter.results ?? [], p.values.result, filter.resultMode)) return false;
+    if (filter.agents.length > 0 && !filter.agents.includes(p.values.agent ?? "")) return false;
+    if (filter.maps.length > 0 && !filter.maps.includes(p.values.map ?? "")) return false;
+    if (filter.results && filter.results.length > 0 && !filter.results.includes(p.values.result as never)) return false;
     if (!matchesMissing(p, filter.missing)) return false;
     return (filter.conditions ?? []).every((c) => matchesCondition(p, c));
   });

@@ -55,9 +55,6 @@ function parseFilter(v: unknown): Filter | null {
   if (results) filter.results = results;
   const conditions = parseConditions(f.conditions);
   if (conditions) filter.conditions = conditions;
-  if (f.agentMode === "exclude") filter.agentMode = "exclude";
-  if (f.mapMode === "exclude") filter.mapMode = "exclude";
-  if (f.resultMode === "exclude") filter.resultMode = "exclude";
   const missing = parseMissing(f.missing);
   if (missing) filter.missing = missing;
   return filter;
@@ -89,7 +86,6 @@ function parseTableFilter(v: unknown): TableFilter | undefined {
   if (o.performance === "out" || o.performance === "under") f.performance = o.performance;
   const conditions = parseConditions(o.conditions);
   if (conditions) f.conditions = conditions;
-  if (o.resultMode === "exclude") f.resultMode = "exclude";
   const missing = parseMissing(o.missing);
   if (missing) f.missing = missing;
   return Object.keys(f).length > 0 ? f : undefined;
