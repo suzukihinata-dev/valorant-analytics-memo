@@ -19,8 +19,12 @@ export type PerformanceFilter = "all" | "out" | "under";
 /** 特徴量の条件(どの特徴量でも指定できる。値のない試合は ≠ なら残し、ほかは外す。T-0291 で追加)。 */
 export type ConditionOp = ">=" | "<=" | "=" | "!=";
 export interface Condition { metric: MetricId; op: ConditionOp; value: number }
+/** 選んだ項目を含める(ホワイトリスト。既定)か除く(ブラックリスト)か(T-0298 で追加)。 */
+export type ListMode = "include" | "exclude";
+/** 欠損値の絞り込み: with=選んだ特徴量のどれかが欠損の試合、without=どれも欠損でない試合(T-0298 で追加)。 */
+export interface MissingFilter { mode: "with" | "without"; metrics: MetricId[] }
 /** 試合の一覧表だけのフィルター(T-0291 で追加)。 */
-export interface TableFilter { results?: MatchResult[]; performance?: PerformanceFilter; conditions?: Condition[] }
+export interface TableFilter { results?: MatchResult[]; resultMode?: ListMode; performance?: PerformanceFilter; conditions?: Condition[]; missing?: MissingFilter }
 export interface Filter {
   range: RangeFilter;
   agents: string[];
@@ -31,6 +35,12 @@ export interface Filter {
   results?: MatchResult[];
   /** 特徴量の条件(すべてを満たす試合だけ。T-0291 で追加)。 */
   conditions?: Condition[];
+  /** ピック・ステージ・結果の選び方(なければ含める)。 */
+  agentMode?: ListMode;
+  mapMode?: ListMode;
+  resultMode?: ListMode;
+  /** 欠損値の絞り込み(なければなし)。 */
+  missing?: MissingFilter;
 }
 
 /** 指標ごとのグラフの種類(REQ-061)。 */

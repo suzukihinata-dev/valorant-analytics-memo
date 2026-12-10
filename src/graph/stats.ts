@@ -1,5 +1,5 @@
 /** 特徴量の統計・相関・色分け(REQ-103, 106)。基本設計: docs/design/basic/view-graph.md */
-import { applyFilter, matchesCondition, metricLabel, metricValue } from "./aggregate";
+import { applyFilter, matchesCondition, matchesMissing, metricLabel, metricValue, passesList } from "./aggregate";
 import type { Filter, MatchPoint, MetricId, TableFilter } from "./types";
 
 export interface MetricStats {
@@ -146,7 +146,7 @@ export function relatedOpacity(cm: CorrelationMatrix, id: string): Record<string
 /** 試合の一覧表だけのフィルター: 結果・条件・成績(表の特徴量で判定)。 */
 export function applyTableFilter(points: MatchPoint[], filter: TableFilter | undefined, metrics: MetricId[]): MatchPoint[] {
   if (!filter) return points;
-  let r = points.filter((p) => (!filter.results || filter.results.length === 0 || filter.results.includes(p.values.result as never)) && (filter.conditions ?? []).every((c) => matchesCondition(p, c)));
+  let r = points.filter((p) => passesList(filter.results ?? [], p.values.result, filter.resultMode) && matchesMissing(p, filter.missing) && (filter.conditions ?? []).every((c) => matchesCondition(p, c)));
   if (filter.performance === "out" || filter.performance === "under") {
     const perf = performanceOf(points, metrics);
     r = r.filter((p) => perf.get(p) === filter.performance);
