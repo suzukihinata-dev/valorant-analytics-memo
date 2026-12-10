@@ -20,29 +20,29 @@ Issue #187 (T-0187) / 親の基本設計: `docs/design/basic/data-core.md`、`do
 
 ## parseScoreboard・serializeScoreboard のテストリスト
 
-- [ ] `trade: 2` を `values.trade` に数値で読み、`unknownLines` に入れない [T-0187]
-- [ ] `serializeScoreboard` は `ps`、`acs`、`kda`、`trade`、`econ`、`fb`、`plants`、`defuses` の順に書く [T-0187]
-- [ ] `ps` と `trade` を含む scoreboard を読んで書くと同じ本文になる(ラウンドトリップ) [T-0187]
+- [x] `trade: 2` を `values.trade` に数値で読み、`unknownLines` に入れない [T-0187]
+- [x] `serializeScoreboard` は `ps`、`acs`、`kda`、`trade`、`econ`、`fb`、`plants`、`defuses` の順に書く [T-0187]
+- [x] `ps` と `trade` を含む scoreboard を読んで書くと同じ本文になる(ラウンドトリップ) [T-0187]
 - [x] 既存ノートの `acs`・`econ` 行は、今までどおり読んで書ける(今の動作を保つ回帰テスト。実装済み)
 
 ## validateScoreboardInput・isRequiredNumField のテストリスト
 
-- [ ] `ps` が空ならエラー、`acs` が空でもエラーにならない [T-0187]
-- [ ] `ps` の範囲(0〜500)、`acs` の範囲(0〜999)、`trade` の範囲(0〜99)を検査する [T-0187]
+- [x] `ps` が空ならエラー、`acs` が空でもエラーにならない [T-0187]
+- [x] `ps` の範囲(0〜500)、`acs` の範囲(0〜999)、`trade` の範囲(0〜99)を検査する [T-0187]
 - [x] `trade` は任意で、空欄ならエラーにならない(今の動作を保つ回帰テスト。実装済み)
-- [ ] `isRequiredNumField("ps")` は true、`"acs"`・`"trade"` は false [T-0187]
+- [x] `isRequiredNumField("ps")` は true、`"acs"`・`"trade"` は false [T-0187]
 
 ## parsePaste のテストリスト
 
-- [ ] 成績の行の1列目を `ps` に入れ、K/D/A の後ろを `trade`・`fb`・`plants`・`defuses` の順に拾う [T-0187]
-- [ ] K/D/A の後ろが3つの行は左詰め(`trade`・`fb`・`plants` に入り、`defuses` は拾わない) [T-0187]
-- [ ] K/D/A の後ろが5つ以上の行は、先頭の4つだけを使う [T-0187]
-- [ ] 成績の行から `acs`・`econ` は拾わない [T-0187]
+- [x] 成績の行の1列目を `ps` に入れ、K/D/A の後ろを `trade`・`fb`・`plants`・`defuses` の順に拾う [T-0187]
+- [x] K/D/A の後ろが3つの行は左詰め(`trade`・`fb`・`plants` に入り、`defuses` は拾わない) [T-0187]
+- [x] K/D/A の後ろが5つ以上の行は、先頭の4つだけを使う [T-0187]
+- [x] 成績の行から `acs`・`econ` は拾わない [T-0187]
 
 ## renderWizardStep(数値欄)のテストリスト
 
-- [ ] result の画面の数値欄の順が、味方スコア、敵スコア、PS、キル、デス、アシスト、トレード、ファースト・キル、設置、解除、ACS …の順で、`econ` の欄がない [T-0187]
-- [ ] 必須の印(「*」)は PS にあり、ACS・トレードにはない [T-0187]
+- [x] result の画面の数値欄の順が、味方スコア、敵スコア、PS、キル、デス、アシスト、トレード、ファースト・キル、設置、解除、ACS …の順で、`econ` の欄がない [T-0187]
+- [x] 必須の印(「*」)は PS にあり、ACS・トレードにはない [T-0187]
 
 IMP では、上の変更で意味が変わる既存の単体テスト(`acs` を必須・貼り付けの1列目としているもの、右詰めの貼り付け、数値欄の順)を新しい項目に置き換え、必須の入力に `ps` が要るテストの入力データに `ps` を足す。
 

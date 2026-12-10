@@ -38,16 +38,16 @@ describe("serializeScoreboard", () => {
 });
 
 describe("trade と PS(T-0187)", () => {
-  it.fails("serializeScoreboard は ps、acs、kda、trade、econ、fb、plants、defuses の順に書く [T-0187]", () => {
+  it("serializeScoreboard は ps、acs、kda、trade、econ、fb、plants、defuses の順に書く", () => {
     const body = serializeScoreboard(v({ defuses: 1, fb: 0, econ: 5, trade: 2, k: 1, d: 8, a: 7, acs: 40, ps: 57, map: "アセント" }));
     expect(body.split("\n")).toEqual(["map: アセント", "ps: 57", "acs: 40", "kda: 1/8/7", "trade: 2", "econ: 5", "fb: 0", "defuses: 1"]);
   });
-  it.fails("trade: 2 を values.trade に数値で読み、unknownLines に入れない [T-0187]", () => {
+  it("trade: 2 を values.trade に数値で読み、unknownLines に入れない", () => {
     const p = parseScoreboard("trade: 2");
     expect(p.values.trade).toBe(2);
     expect(p.unknownLines).toEqual([]);
   });
-  it.fails("ps と trade を含む scoreboard を読んで書くと、同じ本文になる(ラウンドトリップ) [T-0187]", () => {
+  it("ps と trade を含む scoreboard を読んで書くと、同じ本文になる(ラウンドトリップ)", () => {
     const body = "ps: 57\nkda: 1/8/7\ntrade: 2";
     const p = parseScoreboard(body);
     expect(serializeScoreboard(p.values, p.unknownLines)).toBe(body);

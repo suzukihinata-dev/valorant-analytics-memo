@@ -15,7 +15,7 @@ const LABELS: Record<string, string> = {
   ダメージ: "dmg_r", 調整キル数: "kill_r", キル数: "kill_r", 調整デス数: "death_r", トレード数: "trade_r", アシスト数: "assist_r",
   アビリティーの使用: "ability_r", 補助系使用量: "ability_r", 設置数: "plant_r", 解除数: "defuse_r",
 };
-const TAIL_KEYS = ["econ", "fb", "plants", "defuses"];
+const TAIL_KEYS = ["trade", "fb", "plants", "defuses"];
 
 export function parsePaste(text: string): PasteResult {
   const input: Record<string, string> = {};
@@ -38,13 +38,13 @@ export function parsePaste(text: string): PasteResult {
       const cells = line.split("|").map((c) => c.trim());
       const kda = /^(\d+)\s*\/\s*(\d+)\s*\/\s*(\d+)$/.exec(cells[1] ?? "");
       if (/^\d+$/.test(cells[0]) && kda) {
-        put("acs", cells[0]);
+        put("ps", cells[0]);
         put("k", kda[1]);
         put("d", kda[2]);
         put("a", kda[3]);
-        const tail = cells.slice(2).filter((c) => /^\d+$/.test(c)).slice(-TAIL_KEYS.length);
-        const offset = TAIL_KEYS.length - tail.length;
-        tail.forEach((v, i) => put(TAIL_KEYS[offset + i], v));
+        // K/D/A の後ろは trade・fb・plants・defuses の順に左詰めで当てはめる(足りないのは末尾、5つ以上は先頭の4つ)
+        const tail = cells.slice(2).filter((c) => /^\d+$/.test(c)).slice(0, TAIL_KEYS.length);
+        tail.forEach((v, i) => put(TAIL_KEYS[i], v));
         continue;
       }
     }

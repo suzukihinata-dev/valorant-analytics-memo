@@ -37,7 +37,7 @@ describe("renderWizardStep", () => {
     const { el } = mount(base("result"));
     expect(q(el, "table.mm-num-table")).not.toBeNull();
     expect(q(el, ".mm-grid")).toBeNull();
-    for (const k of ["score_ally", "score_enemy", "acs", "k", "d", "a", "dmg_r"]) {
+    for (const k of ["score_ally", "score_enemy", "ps", "k", "d", "a", "dmg_r"]) {
       const row = q(el, `table.mm-num-table [data-field="${k}"]`)?.closest("tr");
       expect(row?.querySelectorAll("th")).toHaveLength(1);
       expect(row?.querySelectorAll("td input")).toHaveLength(1);
@@ -47,8 +47,8 @@ describe("renderWizardStep", () => {
   it("必須の数値欄の項目名に「*」を付け、任意の項目には付けない", () => {
     const { el } = mount(base("result"));
     const th = (k: string) => q(el, `table.mm-num-table [data-field="${k}"]`).closest("tr")!.querySelector("th")!.textContent;
-    for (const k of ["score_ally", "score_enemy", "acs", "k", "d", "a"]) expect(th(k)).toContain("*");
-    for (const k of ["econ", "dmg_r", "defuse_r"]) expect(th(k)).not.toContain("*");
+    for (const k of ["score_ally", "score_enemy", "ps", "k", "d", "a"]) expect(th(k)).toContain("*");
+    for (const k of ["trade", "acs", "dmg_r", "defuse_r"]) expect(th(k)).not.toContain("*");
   });
   it("エラーの欄に mm-invalid を付け、理由を同じ行の入力欄の下に出す", () => {
     const { el } = mount(base("result"), [{ field: "acs", message: "ACSを入力してください" }]);
@@ -120,13 +120,13 @@ describe("renderWizardStep", () => {
     expect(sel.classList.contains("mm-invalid")).toBe(true);
     expect(sel.nextElementSibling?.textContent).toBe("エージェントを選んでください");
   });
-  it.fails("result の画面の数値欄の順が PS、キル、…、トレード、ファースト・キル、設置、解除、ACS の順で、econ の欄がない [T-0187]", () => {
+  it("result の画面の数値欄の順が PS、キル、…、トレード、ファースト・キル、設置、解除、ACS の順で、econ の欄がない", () => {
     const { el } = mount(base("result"));
     const keys = Array.from(el.querySelectorAll("table.mm-num-table input")).map((i) => (i as HTMLElement).dataset.field);
     expect(keys.slice(0, 11)).toEqual(["score_ally", "score_enemy", "ps", "k", "d", "a", "trade", "fb", "plants", "defuses", "acs"]);
     expect(keys).not.toContain("econ");
   });
-  it.fails("必須の印(「*」)は PS にあり、ACS・トレードにはない [T-0187]", () => {
+  it("必須の印(「*」)は PS にあり、ACS・トレードにはない", () => {
     const { el } = mount(base("result"));
     const th = (k: string) => q(el, `table.mm-num-table [data-field="${k}"]`).closest("tr")!.querySelector("th")!.textContent;
     expect(th("ps")).toContain("*");

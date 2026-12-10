@@ -16,7 +16,7 @@ const fields = (i: Parameters<typeof validateScoreboardInput>[0]) => validateSco
 const css = readFileSync(join(__dirname, "..", "..", "styles.css"), "utf-8");
 
 describe("F4 スコアボードの入力", () => {
-  it.fails("REQ-030 スコアボードの項目定義 [T-0184]", () => {
+  it("REQ-030 スコアボードの項目定義", () => {
     expect(fields(INPUT)).toEqual([]);
     expect(fields({ ...INPUT, ps: "" })).toEqual(["ps"]); // ps は必須
     expect(fields({ ...INPUT, acs: "" })).toEqual([]); // acs は任意
@@ -26,7 +26,7 @@ describe("F4 スコアボードの入力", () => {
     expect(toScoreboardValues({ ...INPUT, custom: { x: "3" } }).custom).toEqual({ x: 3 });
     expect(serializeScoreboard(toScoreboardValues({ ...INPUT, trade: "2" }))).toContain("trade: 2");
   });
-  it.fails("REQ-031 数値欄のテーブル表示 [T-0184]", () => {
+  it("REQ-031 数値欄のテーブル表示", () => {
     const el = document.createElement("div");
     renderWizardStep(el, { ...createInitialState([], 1), step: "result" }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
     const table = el.querySelector("table.mm-num-table");
@@ -67,7 +67,7 @@ describe("F4 スコアボードの入力", () => {
     expect(computeDerived(toScoreboardValues(INPUT))).toEqual({ rounds: 15, kd: 0.13 });
     expect(serializeScoreboard(toScoreboardValues(INPUT))).not.toMatch(/rounds|kd:/);
   });
-  it.fails("REQ-034 「次へ」での入力チェック [T-0184]", () => {
+  it("REQ-034 「次へ」での入力チェック", () => {
     const r = goNext({ ...createInitialState([], 1), step: "result", scoreboard: { ...INPUT, ps: "" } });
     expect(r.state.step).toBe("result");
     const el = document.createElement("div");
@@ -86,7 +86,7 @@ describe("F4 スコアボードの入力", () => {
     expect(normalizeDecimal("３８，９")).toBe(38.9);
     expect(serializeScoreboard(toScoreboardValues({ ...INPUT, dmg_r: "３８，９" }))).toContain("dmg_r: 38.9");
   });
-  it.fails("REQ-037 貼り付けによる自動入力 [T-0184]", () => {
+  it("REQ-037 貼り付けによる自動入力", () => {
     const r = parsePaste("VICTORY 13 : 2\n57 | 1 / 8 / 7 | 2 | 0 | 1 | 1");
     expect(r.input).toEqual({ result: "VICTORY", score_ally: "13", score_enemy: "2", ps: "57", k: "1", d: "8", a: "7", trade: "2", fb: "0", plants: "1", defuses: "1" });
     expect(applyPaste({ agent: "セージ" }, r).agent).toBe("セージ"); // 拾えなかった欄は変更しない
