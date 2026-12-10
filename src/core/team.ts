@@ -23,6 +23,8 @@ export type TeamMemberInput = Record<string, string | undefined>;
 
 /** メンバーの最大人数(自分を除く味方)。 */
 export const TEAM_MAX = 4;
+/** 敵チームの最大人数(T-0343)。 */
+export const ENEMY_MAX = 5;
 const UNKNOWN = "?";
 interface NumRule { key: "ps" | "k" | "d" | "a" | "trade" | "fb" | "plants" | "defuses"; label: string; max: number }
 const NUM_RULES: NumRule[] = [
@@ -93,7 +95,14 @@ export function serializeTeam(members: TeamMember[]): string {
 
 /** セクションの行から、最初の team ブロックの範囲(開始行と終了行、フェンスを含む)。閉じていなければ null。 */
 export function findTeamBlock(lines: string[]): { start: number; end: number } | null {
-  const start = lines.findIndex((l) => /^```team\s*$/.test(l));
+  return findMemberBlock(lines, "team");
+}
+/** セクションの行から、最初の enemy ブロック(敵チームのスコアボード)の範囲。 */
+export function findEnemyBlock(lines: string[]): { start: number; end: number } | null {
+  return findMemberBlock(lines, "enemy");
+}
+export function findMemberBlock(lines: string[], lang: "team" | "enemy"): { start: number; end: number } | null {
+  const start = lines.findIndex((l) => new RegExp(`^\`\`\`${lang}\\s*$`).test(l));
   if (start < 0) return null;
   for (let i = start + 1; i < lines.length; i++) if (/^```\s*$/.test(lines[i])) return { start, end: i };
   return null;
@@ -101,16 +110,17 @@ export function findTeamBlock(lines: string[]): { start: number; end: number } |
 
 const isBlankRow = (row: TeamMemberInput): boolean => Object.values(row).every((v) => (v ?? "").trim() === "");
 /** 入力を検査する(空の行は対象外)。エラーの欄は `team.<行>.<キー>`、人数超過は `team`。 */
-export function validateTeamInput(team: TeamMemberInput[]): { field: string; message: string }[] {
+export function validateTeamInput(team: TeamMemberInput[], kind: "team" | "enemy" = "team"): { field: string; message: string }[] {
   const errors: { field: string; message: string }[] = [];
-  if (team.length > TEAM_MAX) errors.push({ field: "team", message: `他のメンバーは${TEAM_MAX}人までです` });
-  if (team.length > TEAM_MAX) return errors;
+  const max = kind === "enemy" ? ENEMY_MAX : TEAM_MAX;
+  if (team.length > max) errors.push({ field: kind, message: kind === "enemy" ? `敵は${max}人までです` : `他のメンバーは${max}人までです` });
+  if (team.length > max) return errors;
   team.forEach((row, i) => {
     if (isBlankRow(row)) return;
     const text = (k: string) => (row[k] ?? "").trim();
-    const who = `メンバー${i + 1}`;
+    const who = kind === "enemy" ? `敵${i + 1}` : `メンバー${i + 1}`;
     for (const [key, label] of [["name", "名前"], ["agent", "エージェント"]] as const) {
-      if (text(key) !== UNKNOWN && [...text(key)].length > 30) errors.push({ field: `team.${i}.${key}`, message: `${who}の${label}は30文字までです` });
+      if (text(key) !== UNKNOWN && [...text(key)].length > 30) errors.push({ field: `${kind}.${i}.${key}`, message: `${who}の${label}は30文字までです` });
     }
     const kdaUnknown = ["k", "d", "a"].some((k) => text(k) === UNKNOWN);
     const kdaGiven = ["k", "d", "a"].some((k) => text(k) !== "");
@@ -118,13 +128,13 @@ export function validateTeamInput(team: TeamMemberInput[]): { field: string; mes
       const t = text(r.key);
       if (t === UNKNOWN) continue;
       if (t === "") {
-        if (kdaGiven && !kdaUnknown && (r.key === "k" || r.key === "d" || r.key === "a")) errors.push({ field: `team.${i}.${r.key}`, message: `${who}の${r.label}を入力してください(キル・デス・アシストは3つそろえます)` });
+        if (kdaGiven && !kdaUnknown && (r.key === "k" || r.key === "d" || r.key === "a")) errors.push({ field: `${kind}.${i}.${r.key}`, message: `${who}の${r.label}を入力してください(キル・デス・アシストは3つそろえます)` });
         continue;
       }
       const n = normalizeDecimal(t);
-      if (n === null) errors.push({ field: `team.${i}.${r.key}`, message: `${who}の${r.label}は数字で入力してください` });
-      else if (!Number.isInteger(n)) errors.push({ field: `team.${i}.${r.key}`, message: `${who}の${r.label}は整数で入力してください` });
-      else if (n > r.max) errors.push({ field: `team.${i}.${r.key}`, message: `${who}の${r.label}は0〜${r.max}の範囲で入力してください` });
+      if (n === null) errors.push({ field: `${kind}.${i}.${r.key}`, message: `${who}の${r.label}は数字で入力してください` });
+      else if (!Number.isInteger(n)) errors.push({ field: `${kind}.${i}.${r.key}`, message: `${who}の${r.label}は整数で入力してください` });
+      else if (n > r.max) errors.push({ field: `${kind}.${i}.${r.key}`, message: `${who}の${r.label}は0〜${r.max}の範囲で入力してください` });
     }
   });
   return errors;

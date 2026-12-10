@@ -25,7 +25,7 @@ describe("main.ts", () => {
   });
   it("scoreboard のコードブロックプロセッサを登録する", async () => {
     const p = await loaded();
-    expect(p.calls.processors.map((x: any) => x.lang)).toEqual(["scoreboard", "team"]);
+    expect(p.calls.processors.map((x: any) => x.lang)).toEqual(["scoreboard", "team", "enemy"]);
     const el = document.createElement("div");
     await p.calls.processors[0].fn("result: VICTORY\nscore: 13-2", el, { sourcePath: "試合メモ/Day 1.md", getSectionInfo: () => null });
     expect(el.querySelector(".mm-result-win")).not.toBeNull();

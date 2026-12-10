@@ -46,7 +46,7 @@ export function createInitialState(previous: MatchSection[], nextMatchNumber: nu
 /** 次の画面へ。「対戦結果」では入力チェックを通らなければ進まず、エラーを返す。 */
 export function goNext(state: WizardState): { state: WizardState; errors: FieldError[] } {
   if (state.step === "result") {
-    const errors = [...validateScoreboardInput(state.scoreboard), ...validateTeamInput(state.team ?? [])];
+    const errors = [...validateScoreboardInput(state.scoreboard), ...validateTeamInput(state.team ?? []), ...validateTeamInput(state.enemy ?? [], "enemy")];
     if (errors.length > 0) return { state, errors };
   }
   const i = STEP_ORDER.indexOf(state.step);
@@ -80,7 +80,7 @@ function fieldsMarkdown(template: StepTemplate | undefined, fields: WizardState[
 /** 確認画面のプレビューと、保存する試合の Markdown(`## N戦目` / `### 試合結果` / `### 振り返り`)。 */
 export function buildMatchMarkdown(state: WizardState, templates: StepTemplate[]): string {
   const reflection = fieldsMarkdown(templates.find((t) => t.step === "reflection"), state.fields);
-  return renderMatchBlock(state.matchNumber, serializeScoreboard(toScoreboardValues(state.scoreboard)), reflection, serializeTeam(toTeamMembers(state.team ?? [])));
+  return renderMatchBlock(state.matchNumber, serializeScoreboard(toScoreboardValues(state.scoreboard)), reflection, serializeTeam(toTeamMembers(state.team ?? [])), serializeTeam(toTeamMembers(state.enemy ?? [])));
 }
 
 /** Day の画面の参考の欄(隣に出す前の Day の分析・各試合の振り返りなど)。 */

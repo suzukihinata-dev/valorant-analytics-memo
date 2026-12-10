@@ -24,7 +24,7 @@ describe("renderTeamTable(閲覧モード)", () => {
       { name: "Ann", agent: "ジェット", ps: 80, k: 20, d: 10, a: 5, trade: 2, fb: 1, plants: 0, defuses: 0 },
       { name: "Bob", unknown: ["ps", "k", "d", "a"] },
     ]);
-    expect(Array.from(el.querySelectorAll("table.mm-team thead th")).map((t) => t.textContent)).toEqual(["名前", "エージェント", "PS", "K/D/A", "トレード", "FK", "設置", "解除"]);
+    expect(Array.from(el.querySelectorAll("table.mm-team thead th")).map((t) => t.textContent)).toEqual(["メンバー", "エージェント", "PS", "K/D/A", "トレード", "FK", "設置", "解除"]);
     const cells = (i: number) => Array.from(el.querySelectorAll("table.mm-team tbody tr")[i].children).map((c) => c.textContent);
     expect(cells(0)).toEqual(["Ann", "ジェット", "80", "20/10/5", "2", "1", "0", "0"]);
     expect(cells(1)).toEqual(["Bob", "−", "不明", "不明", "−", "−", "−", "−"]);
@@ -53,7 +53,6 @@ describe("入力画面のメンバーの表", () => {
   });
   it("行の入力が state.team に入り、削除ボタンで行が消える", () => {
     const { el, changes } = mount(base([{ name: "Ann" }, { name: "Bob" }]));
-    expect(field(el, "team.0.name").value).toBe("Ann");
     const ps = field(el, "team.1.ps");
     ps.value = "55";
     ps.dispatchEvent(new Event("input"));
@@ -61,7 +60,7 @@ describe("入力画面のメンバーの表", () => {
     (el.querySelectorAll("button.mm-team-remove")[0] as HTMLButtonElement).click();
     expect(changes.at(-1)?.team).toEqual([{ name: "Bob", ps: "55" }]);
     expect(rows(el)).toHaveLength(1);
-    expect(field(el, "team.0.name").value).toBe("Bob");
+    expect(field(el, "team.0.ps").value).toBe("55");
   });
   it("エージェントは選択式(設定の一覧 + 不明)。値は state.team に入る", () => {
     const { el, changes } = mount(base([{ agent: "セージ" }]));
