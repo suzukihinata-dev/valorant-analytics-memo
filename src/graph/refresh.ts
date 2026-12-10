@@ -99,7 +99,7 @@ export async function loadDashboardState(store: KeyValueStore): Promise<Dashboar
   const table = o.table as Record<string, unknown> | undefined;
   return {
     filter: ((f) => (f ? { ...f, performance: f.performance ?? "all" } : d.filter))(parseFilter(o.filter)),
-    trend: trend && isStrings(trend.metrics) && typeof trend.overlay === "boolean" ? { metrics: [...trend.metrics], overlay: trend.overlay } : d.trend,
+    trend: trend && isStrings(trend.metrics) && typeof trend.overlay === "boolean" ? { metrics: [...trend.metrics], overlay: trend.overlay, ...(trend.kind === "bar" || trend.kind === "line" ? { kind: trend.kind } : {}) } : d.trend,
     heatmap: heat && isStrings(heat.metrics) ? { metrics: [...heat.metrics] } : d.heatmap,
     table: table && isStrings(table.metrics) ? { metrics: [...table.metrics] } : d.table,
   };

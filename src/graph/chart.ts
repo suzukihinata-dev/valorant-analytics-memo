@@ -1,11 +1,26 @@
 /** 指標ごとの SVG 折れ線グラフ(REQ-055, 060)。 */
 import { allMetrics, metricValue } from "./aggregate";
+import { LOWER_IS_BETTER, classifyCell, metricStats } from "./stats";
 import type { ChartModel, MatchPoint, MetricId } from "./types";
 
 /** グラフの余白と高さ(px)。 */
 export const CHART_LAYOUT = { height: 200, padL: 40, padR: 12, padT: 12, padB: 24 } as const;
 
-export interface ChartOptions { width: number; movingAverage: boolean; /** 省略は折れ線(T-0213 で追加) */ kind?: "line" | "bar" }
+export interface ChartOptions {
+  width: number;
+  movingAverage: boolean;
+  /** 省略は折れ線(T-0213 で追加) */
+  kind?: "line" | "bar";
+  /** 真のとき、アウトパフォームの点・棒に印を付ける(ダッシュボード。T-0266 で追加) */
+  highlight?: boolean;
+}
+
+/** 指標ごとの、アウトパフォーム(平均より標準偏差1つ分以上良い。デス数などは小さいほうが良い)の判定。 */
+function outperformFlags(points: MatchPoint[], metric: MetricId): boolean[] {
+  const stats = metricStats(points, metric);
+  const lower = LOWER_IS_BETTER.includes(metric);
+  return points.map((p) => { const c = classifyCell(metricValue(p, metric), stats, lower); return c.tone === "good" && c.strong; });
+}
 
 /** 縦軸の範囲(最小・最大に幅の10%、下端は0未満にしない、全部同じ値なら±1)と3本の目盛り。 */
 export function computeAxis(values: number[]): { min: number; max: number; ticks: number[] } {
@@ -71,7 +86,7 @@ function computeBarAxis(values: number[]): { min: number; max: number; ticks: nu
   return { min, max, ticks: [min, (min + max) / 2, max] };
 }
 
-function buildBarModel(points: MatchPoint[], metric: MetricId, width: number): ChartModel {
+function buildBarModel(points: MatchPoint[], metric: MetricId, width: number, highlight = false): ChartModel {
   const { height, padL, padR, padT, padB } = CHART_LAYOUT;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
@@ -83,12 +98,13 @@ function buildBarModel(points: MatchPoint[], metric: MetricId, width: number): C
   const yAt = (v: number) => padT + plotH * (1 - (v - axis.min) / (axis.max - axis.min));
   const barW = Math.max(4, Math.min(28, (plotW / Math.max(n, 1)) * 0.6));
   const y0 = yAt(0);
+  const flags = highlight ? outperformFlags(points, metric) : null;
   const bars: ChartModel["bars"] = [];
   points.forEach((p, i) => {
     const v = vals[i];
     if (v === null) return;
     const y = yAt(v);
-    bars.push({ x: xAt(i) - barW / 2, y: Math.min(y, y0), width: barW, height: Math.abs(y0 - y), result: p.values.result, label: p.label, tooltip: tooltipOf(p), path: p.path, matchNumber: p.matchNumber });
+    bars.push({ x: xAt(i) - barW / 2, y: Math.min(y, y0), width: barW, height: Math.abs(y0 - y), result: p.values.result, label: p.label, tooltip: tooltipOf(p), path: p.path, matchNumber: p.matchNumber, ...(flags ? { outperform: flags[i] } : {}) });
   });
   const avg = present.length > 0 ? present.reduce((a, b) => a + b, 0) / present.length : null;
   return {
@@ -103,7 +119,7 @@ function buildBarModel(points: MatchPoint[], metric: MetricId, width: number): C
 
 export function buildChartModel(points: MatchPoint[], metric: MetricId, options: ChartOptions): ChartModel {
   const { width } = options;
-  if (options.kind === "bar") return buildBarModel(points, metric, width);
+  if (options.kind === "bar") return buildBarModel(points, metric, width, options.highlight);
   const { height, padL, padR, padT, padB } = CHART_LAYOUT;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
@@ -114,6 +130,7 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
   const xAt = (i: number) => (n <= 1 ? padL + plotW / 2 : padL + (i * plotW) / (n - 1));
   const yAt = (v: number) => padT + plotH * (1 - (v - axis.min) / (axis.max - axis.min));
 
+  const flags = options.highlight ? outperformFlags(points, metric) : null;
   const dots: ChartModel["dots"] = [];
   const segments: ChartModel["segments"] = [];
   let run: { x: number; y: number }[] = [];
@@ -127,7 +144,7 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
     const x = xAt(i);
     const y = yAt(v);
     run.push({ x, y });
-    dots.push({ x, y, result: p.values.result, label: p.label, tooltip: tooltipOf(p), path: p.path, matchNumber: p.matchNumber });
+    dots.push({ x, y, result: p.values.result, label: p.label, tooltip: tooltipOf(p), path: p.path, matchNumber: p.matchNumber, ...(flags ? { outperform: flags[i] } : {}) });
   });
   if (run.length > 0) segments.push(run);
 
@@ -174,7 +191,8 @@ export function renderChartSvg(model: ChartModel): string {
     for (const b of model.bars) {
       const kind = b.result === "VICTORY" ? "win" : b.result === "DEFEAT" ? "loss" : "draw";
       const color = kind === "win" ? "var(--color-green)" : kind === "loss" ? "var(--color-red)" : "var(--text-muted)";
-      out.push(`<rect class="mm-bar mm-bar-${kind}" x="${num(b.x)}" y="${num(b.y)}" width="${num(b.width)}" height="${num(b.height)}" fill="${color}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></rect>`);
+      const outline = b.outperform ? ' stroke="var(--text-normal)" stroke-width="2"' : "";
+      out.push(`<rect class="mm-bar mm-bar-${kind}${b.outperform ? " mm-bar-out" : ""}" x="${num(b.x)}" y="${num(b.y)}" width="${num(b.width)}" height="${num(b.height)}" fill="${color}"${outline} data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></rect>`);
     }
     for (const seg of model.segments) {
       if (seg.length >= 2) out.push(`<polyline class="mm-line" fill="none" stroke="var(--text-accent)" stroke-width="1.5" points="${seg.map((p) => `${num(p.x)},${num(p.y)}`).join(" ")}"/>`);
@@ -186,7 +204,7 @@ export function renderChartSvg(model: ChartModel): string {
       const kind = d.result === "VICTORY" ? "win" : d.result === "DEFEAT" ? "loss" : "draw";
       const color = kind === "win" ? "var(--color-green)" : kind === "loss" ? "var(--color-red)" : "var(--text-muted)";
       const paint = kind === "draw" ? `fill="none" stroke="${color}" stroke-width="2"` : `fill="${color}" stroke="${color}"`;
-      out.push(`<circle class="mm-dot mm-dot-${kind}" cx="${num(d.x)}" cy="${num(d.y)}" r="5" ${paint} data-path="${esc(d.path)}" data-match="${d.matchNumber}"><title>${esc(d.tooltip)}</title></circle>`);
+      out.push(`<circle class="mm-dot mm-dot-${kind}${d.outperform ? " mm-dot-out" : ""}" cx="${num(d.x)}" cy="${num(d.y)}" r="${d.outperform ? 8 : 5}" ${paint} data-path="${esc(d.path)}" data-match="${d.matchNumber}"><title>${esc(d.tooltip)}</title></circle>`);
     }
   }
   out.push("</svg>");
@@ -194,10 +212,18 @@ export function renderChartSvg(model: ChartModel): string {
 }
 
 /** 重ね合わせの棒(試合ごとに、特徴量の数だけ。各特徴量は期間内の最大値を100%にする)。T-0243 */
-export interface OverlayBar { x: number; y: number; width: number; height: number; metric: MetricId; label: string; value: number; tooltip: string; path: string; matchNumber: number; color: string }
+export interface OverlayBar {
+  x: number; y: number; width: number; height: number; metric: MetricId; label: string; value: number; tooltip: string; path: string; matchNumber: number; color: string;
+  /** 試合の並びの番号と、グループの中心の x(折れ線で点を打つ位置。T-0266 で追加)。 */
+  index: number; cx: number;
+  /** アウトパフォーム(highlight 指定のときだけ)。 */
+  outperform?: boolean;
+}
 export interface OverlayModel {
   width: number;
   height: number;
+  /** 棒か折れ線か(T-0266 で追加)。bars は両方で使い、折れ線では (cx, y) に点を打つ。 */
+  kind: "bar" | "line";
   bars: OverlayBar[];
   series: { id: MetricId; label: string; color: string }[];
   yAxis: { ticks: { y: number; label: string }[] };
@@ -207,8 +233,9 @@ export interface OverlayModel {
 const OVERLAY_COLORS = ["var(--color-blue)", "var(--color-orange)", "var(--color-green)", "var(--color-purple)", "var(--color-red)", "var(--color-cyan)", "var(--color-yellow)", "var(--color-pink)"];
 
 /** 重ね合わせの棒グラフのモデル。各特徴量は、期間内の自分の最大値を100%にする。 */
-export function buildOverlayModel(points: MatchPoint[], metrics: MetricId[], options: { width: number }, custom: string[] = []): OverlayModel {
+export function buildOverlayModel(points: MatchPoint[], metrics: MetricId[], options: { width: number; kind?: "bar" | "line"; highlight?: boolean }, custom: string[] = []): OverlayModel {
   const { width } = options;
+  const flags = options.highlight ? metrics.map((id) => outperformFlags(points, id)) : null;
   const { height, padL, padR, padT, padB } = CHART_LAYOUT;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
@@ -227,12 +254,12 @@ export function buildOverlayModel(points: MatchPoint[], metrics: MetricId[], opt
       const v = metricValue(p, id);
       if (v === null || maxOf[j] <= 0) return;
       const h = (Math.max(0, v) / maxOf[j]) * plotH;
-      bars.push({ x: left + barW * j, y: padT + plotH - h, width: barW, height: h, metric: id, label: p.label, value: v, tooltip: `${p.label} / ${series[j].label} ${Math.round(v * 100) / 100}`, path: p.path, matchNumber: p.matchNumber, color: series[j].color });
+      bars.push({ x: left + barW * j, y: padT + plotH - h, width: barW, height: h, metric: id, label: p.label, value: v, tooltip: `${p.label} / ${series[j].label} ${Math.round(v * 100) / 100}`, path: p.path, matchNumber: p.matchNumber, color: series[j].color, index: i, cx, ...(flags ? { outperform: flags[j][i] } : {}) });
     });
   });
   const yAt = (f: number) => padT + plotH * (1 - f);
   return {
-    width, height, bars, series,
+    width, height, kind: options.kind ?? "bar", bars, series,
     yAxis: { ticks: [0, 0.5, 1].map((f) => ({ y: yAt(f), label: `${f * 100}%` })) },
     xTicks: xTickLabels(points, width).flatMap((label, i) => (label === null ? [] : [{ x: n <= 1 ? padL + plotW / 2 : padL + slot * (i + 0.5), label }])),
     empty: bars.length === 0,
@@ -251,8 +278,25 @@ export function renderOverlaySvg(model: OverlayModel): string {
   if (model.empty) {
     out.push(`<text class="mm-empty" x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="var(--text-muted)">記録なし</text>`);
   } else {
-    for (const b of model.bars) {
-      out.push(`<rect class="mm-overlay-bar" x="${num(b.x)}" y="${num(b.y)}" width="${num(b.width)}" height="${num(b.height)}" fill="${b.color}" data-metric="${esc(b.metric)}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></rect>`);
+    if (model.kind === "line") {
+      for (const s of model.series) {
+        const mine = model.bars.filter((b) => b.metric === s.id);
+        let run: OverlayBar[] = [];
+        const flush = () => {
+          if (run.length >= 2) out.push(`<polyline class="mm-overlay-line" data-metric="${esc(s.id)}" fill="none" stroke="${s.color}" stroke-width="1.5" points="${run.map((b) => `${num(b.cx)},${num(b.y)}`).join(" ")}"/>`);
+          run = [];
+        };
+        for (const b of mine) {
+          if (run.length > 0 && b.index !== run[run.length - 1].index + 1) flush(); // 値のない試合で線を切る
+          run.push(b);
+        }
+        flush();
+      }
+      for (const b of model.bars) {
+        out.push(`<circle class="mm-overlay-dot${b.outperform ? " mm-overlay-dot-out" : ""}" cx="${num(b.cx)}" cy="${num(b.y)}" r="${b.outperform ? 7 : 4}" fill="${b.color}" data-metric="${esc(b.metric)}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></circle>`);
+      }
+    } else for (const b of model.bars) {
+      out.push(`<rect class="mm-overlay-bar${b.outperform ? " mm-overlay-bar-out" : ""}"${b.outperform ? ' stroke="var(--text-normal)" stroke-width="2"' : ""} x="${num(b.x)}" y="${num(b.y)}" width="${num(b.width)}" height="${num(b.height)}" fill="${b.color}" data-metric="${esc(b.metric)}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></rect>`);
     }
   }
   out.push('<g class="mm-overlay-legend">');
