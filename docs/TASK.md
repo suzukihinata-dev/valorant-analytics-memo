@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v0.2.0 より 7 コミット先行（マージした PR 1 件。前回のリリース v0.2.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v0.2.0 より 8 コミット先行（マージした PR 1 件。前回のリリース v0.2.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -17,7 +17,10 @@
 
 ## v0.3.0 入力画面のエディター化
 
-Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
+進捗：0 / 1 件完了
+完了見込み：2026-12-11（直近の実績 41.25 人日/日、残り 1 人日）
+
+- [ ] T-0164 [REQ] 入力欄のエディター化とエージェント・マップの選択式 (#164) @suzukihinata-dev
 
 ## 要件を確定させる
 
