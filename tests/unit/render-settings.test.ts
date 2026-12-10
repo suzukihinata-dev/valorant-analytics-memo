@@ -112,7 +112,7 @@ describe("renderSettings の計算で作る特徴量(T-0247)", () => {
     q<HTMLInputElement>(m.el, "[data-derived] input.mm-derived-formula").value = formula;
     q<HTMLButtonElement>(m.el, "[data-derived] button.mm-derived-add").click();
   };
-  it.fails("定義の行(名前・式・削除)と、使える名前の説明を出す [T-0247]", () => {
+  it("定義の行(名前・式・削除)と、使える名前の説明を出す", () => {
     const m = withDerived([{ name: "KA/D", formula: "(k+a)/d" }]);
     const rows = m.el.querySelectorAll("[data-derived] .mm-derived-row");
     expect(rows).toHaveLength(1);
@@ -120,14 +120,14 @@ describe("renderSettings の計算で作る特徴量(T-0247)", () => {
     expect(rows[0].textContent).toContain("(k+a)/d");
     expect(q(m.el, "[data-derived]").textContent).toContain("rounds");
   });
-  it.fails("追加すると onChange に derivedMetrics を渡し、入力欄とエラーを消して再描画する [T-0247]", () => {
+  it("追加すると onChange に derivedMetrics を渡し、入力欄とエラーを消して再描画する", () => {
     const m = withDerived();
     add(m, "KA/D", "(k+a)/d");
     expect(m.last().derivedMetrics).toEqual([{ name: "KA/D", formula: "(k+a)/d" }]);
     expect(m.el.querySelectorAll("[data-derived] .mm-derived-row")).toHaveLength(1);
     expect(q<HTMLInputElement>(m.el, "[data-derived] input.mm-derived-name").value).toBe("");
   });
-  it.fails("式・名前の誤りでは onChange を呼ばず、理由を .mm-derived-error に出す。成功すると消える [T-0247]", () => {
+  it("式・名前の誤りでは onChange を呼ばず、理由を .mm-derived-error に出す。成功すると消える", () => {
     const m = withDerived();
     add(m, "壊れた", "(k+");
     add(m, "未知", "foo+1");
@@ -138,7 +138,7 @@ describe("renderSettings の計算で作る特徴量(T-0247)", () => {
     expect(m.changes).toHaveLength(1);
     expect(q(m.el, "[data-derived] .mm-derived-error").textContent).toBe("");
   });
-  it.fails("削除すると onChange に derivedMetrics から消したものを渡す [T-0247]", () => {
+  it("削除すると onChange に derivedMetrics から消したものを渡す", () => {
     const m = withDerived([{ name: "A", formula: "k" }, { name: "B", formula: "d" }]);
     q<HTMLButtonElement>(m.el, "[data-derived] .mm-derived-row button.mm-derived-remove").click();
     expect(m.last().derivedMetrics).toEqual([{ name: "B", formula: "d" }]);
