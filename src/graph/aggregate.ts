@@ -17,7 +17,7 @@ const BASE_METRICS: MetricDef[] = [
   { id: "defuse_r", label: "スパイク解除/R" },
   { id: "atk_w", label: "攻撃ラウンド勝ち" }, { id: "atk_l", label: "攻撃ラウンド負け" }, { id: "def_w", label: "防衛ラウンド勝ち" }, { id: "def_l", label: "防衛ラウンド負け" },
   { id: "atk_wr", label: "攻撃勝率(%)" }, { id: "def_wr", label: "防衛勝率(%)" },
-  { id: "team_ps", label: "味方平均PS" }, { id: "enemy_ps", label: "敵平均PS" }, { id: "ps_gap", label: "PS差(味方−敵)" },
+  { id: "team_ps", label: "味方平均PS(自分を除く)" }, { id: "enemy_ps", label: "敵平均PS" }, { id: "ps_gap", label: "PS差(味方−敵)" },
 ];
 
 export function allMetrics(custom: string[]): MetricDef[] {
@@ -47,13 +47,13 @@ export function categoryMetrics(points: MatchPoint[]): MetricDef[] {
     ...uniq(points.map((p) => p.values.map)).map((m) => ({ id: `${MAP_PREFIX}${m}`, label: metricLabel(`${MAP_PREFIX}${m}`) })),
   ];
 }
-/** 味方(自分と他のメンバー)と敵の平均PS、その差と、平均に対する差の割合(%)。敵または味方の PS がなければ null。 */
+/** 味方(自分を除く他のメンバー。自分の成績に左右されないよう)と敵の平均PS、その差と、平均に対する差の割合(%)。どちらかの PS がなければ null。 */
 export function strengthOf(point: MatchPoint): { ally: number; enemy: number; gap: number; gapPct: number } | null {
   const avg = (xs: (number | undefined)[]): number | null => {
     const v = xs.filter((x): x is number => typeof x === "number");
     return v.length === 0 ? null : v.reduce((a, b) => a + b, 0) / v.length;
   };
-  const ally = avg([point.values.ps, ...(point.team ?? []).map((m) => m.ps)]);
+  const ally = avg((point.team ?? []).map((m) => m.ps));
   const enemy = avg((point.enemy ?? []).map((m) => m.ps));
   if (ally === null || enemy === null) return null;
   const mean = (ally + enemy) / 2;

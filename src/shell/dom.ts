@@ -13,7 +13,7 @@ import { applyDerived, formulaNames } from "../graph/formula";
 import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, applyTableFilter, isUnderperform, isSignificant, pairKey, relatedOpacity, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
 import { buildRadarModel, defaultRadar, renderRadarSvg } from "../graph/radar";
 import { computeSummary } from "../graph/summary";
-import { addDerived, removeDerived, renameCustom, updateDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
+import { addDerived, defaultSettings, removeDerived, renameCustom, updateDerived, addField, addOption, optionsWithCurrent, moveField, moveOption, removeField, removeOption, renameField, resetOptions, resetTemplates, type OptionKey, type PluginSettings } from "../settings/settings";
 import type { Condition, DashboardState, MissingFilter, DashboardView, NamedView, DerivedDef, Filter, GraphViewState, MatchPoint } from "../graph/types";
 
 export interface WizardHandlers {
@@ -175,7 +175,7 @@ function renderFieldBoxes(container: HTMLElement, tpl: StepTemplate | undefined,
 
 /** ウィザードの現在の画面を描く(errors があれば該当欄を赤枠にして理由を欄の下に出す)。 */
 /** ウィザードの選択式の欄(エージェント・マップ)の選択肢(T-0165)。 */
-export interface ChoiceOptions { agents: string[]; maps: string[]; /** 手入力の特徴量の名前(入力表に custom.<名前> の行を出す。T-0243) */ customMetrics?: string[] }
+export interface ChoiceOptions { agents: string[]; maps: string[]; /** 試合の最初の画面で、選んだマップ・エージェントのベストプラクティスを箱に描く(T-0345 で追加) */ bestPractice?: (box: HTMLElement, map: string | undefined, agent: string | undefined) => void; /** 手入力の特徴量の名前(入力表に custom.<名前> の行を出す。T-0243) */ customMetrics?: string[] }
 
 export function renderWizardStep(el: HTMLElement, state: WizardState, templates: StepTemplate[], errors: FieldError[], handlers: WizardHandlers, options: ChoiceOptions = { agents: [], maps: [] }): void {
   let cur = state;
@@ -220,12 +220,19 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
       sel.append(o);
     }
     sel.value = current;
-    sel.addEventListener("change", () => setScore(key, sel.value));
+    sel.addEventListener("change", () => { setScore(key, sel.value); fillBestPractice(); });
     const err = errorOf(key);
     if (err) sel.classList.add("mm-invalid");
     wrap.append(sel);
     if (err) wrap.append(node("div", "mm-error", err.message));
     return wrap;
+  };
+  // 試合の最初の画面に、選んだマップ・エージェントのベストプラクティス(共通 + ステージ + ピック)を出す
+  let bestPracticeBox: HTMLElement | null = null;
+  const fillBestPractice = () => {
+    if (!bestPracticeBox || !options.bestPractice) return;
+    const known = (v: string | undefined) => (v === undefined || v === "" || v === UNKNOWN_MARK ? undefined : v);
+    options.bestPractice(bestPracticeBox, known(cur.scoreboard.map as string | undefined), known(cur.scoreboard.agent as string | undefined));
   };
   const numRow = (key: string, label: string): HTMLElement => {
     const row = node("tr", "");
@@ -436,6 +443,11 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
 
   if (state.step === "info") {
     root.append(node("div", "mm-match-number", `${state.matchNumber}戦目`), choiceSelect("agent", "エージェント"), choiceSelect("map", "マップ"));
+    if (options.bestPractice) {
+      bestPracticeBox = node("div", "mm-best-practice");
+      root.append(bestPracticeBox);
+      fillBestPractice();
+    }
   } else if (state.step === "result") {
     const paste = document.createElement("textarea");
     paste.className = "mm-paste";
@@ -968,6 +980,19 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
   folder.value = cur.folder;
   folder.addEventListener("change", () => apply({ ...cur, folder: folder.value }));
   root.append(row("保存先フォルダ", folder));
+  // ステージのキャンバス・ベストプラクティス(T-0345)
+  const textSetting = (name: string, label: string, key: "canvasFolder" | "bestPracticeFolder" | "afkMetric", note: string) => {
+    const input = document.createElement("input");
+    input.name = name;
+    input.value = cur[key];
+    input.addEventListener("change", () => apply({ ...cur, [key]: input.value.trim() === "" ? defaultSettings()[key] : input.value.trim() }));
+    const r = row(label, input);
+    r.append(node("span", "mm-derived-hint", note));
+    root.append(r);
+  };
+  textSetting("canvasFolder", "ステージのキャンバスのフォルダ", "canvasFolder", "マップごとのキャンバス・画像・定点と基本戦術のメモを置きます");
+  textSetting("bestPracticeFolder", "ベストプラクティスのフォルダ", "bestPracticeFolder", "共通とピック(エージェント)のメモを置きます");
+  textSetting("afkMetric", "AFK の特徴量の名前", "afkMetric", "手入力の特徴量の名前。0より大きい試合を「不利な状況」として、参考の戦いを選びます");
 
   const metrics = node("div", "mm-setting-metrics");
   cur.customMetrics.forEach((name, i) => {

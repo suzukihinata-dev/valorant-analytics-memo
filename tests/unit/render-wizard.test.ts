@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
-import { renderWizardStep } from "../../src/shell/dom";
+import { renderSettings, renderWizardStep } from "../../src/shell/dom";
+import { defaultSettings } from "../../src/settings/settings";
 import { defaultTemplates } from "../../src/wizard/flow";
 import type { FieldError, StepId, WizardState } from "../../src/wizard/types";
 
@@ -264,5 +265,48 @@ describe("追加の指標の入力欄(T-0327)", () => {
     const el = document.createElement("div");
     renderWizardStep(el, { step: "result", matchNumber: 1, fields: {}, scoreboard: {} }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} });
     expect(el.querySelector(".mm-custom-section")).toBeNull();
+  });
+});
+
+describe("試合の最初の画面のベストプラクティス(T-0345)", () => {
+  const mountInfo = (scoreboard: Record<string, string>, calls: [string | undefined, string | undefined][]) => {
+    const el = document.createElement("div");
+    renderWizardStep(el, { step: "info", matchNumber: 1, fields: {}, scoreboard }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} }, {
+      agents: ["セージ", "ジェット"], maps: ["アセント", "ヘイヴン"], bestPractice: (box, map, agent) => { box.textContent = `${map}/${agent}`; calls.push([map, agent]); },
+    });
+    return el;
+  };
+  it("選んだマップ・エージェントで、箱に描く(最初と、選び直すたび)。未選択・不明は渡さない", () => {
+    const calls: [string | undefined, string | undefined][] = [];
+    const el = mountInfo({ agent: "セージ", map: "アセント" }, calls);
+    expect(el.querySelector(".mm-best-practice")?.textContent).toBe("アセント/セージ");
+    const sel = el.querySelector('select[data-field="map"]') as HTMLSelectElement;
+    sel.value = "ヘイヴン";
+    sel.dispatchEvent(new Event("change"));
+    expect(calls.at(-1)).toEqual(["ヘイヴン", "セージ"]);
+    const agent = el.querySelector('select[data-field="agent"]') as HTMLSelectElement;
+    agent.value = "?";
+    agent.dispatchEvent(new Event("change"));
+    expect(calls.at(-1)).toEqual(["ヘイヴン", undefined]);
+    expect(mountInfo({}, []).querySelector(".mm-best-practice")?.textContent).toBe("undefined/undefined");
+  });
+  it("hook がなければ箱を出さない", () => {
+    const el = document.createElement("div");
+    renderWizardStep(el, { step: "info", matchNumber: 1, fields: {}, scoreboard: {} }, defaultTemplates(), [], { onChange() {}, onNext() {}, onBack() {}, onSave() {}, onPaste() {} }, { agents: [], maps: [] });
+    expect(el.querySelector(".mm-best-practice")).toBeNull();
+  });
+});
+describe("ステージ・ベストプラクティスの設定欄", () => {
+  it("キャンバスのフォルダ・ベストプラクティスのフォルダ・AFK の特徴量の名前を変えられる。空にすると初期値に戻る", () => {
+    const changes: { canvasFolder: string; bestPracticeFolder: string; afkMetric: string }[] = [];
+    const el = document.createElement("div");
+    renderSettings(el, defaultSettings(), (s) => changes.push(s));
+    const set = (name: string, v: string) => { const i = el.querySelector(`input[name="${name}"]`) as HTMLInputElement; i.value = v; i.dispatchEvent(new Event("change")); };
+    set("canvasFolder", "マップ/");
+    expect(changes.at(-1)?.canvasFolder).toBe("マップ/");
+    set("afkMetric", "放置");
+    expect(changes.at(-1)?.afkMetric).toBe("放置");
+    set("bestPracticeFolder", "  ");
+    expect(changes.at(-1)?.bestPracticeFolder).toBe("ベストプラクティス/");
   });
 });
