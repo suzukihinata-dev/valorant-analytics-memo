@@ -1,0 +1,60 @@
+// @vitest-environment happy-dom
+// カードの比較表の色分けと、アウトパフォーム/アンダーパフォームの印
+import { describe, expect, it } from "vitest";
+import { parseScoreboard } from "../../src/core/scoreboard";
+import { buildCardModel, buildMatchCompare } from "../../src/view/card";
+import { renderCard } from "../../src/shell/dom";
+import type { MatchPoint } from "../../src/graph/types";
+
+const pt = (n: number, v: object): MatchPoint => ({ day: 1, matchNumber: n, path: "p.md", label: `D1-${n}`, values: { custom: {}, ...v } as MatchPoint["values"] });
+// PS は 100×4 と、極端に低い・高い試合。デスは 10×4 と極端に少ない試合。
+const DAY = [100, 100, 100, 100, 0, 400].map((ps, i) => pt(i + 1, { ps, k: 5, d: i === 5 ? 2 : 10, a: 1 }));
+const row = (n: number, id: string) => buildMatchCompare(DAY, n).rows.find((r) => r.id === id)!;
+
+describe("buildMatchCompare の色分け", () => {
+  it("平均より良ければ good、悪ければ bad、標準偏差1つ分以上なら strong", () => {
+    expect(row(6, "ps")).toMatchObject({ tone: "good", strong: true });
+    expect(row(5, "ps")).toMatchObject({ tone: "bad", strong: true });
+    expect(row(1, "ps")).toMatchObject({ tone: "bad", strong: false });
+  });
+  it("デス数は少ないほうが良い。値のない指標は neutral", () => {
+    expect(buildMatchCompare(DAY, 6).rows.find((r) => r.id === "kd")).toMatchObject({ tone: "good" });
+    expect(row(1, "dmg_r")).toMatchObject({ tone: "neutral", strong: false });
+  });
+  it("試合の成績: out / under / even", () => {
+    expect(buildMatchCompare(DAY, 6).performance).toBe("out");
+    expect(buildMatchCompare(DAY, 5).performance).toBe("under");
+    expect(buildMatchCompare(DAY, 1).performance).toBe("even");
+  });
+});
+describe("比較表の表示", () => {
+  const draw = (n: number) => {
+    const el = document.createElement("div");
+    renderCard(el, buildCardModel(parseScoreboard("ps: 20")), () => {}, buildMatchCompare(DAY, n));
+    return el;
+  };
+  it("アウトパフォームの試合には緑の印、アンダーパフォームには赤の印を見出しの横に出す", () => {
+    const out = draw(6).querySelector(".mm-compare .mm-perf-badge") as HTMLElement;
+    expect(out.className).toContain("mm-perf-out");
+    expect(out.textContent).toContain("アウトパフォーム");
+    const under = draw(5).querySelector(".mm-compare .mm-perf-badge") as HTMLElement;
+    expect(under.className).toContain("mm-perf-under");
+    expect(under.textContent).toContain("アンダーパフォーム");
+    expect(draw(1).querySelector(".mm-compare .mm-perf-badge")).toBeNull();
+  });
+  it("値と差のセルを緑・赤にし、大きく上回れば太字と▲、大きく下回れば▼", () => {
+    const ps = (n: number) => Array.from(draw(n).querySelectorAll(".mm-compare-table tbody tr")).find((r) => r.querySelector("th")?.textContent === "PS")!;
+    const up = ps(6).querySelectorAll("td");
+    expect(up[0].classList.contains("mm-good")).toBe(true);
+    expect(up[2].classList.contains("mm-good") && up[2].classList.contains("mm-strong")).toBe(true);
+    expect(up[2].textContent).toContain("▲");
+    const down = ps(5).querySelectorAll("td");
+    expect(down[2].classList.contains("mm-bad")).toBe(true);
+    expect(down[2].textContent).toContain("▼");
+    expect(ps(1).querySelectorAll("td")[2].textContent).not.toMatch(/[▲▼]/);
+  });
+  it("色の意味の凡例を出す", () => {
+    const t = draw(6).querySelector(".mm-compare .mm-legend")?.textContent ?? "";
+    for (const w of ["緑", "平均より良い", "赤", "平均より悪い", "▲", "▼", "アウトパフォーム", "アンダーパフォーム"]) expect(t).toContain(w);
+  });
+});
