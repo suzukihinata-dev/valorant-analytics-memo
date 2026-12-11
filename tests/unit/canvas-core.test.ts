@@ -117,11 +117,11 @@ describe("buildMapCanvas / mergeAutoNodes", () => {
     pt(1, { result: "VICTORY", score_ally: 13, score_enemy: 5, ps: 120, rounds: R("A+ D+") }, even),
     pt(2, { result: "VICTORY", score_ally: 13, score_enemy: 11, ps: 100, rounds: R("A+ D+") }, even),
   ], "アセント");
-  const input = { map: "アセント", images: { png: "ステージ/画像/アセント-背景付き.png", svg: "ステージ/画像/アセント-骨組み.svg" }, spotsPath: "ステージ/アセント/定点.md", tacticsPath: "ステージ/アセント/基本戦術.md", commonPath: "ベストプラクティス/共通.md", refs };
+  const input = { map: "アセント", images: { png: "ステージ/画像/アセント-攻撃.png", svg: "ステージ/画像/アセント-骨組み.svg" }, spotsPath: "ステージ/アセント/定点.md", tacticsPath: "ステージ/アセント/基本戦術.md", commonPath: "ベストプラクティス/共通.md", refs };
   const canvas = buildMapCanvas(input);
   it("中央に画像(PNG と SVG)、まわりにメモ(定点・基本戦術・共通)、参考の戦い(防衛・攻撃のグループ)を置く", () => {
     const byId = (id: string) => canvas.nodes.find((n) => n.id === id);
-    expect(byId("mm-img-png")).toMatchObject({ type: "file", file: "ステージ/画像/アセント-背景付き.png" });
+    expect(byId("mm-img-png")).toMatchObject({ type: "file", file: "ステージ/画像/アセント-攻撃.png" });
     expect(byId("mm-img-svg")).toMatchObject({ type: "file", file: "ステージ/画像/アセント-骨組み.svg" });
     expect(byId("mm-note-spots")).toMatchObject({ type: "file", file: "ステージ/アセント/定点.md" });
     expect(byId("mm-note-tactics")).toMatchObject({ type: "file", file: "ステージ/アセント/基本戦術.md" });

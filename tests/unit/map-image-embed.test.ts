@@ -8,7 +8,7 @@ import { buildMatchMarkdown, createInitialState, defaultTemplates } from "../../
 import { INPUT, memoryStore } from "../acceptance/helpers";
 
 const API = { data: [{ displayName: "アセント", uuid: "u", displayIcon: "https://x/icon.png", stylizedBackgroundImage: "https://x/bg.png", premierBackgroundImage: null, splash: null, xMultiplier: 0, yMultiplier: 0, xScalarToAdd: 0, yScalarToAdd: 0, callouts: [] }] };
-const IMG = "ステージ/画像/アセント-背景付き.png";
+const IMG = "ステージ/画像/アセント-攻撃.png";
 
 describe("画像の埋め込み", () => {
   it("mapImageEmbed: Obsidian の埋め込み(幅つき)", () => {
@@ -58,7 +58,7 @@ describe("ensureMapImage", () => {
   it("画像がなければ公開 API から保存し、そのパスを返す。あれば通信しない", async () => {
     const m = env();
     const r = await ensureMapImage(m.e, defaultSettings(), "アセント");
-    expect(r.path).toBe(stagePaths(defaultSettings(), "アセント").pngBg);
+    expect(r.path).toBe(stagePaths(defaultSettings(), "アセント").pngAtk);
     expect(r.path && r.path in m.bin).toBe(true);
     const before = m.urls.length;
     expect((await ensureMapImage(m.e, defaultSettings(), "アセント")).path).toBe(r.path);

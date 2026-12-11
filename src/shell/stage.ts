@@ -10,8 +10,8 @@ import type { PluginSettings } from "../settings/settings";
 export interface StageEnv {
   fetchJson(url: string): Promise<unknown>;
   fetchBinary(url: string): Promise<ArrayBuffer>;
-  /** 背景の絵の上にミニマップを重ねた PNG を作る(ブラウザの canvas。なければミニマップだけを使う) */
-  composeImage?(background: ArrayBuffer | null, icon: ArrayBuffer): Promise<ArrayBuffer>;
+  /** 背景の絵の上にミニマップを重ねた PNG を作る(ブラウザの canvas。rotate=true なら 180 度回す。なければ攻撃用はミニマップだけを使い、防衛用は作らない) */
+  composeImage?(background: ArrayBuffer | null, icon: ArrayBuffer, rotate?: boolean): Promise<ArrayBuffer>;
   exists(path: string): Promise<boolean>;
   readText(path: string): Promise<string>;
   writeText(path: string, content: string): Promise<void>;
@@ -24,7 +24,7 @@ export const MAPS_API = "https://valorant-api.com/v1/maps?language=ja-JP";
 const dir = (f: string) => (f === "" || f.endsWith("/") ? f : `${f}/`);
 export function stagePaths(s: PluginSettings, map: string) {
   const c = dir(s.canvasFolder);
-  return { canvas: `${c}${map}.canvas`, excalidraw: `${c}${map}.excalidraw.md`, spots: `${c}${map}/定点.md`, tactics: `${c}${map}/基本戦術.md`, pngBg: `${c}画像/${map}-背景付き.png`, svg: `${c}画像/${map}-骨組み.svg` };
+  return { canvas: `${c}${map}.canvas`, excalidraw: `${c}${map}.excalidraw.md`, spots: `${c}${map}/定点.md`, tactics: `${c}${map}/基本戦術.md`, pngAtk: `${c}画像/${map}-攻撃.png`, pngDef: `${c}画像/${map}-防衛.png`, svg: `${c}画像/${map}-骨組み.svg` };
 }
 export function bestPracticePaths(s: PluginSettings, map: string, agent: string) {
   const b = dir(s.bestPracticeFolder);
@@ -65,34 +65,43 @@ export async function ensureBestPracticeNotes(env: StageEnv, s: PluginSettings, 
   if (agent) await ensureText(env, bestPracticePaths(s, "", agent).pick, pickTemplate(agent));
 }
 
-/** マップの画像(背景付き PNG と骨組みの SVG)を、なければ公開 API から Vault に保存する。失敗しても投げず、warnings に理由を入れる。 */
-async function ensureMapImages(env: StageEnv, s: PluginSettings, map: string, warnings: string[]): Promise<void> {
+/** マップの画像(攻撃用・防衛用の PNG と骨組みの SVG)を、なければ公開 API から Vault に保存する。失敗しても投げず、warnings に理由を入れる。 */
+async function ensureMapImages(env: StageEnv, s: PluginSettings, map: string, warnings: string[], withDefense = true): Promise<void> {
   const p = stagePaths(s, map);
-  const needPng = !(await env.exists(p.pngBg));
+  const needAtk = !(await env.exists(p.pngAtk));
+  const needDef = withDefense && !(await env.exists(p.pngDef)); // 試合の記録(ノートの埋め込み)は攻撃用だけでよい
   const needSvg = !(await env.exists(p.svg));
-  if (!needPng && !needSvg) return;
+  if (!needAtk && !needDef && !needSvg) return;
   try {
     const info = parseMaps(await env.fetchJson(MAPS_API)).find((m) => m.name === map);
     if (!info) { warnings.push(`「${map}」は valorant-api.com にないので、画像なしで作りました`); return; }
-    await env.ensureFolder(p.pngBg.slice(0, p.pngBg.lastIndexOf("/")));
+    await env.ensureFolder(p.pngAtk.slice(0, p.pngAtk.lastIndexOf("/")));
     if (needSvg) await env.writeText(p.svg, buildSkeletonSvg(info));
-    if (needPng) {
+    if (needAtk || needDef) {
       const icon = await env.fetchBinary(info.icon);
       const bg = info.background ? await env.fetchBinary(info.background).catch(() => null) : null;
-      let png = icon;
-      if (env.composeImage) png = await env.composeImage(bg, icon).catch(() => icon); // 合成できなければミニマップだけ
-      await env.writeBinary(p.pngBg, png);
+      if (needAtk) {
+        let png = icon;
+        if (env.composeImage) png = await env.composeImage(bg, icon, false).catch(() => icon); // 合成できなければミニマップだけ
+        await env.writeBinary(p.pngAtk, png);
+      }
+      if (needDef) {
+        // 防衛用は、攻撃用を 180 度回した向き。回せない(合成できない)ときは作らない
+        const rotated = env.composeImage ? await env.composeImage(bg, icon, true).catch(() => null) : null;
+        if (rotated) await env.writeBinary(p.pngDef, rotated);
+        else warnings.push("防衛用の画像を作れませんでした(画像を回せない環境です)。攻撃用だけで作りました");
+      }
     }
   } catch (e) {
     warnings.push(`マップの画像を取得できませんでした(${e instanceof Error ? e.message : String(e)})。画像なしで作りました`);
   }
 }
-/** 試合の記録のために、マップの画像(背景付き PNG)を用意してそのパスを返す。マップが空・不明、または取得できないときは null。 */
+/** 試合の記録のために、マップの画像(攻撃用の PNG)を用意してそのパスを返す。マップが空・不明、または取得できないときは null。 */
 export async function ensureMapImage(env: StageEnv, s: PluginSettings, map: string | undefined): Promise<{ path: string | null; warnings: string[] }> {
   const warnings: string[] = [];
   if (!map || map === "?") return { path: null, warnings };
-  await ensureMapImages(env, s, map, warnings);
-  const path = stagePaths(s, map).pngBg;
+  await ensureMapImages(env, s, map, warnings, false);
+  const path = stagePaths(s, map).pngAtk;
   return { path: (await env.exists(path)) ? path : null, warnings };
 }
 
@@ -107,7 +116,7 @@ export async function ensureStageCanvas(env: StageEnv, s: PluginSettings, map: s
   await ensureBestPracticeNotes(env, s, map, undefined);
   await ensureMapImages(env, s, map, warnings);
   if (s.stageFormat === "excalidraw") return { path: await ensureStageExcalidraw(env, s, map, points, warnings), warnings };
-  const images = { ...((await env.exists(p.pngBg)) ? { png: p.pngBg } : {}), ...((await env.exists(p.svg)) ? { svg: p.svg } : {}) };
+  const images = { ...((await env.exists(p.pngAtk)) ? { png: p.pngAtk } : {}), ...((await env.exists(p.pngDef)) ? { pngDef: p.pngDef } : {}), ...((await env.exists(p.svg)) ? { svg: p.svg } : {}) };
   const fresh: CanvasData = buildMapCanvas({
     map, images, spotsPath: p.spots, tacticsPath: p.tactics, commonPath: bestPracticePaths(s, map, "").common,
     refs: selectReferences(points, map),
@@ -136,14 +145,15 @@ export async function ensureStageCanvas(env: StageEnv, s: PluginSettings, map: s
  */
 async function ensureStageExcalidraw(env: StageEnv, s: PluginSettings, map: string, points: MatchPoint[], warnings: string[]): Promise<string> {
   const p = stagePaths(s, map);
-  const image = (await env.exists(p.pngBg)) ? p.pngBg : undefined;
+  const image = (await env.exists(p.pngAtk)) ? p.pngAtk : undefined;
+  const imageDefense = (await env.exists(p.pngDef)) ? p.pngDef : undefined;
   const exists = await env.exists(p.excalidraw);
   let info;
   if (!exists && image) {
     try { info = parseMaps(await env.fetchJson(MAPS_API)).find((m) => m.name === map); } catch { /* 骨組みなしで作る */ }
   }
   const fresh = buildMapScene({
-    map, info, image, spotsPath: p.spots, tacticsPath: p.tactics, commonPath: bestPracticePaths(s, map, "").common,
+    map, info, image, imageDefense, spotsPath: p.spots, tacticsPath: p.tactics, commonPath: bestPracticePaths(s, map, "").common,
     refs: selectReferences(points, map),
   });
   if (!exists) {
