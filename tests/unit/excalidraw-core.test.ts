@@ -136,7 +136,7 @@ describe("Excalidraw プラグインが読める形(T-0384)", () => {
     expect(auto.some((e) => e.type === "text")).toBe(true);
     expect(auto.some((e) => e.type === "rectangle")).toBe(true);
     const merged = mergeAutoElements(scene, buildMapScene({ ...input, refs: [] }));
-    expect(merged.elements.filter((e) => e.id.startsWith("mmA")).every((e) => e.id.startsWith("mmAhead"))).toBe(true);
+    expect(merged.elements.filter((e) => e.id.startsWith("mmA")).every((e) => e.id.startsWith("mmAhead") || e.id.startsWith("mmAfr"))).toBe(true); // 見出しと、赤・青の囲み(T-0431)以外の参考の戦いは消える
   });
   it("旧形式(長い id のテキスト)の描画は、新しい形式に作り直す。あなたが描いた要素(mm で始まらない id)と、貼った画像の情報は残す", () => {
     const old: Scene = {
