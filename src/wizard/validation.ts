@@ -1,5 +1,6 @@
 /** 対戦結果の入力チェック(REQ-030, 034, 035, 036)。 */
 import { parseRounds, serializeRounds, summarizeRounds } from "../core/rounds";
+import { modeSpec } from "../core/modes";
 import { normalizeDecimal } from "../core/scoreboard";
 import type { ScoreboardValues } from "../core/types";
 import { UNKNOWN_MARK, type FieldError, type ScoreboardInput, type Warning } from "./types";
@@ -48,7 +49,10 @@ export function validateScoreboardInput(input: ScoreboardInput): FieldError[] {
   else if ([...text("agent")].length > 30) errors.push({ field: "agent", message: "エージェントは30文字までです" });
   if (!unknown("map") && [...text("map")].length > 30) errors.push({ field: "map", message: "マップは30文字までです" });
 
-  for (const r of NUM_RULES) {
+  if (!unknown("mode") && [...text("mode")].length > 30) errors.push({ field: "mode", message: "スタイルは30文字までです" });
+  const scoreMax = modeSpec(unknown("mode") ? undefined : text("mode")).scoreMax;
+  for (const base of NUM_RULES) {
+    const r = base.key === "score_ally" || base.key === "score_enemy" ? { ...base, max: scoreMax } : base; // スコアの上限はスタイルで変わる
     const t = text(r.key);
     if (t === UNKNOWN_MARK) continue;
     if (t === "") {
@@ -78,7 +82,7 @@ export function toScoreboardValues(input: ScoreboardInput): ScoreboardValues {
   const unknown: string[] = [];
   if (text("result") === UNKNOWN_MARK) unknown.push("result");
   else if (RESULT_VALUES.includes(text("result"))) values.result = text("result") as ScoreboardValues["result"];
-  for (const key of ["agent", "map", "rank"]) {
+  for (const key of ["agent", "map", "mode", "rank"]) {
     if (text(key) === UNKNOWN_MARK) unknown.push(key);
     else if (text(key) !== "") v[key] = text(key);
   }
@@ -128,7 +132,7 @@ export function isRequiredNumField(key: string): boolean {
 export function scoreboardToInput(values: ScoreboardValues): ScoreboardInput {
   const input: ScoreboardInput = {};
   const v = values as unknown as Record<string, unknown>;
-  for (const key of ["result", "agent", "map", "rank", ...NUM_RULES.map((r) => r.key)]) {
+  for (const key of ["result", "agent", "map", "mode", "rank", ...NUM_RULES.map((r) => r.key)]) {
     if (typeof v[key] === "string" || typeof v[key] === "number") input[key] = String(v[key]);
   }
   if (values.start_side) input.start_side = values.start_side;

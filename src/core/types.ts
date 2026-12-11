@@ -16,6 +16,8 @@ export interface ScoreboardValues {
   econ?: number;
   /** AFK(試合中に離席・不在)がいた人数: 味方・敵(T-0380 で追加。実装側が管理する項目)。 */
   /** ランクマッチのランク(「ゴールド2」など)と RR(T-0396 で追加) */
+  /** マッチのスタイル(「コンペティティブ」など。T-0401 で追加) */
+  mode?: string;
   rank?: string;
   rr?: number;
   afk_ally?: number;

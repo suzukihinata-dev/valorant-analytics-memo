@@ -30,6 +30,8 @@ export interface Filter {
   range: RangeFilter;
   agents: string[];
   maps: string[];
+  /** マッチのスタイル(複数)。なければすべて(スタイル未設定の試合も含む。T-0401 で追加)。 */
+  modes?: string[];
   /** ダッシュボードだけが使う。なければ all(T-0265 で追加)。 */
   performance?: PerformanceFilter;
   /** 結果(複数)。なければすべて(T-0291 で追加)。 */
