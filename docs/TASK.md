@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v2.3.0 より 11 コミット先行（マージした PR 2 件。前回のリリース v2.3.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v2.4.0 より 2 コミット先行（マージした PR 0 件。前回のリリース v2.4.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -104,3 +104,4 @@ Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-p
 どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
 
 - [ ] T-0422 [IMP] ステージのコマンドを Excalidraw のビューで開き、参考試合がないときはその旨を書く (#422)
+- [ ] T-0436 [IMP] 成績の判定を、標準偏差の足し引きの合計(±1)にする (#436)
