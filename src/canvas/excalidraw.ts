@@ -18,8 +18,10 @@ export interface MapSceneInput {
   map: string;
   /** コールアウト(地点)の座標を持つマップのデータ(なければ骨組みは作らない) */
   info?: MapInfo;
-  /** 背景付きのマップ画像の Vault のパス(なければ画像と骨組みは作らない) */
+  /** 攻撃(オフェンス)用のマップ画像の Vault のパス(なければ画像と骨組みは作らない) */
   image?: string;
+  /** 防衛(ディフェンス)用のマップ画像(攻撃用を 180 度回した向き)の Vault のパス。なければ攻撃用だけ(T-0408 で追加) */
+  imageDefense?: string;
   spotsPath: string;
   tacticsPath: string;
   commonPath?: string;
@@ -27,14 +29,21 @@ export interface MapSceneInput {
 }
 
 const IMG = { x: -450, y: -450, size: 900 };
+/** 防衛用の画像は、攻撃用の下に置く */
+const IMG_DEF = { x: -450, y: 550, size: 900 };
 /**
  * 要素の id の決め方。Excalidraw プラグインは `## Text Elements` の各テキストを `^` に続く「正確に8文字」の id で読む
  * (/\s\^(.{8})\n+/)ので、テキスト要素の id は必ず8文字にする。自動で作り直す要素(参考になる戦い)の id は mmA で始める。
  */
 const ID = {
   img: "mm-img",
+  imgDef: "mm-imgD",
+  dSpot: (i: number) => `mm-dspot-${i}`,
+  dSpotLabel: (i: number) => `mmM${String(i).padStart(5, "0")}`,
+  dSpotLabelBox: (i: number) => `mmC${String(i).padStart(5, "0")}`,
   spot: (i: number) => `mm-spot-${i}`,
   spotLabel: (i: number) => `mmL${String(i).padStart(5, "0")}`,
+  spotLabelBox: (i: number) => `mmB${String(i).padStart(5, "0")}`,
   noteSpots: "mmN-spot",
   noteTactics: "mmN-tact",
   noteCommon: "mmN-comm",
@@ -73,6 +82,34 @@ const refText = (r: RefEntry): string => {
   return `${SIDE_LABEL[r.side]} ${r.category}. ${CATEGORY_TITLES[r.category]}\n[[${link}]]\n${parts.join(" / ")}`;
 };
 
+/**
+ * 画像の上の骨組み(編集できる点と地点名)。地点名は、画像(暗い)の上でも、ダーク・ノーマルのどちらのモードでも読めるよう、濃い台(四角)の上に明るい文字で置く。
+ * Excalidraw はダークモードで色を反転するが、台と文字の両方が反転するので、対比は保たれる(T-0406)。
+ * defense=true は防衛用(180 度回した向き)で、点の位置は(1-x, 1-y)にし、id は防衛用のものにする(T-0408)。
+ */
+function spotElements(info: MapInfo | undefined, img: { x: number; y: number; size: number }, defense: boolean): SceneElement[] {
+  const out: SceneElement[] = [];
+  (info?.callouts ?? []).forEach((c, i) => {
+    const cx = img.x + (defense ? 1 - c.x : c.x) * img.size;
+    const cy = img.y + (defense ? 1 - c.y : c.y) * img.size;
+    const color = AREA_COLOR[c.area] ?? "#868e96";
+    const w = Math.max(40, c.name.length * 16);
+    out.push({ ...base, ...meta(), id: defense ? ID.dSpot(i) : ID.spot(i), type: "ellipse", x: cx - 7, y: cy - 7, width: 14, height: 14, backgroundColor: color, strokeColor: color });
+    out.push({ ...rect(defense ? ID.dSpotLabelBox(i) : ID.spotLabelBox(i), cx + 10, cy - 12, w + 8, 24, "#1e1e1e"), strokeColor: "#1e1e1e" });
+    out.push(text(defense ? ID.dSpotLabel(i) : ID.spotLabel(i), cx + 14, cy - 8, w, c.name, 16, "#f1f3f5"));
+  });
+  return out;
+}
+/** 防衛用の画像と、その上の骨組み。 */
+function defenseElements(info: MapInfo | undefined, fileId: string): SceneElement[] {
+  return [
+    { ...base, ...meta(), id: ID.imgDef, type: "image", x: IMG_DEF.x, y: IMG_DEF.y, width: IMG_DEF.size, height: IMG_DEF.size, fileId, status: "saved", scale: [1, 1] },
+    ...spotElements(info, IMG_DEF, true),
+  ];
+}
+/** 防衛用の画像まわりの要素の id か(更新で、なければ足す対象)。 */
+const isDefenseId = (id: string) => id === ID.imgDef || id.startsWith("mm-dspot-") || /^mm[MC]\d{5}$/.test(id);
+
 /** ステージの描画を組み立てる: 中央にマップ画像と、その上の骨組み(編集できる点と地点名)、左にメモへのリンク、右に参考になる戦い。 */
 export function buildMapScene(input: MapSceneInput): Scene {
   const elements: SceneElement[] = [];
@@ -81,13 +118,12 @@ export function buildMapScene(input: MapSceneInput): Scene {
     const fileId = fileIdOf(input.image);
     files[fileId] = input.image;
     elements.push({ ...base, ...meta(), id: ID.img, type: "image", x: IMG.x, y: IMG.y, width: IMG.size, height: IMG.size, fileId, status: "saved", scale: [1, 1] });
-    (input.info?.callouts ?? []).forEach((c, i) => {
-      const cx = IMG.x + c.x * IMG.size;
-      const cy = IMG.y + c.y * IMG.size;
-      const color = AREA_COLOR[c.area] ?? "#868e96";
-      elements.push({ ...base, ...meta(), id: ID.spot(i), type: "ellipse", x: cx - 7, y: cy - 7, width: 14, height: 14, backgroundColor: color, strokeColor: color });
-      elements.push(text(ID.spotLabel(i), cx + 12, cy - 10, Math.max(40, c.name.length * 16), c.name, 16, "#f1f3f5"));
-    });
+    elements.push(...spotElements(input.info, IMG, false));
+    if (input.imageDefense) {
+      const defId = fileIdOf(input.imageDefense);
+      files[defId] = input.imageDefense;
+      elements.push(...defenseElements(input.info, defId));
+    }
   }
   // 左: メモへのリンク(クリックで開ける)
   elements.push(text(ID.noteSpots, -1300, -450, 600, `📍 定点\n[[${noExt(input.spotsPath)}]]`, 22));
@@ -110,7 +146,7 @@ export function buildMapScene(input: MapSceneInput): Scene {
 export function buildExcalidrawMd(scene: Scene): string {
   const texts = scene.elements.filter((e) => e.type === "text").map((e) => `${e.text} ^${e.id}`).join("\n\n");
   const embedded = Object.entries(scene.files).map(([id, path]) => `${id}: [[${path}]]`).join("\n");
-  const data = { type: "excalidraw", version: 2, source: "match-memo", elements: scene.elements, appState: scene.appState ?? { gridSize: null, viewBackgroundColor: "#1e1e1e" }, files: scene.rawFiles ?? {} };
+  const data = { type: "excalidraw", version: 2, source: "match-memo", elements: scene.elements, appState: scene.appState ?? { gridSize: null, viewBackgroundColor: "#ffffff" }, files: scene.rawFiles ?? {} };
   return [
     "---", "", "excalidraw-plugin: parsed", "tags: [excalidraw]", "", "---",
     "==⚠  Switch to EXCALIDRAW VIEW in the MORE OPTIONS menu of this document. ⚠==", "", "",
@@ -141,7 +177,10 @@ export function parseExcalidrawMd(md: string): Scene | null {
 }
 
 /** 旧形式(8文字でない id のテキスト要素 mm-...)を含む描画か。プラグインがテキストを読めないので、作り直す。 */
-const isLegacy = (scene: Scene) => scene.elements.some((e) => e.type === "text" && e.id.startsWith("mm") && e.id.length !== 8);
+const isLegacy = (scene: Scene) =>
+  scene.elements.some((e) => e.type === "text" && e.id.startsWith("mm") && e.id.length !== 8) ||
+  // 地点名の台がない(T-0406 より前の描画。背景も文字も暗い色で、文字が読めなかった)
+  (scene.elements.some((e) => e.id.startsWith("mmL")) && !scene.elements.some((e) => e.id.startsWith("mmB")));
 
 /**
  * 既存の描画の、自動の要素(参考になる戦い。id が mmA / mm-auto- で始まる)だけを新しいものに置き換える。
@@ -156,7 +195,9 @@ export function mergeAutoElements(existing: Scene, fresh: Scene): Scene {
     const oldMmFiles = new Set(existing.elements.filter((e) => e.id.startsWith("mm")).map((e) => e.fileId).filter((x): x is string => typeof x === "string"));
     const files = { ...fresh.files };
     for (const [id, path] of Object.entries(existing.files)) if (!oldMmFiles.has(id)) files[id] = path;
-    return { elements: [...mine, ...fresh.elements], files, ...keep };
+    // 以前の背景(#1e1e1e)は、文字が読めなかった色なので白にする。あなたが選んだほかの色は残す
+    const appState = existing.appState?.viewBackgroundColor === "#1e1e1e" ? { ...existing.appState, viewBackgroundColor: "#ffffff" } : existing.appState;
+    return { elements: [...mine, ...fresh.elements], files, ...keep, ...(appState ? { appState } : {}) };
   }
   const elements = [...existing.elements.filter((e) => !isAutoId(e.id)), ...fresh.elements.filter((e) => isAutoId(e.id))];
   const files = { ...existing.files };
@@ -164,6 +205,12 @@ export function mergeAutoElements(existing: Scene, fresh: Scene): Scene {
   if (img && !existing.elements.some((e) => e.id === ID.img)) {
     elements.unshift(img);
     if (img.fileId && fresh.files[img.fileId]) files[img.fileId] = fresh.files[img.fileId];
+  }
+  // 防衛用の画像がまだない描画(攻撃用だけの昔の描画)には、防衛用の画像と点を足す(あるものは触らない)
+  const defImg = fresh.elements.find((e) => e.id === ID.imgDef);
+  if (defImg && !existing.elements.some((e) => e.id === ID.imgDef)) {
+    elements.push(...fresh.elements.filter((e) => isDefenseId(e.id)));
+    if (defImg.fileId && fresh.files[defImg.fileId]) files[defImg.fileId] = fresh.files[defImg.fileId];
   }
   return { elements, files, ...keep };
 }

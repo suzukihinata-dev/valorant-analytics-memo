@@ -316,7 +316,7 @@ class WizardModal extends Modal {
       onBack: () => { this.errors = []; this.state = goBack(this.state); this.render(); },
       onSave: () => void this.save(),
       onPaste: (text) => this.paste(text),
-    }, { agents: this.plugin.settings.agents, maps: this.plugin.settings.maps, customMetrics: metricNames(this.plugin.settings), bestPractice: (box, map, agent) => void this.plugin.fillBestPractice(box, map, agent), mapImagePath: (map) => (map && map !== "?" ? stagePaths(this.plugin.settings, map).pngBg : undefined) });
+    }, { agents: this.plugin.settings.agents, maps: this.plugin.settings.maps, customMetrics: metricNames(this.plugin.settings), bestPractice: (box, map, agent) => void this.plugin.fillBestPractice(box, map, agent), mapImagePath: (map) => (map && map !== "?" ? stagePaths(this.plugin.settings, map).pngAtk : undefined) });
   }
 
   private async next(): Promise<void> {

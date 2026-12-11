@@ -36,7 +36,7 @@ describe("パス", () => {
     expect(p.canvas).toBe("ステージ/アセント.canvas");
     expect(p.spots).toBe("ステージ/アセント/定点.md");
     expect(p.tactics).toBe("ステージ/アセント/基本戦術.md");
-    expect(p.pngBg).toBe("ステージ/画像/アセント-背景付き.png");
+    expect(p.pngAtk).toBe("ステージ/画像/アセント-攻撃.png");
     expect(p.svg).toBe("ステージ/画像/アセント-骨組み.svg");
     expect(bestPracticePaths(S, "アセント", "セージ")).toEqual({ common: "ベストプラクティス/共通.md", pick: "ベストプラクティス/ピック/セージ.md", stageTactics: "ステージ/アセント/基本戦術.md", stageSpots: "ステージ/アセント/定点.md" });
     expect(stagePaths({ ...S, canvasFolder: "場所" }, "X").canvas).toBe("場所/X.canvas");
@@ -50,7 +50,7 @@ describe("ensureStageCanvas", () => {
     expect(r.path).toBe(p.canvas);
     expect(r.warnings).toEqual([]);
     for (const f of [p.spots, p.tactics, p.canvas, p.svg, "ベストプラクティス/共通.md"]) expect(f in m.text).toBe(true);
-    expect(p.pngBg in m.bin).toBe(true);
+    expect(p.pngAtk in m.bin).toBe(true);
     expect(m.text[p.spots]).toContain("アセント");
     expect(m.text[p.svg]).toContain(">ツリー<");
     const canvas = JSON.parse(m.text[p.canvas]);
@@ -86,7 +86,7 @@ describe("ensureStageCanvas", () => {
   it("画像の合成に失敗したら、ミニマップだけを PNG にする", async () => {
     const m = env({ composeImage: async () => { throw new Error("no canvas"); } });
     const r = await ensureStageCanvas(m.e, S, "アセント", []);
-    expect(stagePaths(S, "アセント").pngBg in m.bin).toBe(true);
+    expect(stagePaths(S, "アセント").pngAtk in m.bin).toBe(true);
     expect(r.path).toContain(".canvas");
   });
 });
@@ -123,8 +123,8 @@ describe("Excalidraw 形式(T-0365)", () => {
     expect(scene.elements.some((e) => e.id === "mm-img")).toBe(true);
     expect(scene.elements.some((e) => e.id === "mm-spot-0")).toBe(true); // コールアウトの点
     expect(scene.elements.some((e) => e.id.startsWith("mmAtxt"))).toBe(true);
-    expect(Object.values(scene.files)).toContain(p.pngBg);
-    expect(p.pngBg in m.bin).toBe(true);
+    expect(Object.values(scene.files)).toContain(p.pngAtk);
+    expect(p.pngAtk in m.bin).toBe(true);
   });
   it("2回目は、あなたが描いたものを残し、参考の戦いだけを更新する(ネットワークも使わない)", async () => {
     const m = env();

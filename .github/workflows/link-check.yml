@@ -13,6 +13,10 @@ permissions:
   contents: read
   issues: read
 
+concurrency:
+  group: link-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   link:
     runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork == true && '["ubuntu-latest"]' || '["self-hosted","vam"]') }}

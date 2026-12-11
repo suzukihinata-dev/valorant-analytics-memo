@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v2.1.4 より 6 コミット先行（マージした PR 1 件。前回のリリース v2.1.4 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v2.2.0 より 12 コミット先行（マージした PR 3 件。前回のリリース v2.2.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -103,4 +103,4 @@ Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-p
 
 どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
 
-- [ ] T-0403 [IMP] バージョンを 2.2.0 に上げる (#403)
+- [ ] T-0410 [IMP] バージョンを 2.2.1 に上げる (#410)

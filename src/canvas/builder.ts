@@ -6,7 +6,7 @@ export interface CanvasEdge { id: string; fromNode: string; toNode: string; labe
 export interface CanvasData { nodes: CanvasNode[]; edges: CanvasEdge[] }
 export interface MapCanvasInput {
   map: string;
-  images: { png?: string; svg?: string };
+  images: { png?: string; /** 防衛用(攻撃用を 180 度回した向き。T-0408 で追加) */ pngDef?: string; svg?: string };
   spotsPath: string;
   tacticsPath: string;
   commonPath?: string;
@@ -26,8 +26,9 @@ const colorOf = (c: number) => (c === 3 ? "6" : c <= 2 ? "4" : "1");
 
 export function buildMapCanvas(input: MapCanvasInput): CanvasData {
   const nodes: CanvasNode[] = [];
-  // 中央: マップの画像(背景付き PNG を中央、その下に骨組みの SVG)
+  // 中央: マップの画像(攻撃用の PNG を中央、その下に骨組みの SVG、さらに下に防衛用の PNG)
   if (input.images.png) nodes.push({ id: "mm-img-png", type: "file", file: input.images.png, x: -450, y: -450, width: 900, height: 900 });
+  if (input.images.pngDef) nodes.push({ id: "mm-img-def", type: "file", file: input.images.pngDef, x: -450, y: 1500, width: 900, height: 900 });
   if (input.images.svg) nodes.push({ id: "mm-img-svg", type: "file", file: input.images.svg, x: -450, y: 520, width: 900, height: 900 });
   // 左: メモ(定点・基本戦術・共通のベストプラクティス)
   nodes.push({ id: "mm-note-spots", type: "file", file: input.spotsPath, x: -1450, y: -450, width: 900, height: 520, color: "5" });

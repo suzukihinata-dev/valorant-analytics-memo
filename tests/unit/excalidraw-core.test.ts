@@ -11,7 +11,7 @@ const API = { data: [{ displayName: "アセント", uuid: "u", displayIcon: "htt
 const map = parseMaps(API)[0];
 const pt = (n: number, ps = 120): MatchPoint => ({ day: 1, matchNumber: n, path: "試合メモ/Day 1.md", label: `D1-${n}`, values: { custom: {}, map: "アセント", result: "VICTORY", score_ally: 13, score_enemy: 4, agent: "セージ", ps, rounds: parseRounds("A+ D+ D-")! }, team: [{ ps: 100 }], enemy: [{ ps: 100 }] } as MatchPoint);
 const refs = selectReferences([pt(1), pt(2)], "アセント");
-const input = { map: "アセント", info: map, image: "ステージ/画像/アセント-背景付き.png", spotsPath: "ステージ/アセント/定点.md", tacticsPath: "ステージ/アセント/基本戦術.md", commonPath: "ベストプラクティス/共通.md", refs };
+const input = { map: "アセント", info: map, image: "ステージ/画像/アセント-攻撃.png", spotsPath: "ステージ/アセント/定点.md", tacticsPath: "ステージ/アセント/基本戦術.md", commonPath: "ベストプラクティス/共通.md", refs };
 
 describe("buildMapScene", () => {
   const scene = buildMapScene(input);
@@ -20,7 +20,7 @@ describe("buildMapScene", () => {
     const img = byId("mm-img");
     expect(img).toMatchObject({ type: "image", width: 900, height: 900 });
     expect((img!.x as number) + (img!.width as number) / 2).toBeCloseTo(0, 0);
-    expect(scene.files).toEqual({ [img!.fileId as string]: "ステージ/画像/アセント-背景付き.png" });
+    expect(scene.files).toEqual({ [img!.fileId as string]: "ステージ/画像/アセント-攻撃.png" });
   });
   it("骨組み: コールアウトを、画像の上の位置に、編集できる点(楕円)と地点名(テキスト)として置く", () => {
     const dot = byId("mm-spot-0");
@@ -59,7 +59,7 @@ describe("buildExcalidrawMd / parseExcalidrawMd", () => {
     expect(md).toContain("excalidraw-plugin: parsed");
     expect(md).toContain("## Text Elements");
     expect(md).toContain("## Embedded Files");
-    expect(md).toMatch(/[A-Za-z0-9]+: \[\[ステージ\/画像\/アセント-背景付き\.png\]\]/);
+    expect(md).toMatch(/[A-Za-z0-9]+: \[\[ステージ\/画像\/アセント-攻撃\.png\]\]/);
     expect(md).toContain("## Drawing\n```json");
     expect(md).toMatch(/ツリー \^mmL00000/);
   });
@@ -128,7 +128,7 @@ describe("Excalidraw プラグインが読める形(T-0384)", () => {
   it("プラグインの読み取りの条件(Drawing の json ブロック、Embedded Files の行)に合う", () => {
     const md = buildExcalidrawMd(scene);
     expect(/\n##? Drawing\n[^`]*(```json\n)([\s\S]*?)```\n/m.test(md)).toBe(true);
-    expect([...md.matchAll(/([\w\d]*):\s*!?\[\[([^\]]*)]]\s*(\{[^}]*})?\n/gm)].map((m) => m[2])).toEqual(["ステージ/画像/アセント-背景付き.png"]);
+    expect([...md.matchAll(/([\w\d]*):\s*!?\[\[([^\]]*)]]\s*(\{[^}]*})?\n/gm)].map((m) => m[2])).toEqual(["ステージ/画像/アセント-攻撃.png"]);
     expect(md).toMatch(/^---\n\nexcalidraw-plugin: parsed\n/);
   });
   it("参考の戦いの自動の要素は、mmA で始まる(テキストも枠も)。更新ではそれだけを置き換える", () => {
@@ -156,11 +156,67 @@ describe("Excalidraw プラグインが読める形(T-0384)", () => {
     expect(merged.elements.some((e) => e.id === "mmN-spot")).toBe(true);
     expect(merged.files.pasted).toBe("どこか/貼った.png");
     expect(merged.files.oldfile).toBeUndefined(); // 旧い mm の画像の fileId は捨てる
-    expect(Object.values(merged.files)).toContain("ステージ/画像/アセント-背景付き.png");
+    expect(Object.values(merged.files)).toContain("ステージ/画像/アセント-攻撃.png");
     expect(merged.rawFiles).toEqual(old.rawFiles);
   });
   it("新形式の描画は、旧形式の作り直しをせず、動かした位置を残す", () => {
     const moved: Scene = { elements: scene.elements.map((e) => (e.id === "mmN-spot" ? { ...e, x: 4321 } : e)), files: scene.files };
     expect(mergeAutoElements(moved, scene).elements.find((e) => e.id === "mmN-spot")?.x).toBe(4321);
+  });
+});
+
+describe("ダークモード・ノーマルモードで文字が読める(T-0406)", () => {
+  const scene = buildMapScene(input);
+  const drawing = (md: string) => JSON.parse(md.slice(md.indexOf("```json\n") + 8, md.indexOf("\n```\n%%"))) as { appState: { viewBackgroundColor: string }; elements: Record<string, unknown>[] };
+  it("キャンバスの背景は白(Excalidraw がダークモードで自動で反転する)。文字の色と同じにしない", () => {
+    const d = drawing(buildExcalidrawMd(scene));
+    expect(d.appState.viewBackgroundColor).toBe("#ffffff");
+    for (const e of scene.elements.filter((x) => x.type === "text" && !x.id.startsWith("mmL"))) expect(e.strokeColor).not.toBe(d.appState.viewBackgroundColor);
+  });
+  it("地点名は、画像の上でも読めるよう、反転しても対比が保たれる濃い色の台(四角)の上に、明るい文字で置く", () => {
+    const labels = scene.elements.filter((e) => e.type === "text" && e.id.startsWith("mmL"));
+    expect(labels.length).toBeGreaterThan(0);
+    for (const t of labels) {
+      expect(t.strokeColor).toBe("#f1f3f5");
+      const box = scene.elements.find((e) => e.id === t.id.replace("mmL", "mmB"));
+      expect(box).toMatchObject({ type: "rectangle", backgroundColor: "#1e1e1e" });
+      expect(box!.id).toMatch(/^[A-Za-z0-9_-]{8}$/);
+      expect(box!.x as number).toBeLessThanOrEqual(t.x as number);
+      expect(box!.y as number).toBeLessThanOrEqual(t.y as number);
+      expect((box!.x as number) + (box!.width as number)).toBeGreaterThanOrEqual((t.x as number) + (t.width as number));
+      expect((box!.y as number) + (box!.height as number)).toBeGreaterThanOrEqual((t.y as number) + (t.height as number));
+    }
+  });
+  it("台は、文字より先(奥)に並ぶ(文字が台に隠れない)", () => {
+    const ids = scene.elements.map((e) => e.id);
+    for (const t of scene.elements.filter((e) => e.type === "text" && e.id.startsWith("mmL"))) {
+      expect(ids.indexOf(t.id.replace("mmL", "mmB"))).toBeLessThan(ids.indexOf(t.id));
+    }
+  });
+  it("参考の戦いの文字は、薄い色の枠の上に濃い文字(枠と同じ色にしない)", () => {
+    for (const t of scene.elements.filter((e) => e.id.startsWith("mmAtxt"))) {
+      const box = scene.elements.find((e) => e.id === t.id.replace("mmAtxt", "mmAbox"))!;
+      expect(t.strokeColor).not.toBe(box.backgroundColor);
+    }
+  });
+  it("以前の描画(背景が #1e1e1e・台のない地点名)は、更新で新しい色・台に作り直す。あなたが描いた要素は残す", () => {
+    const oldScene: Scene = {
+      elements: [
+        ...scene.elements.filter((e) => !e.id.startsWith("mmB")),
+        { id: "abcd1234", type: "arrow", x: 5, y: 5, width: 10, height: 10 },
+      ],
+      files: scene.files,
+      appState: { gridSize: null, viewBackgroundColor: "#1e1e1e" },
+    };
+    const merged = mergeAutoElements(oldScene, scene);
+    expect(merged.appState?.viewBackgroundColor).toBe("#ffffff");
+    expect(merged.elements.some((e) => e.id.startsWith("mmB"))).toBe(true);
+    expect(merged.elements.some((e) => e.id === "abcd1234")).toBe(true);
+  });
+  it("台のある新形式の描画は、更新で背景の色を変えない(あなたが選んだ色として残す)", () => {
+    const mine: Scene = { ...scene, appState: { gridSize: null, viewBackgroundColor: "#ffeedd" } };
+    expect(mergeAutoElements(mine, scene).appState?.viewBackgroundColor).toBe("#ffeedd");
+    const dark: Scene = { ...scene, appState: { gridSize: null, viewBackgroundColor: "#1e1e1e" } };
+    expect(mergeAutoElements(dark, scene).appState?.viewBackgroundColor).toBe("#1e1e1e");
   });
 });
