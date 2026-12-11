@@ -228,4 +228,5 @@ flowchart LR
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i415["T-0415 · IMP<br/>参考になる戦いは、合致する試合がなければ、最も条件の近…"]:::ready
+  i417["T-0417 · IMP<br/>同じ試合のカードをまとめ、古い形式のステージの描画を自…"]:::ready
 ```
