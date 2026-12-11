@@ -13,17 +13,25 @@ on:
     branches: [develop, main, "release/**", "hotfix/**"]
   workflow_dispatch:   # release の手順で、実行が見つからないときの再実行用
 
+# 同じ PR・ブランチの古い実行は、新しい push で取り消す(待ち時間を減らす)
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ${{ fromJSON(github.event.pull_request.head.repo.fork == true && '["ubuntu-latest"]' || '["self-hosted","vam"]') }}
     steps:
       - uses: actions/checkout@v4
       # --- setup: begin ---
+      # GitHub-hosted のときだけ setup-node を使う(セルフホストは PATH の Node 22 と、ローカルの npm キャッシュを使う。
+      # setup-node の npm キャッシュの復元が約100秒かかるため)
       - uses: actions/setup-node@v4
+        if: runner.environment == 'github-hosted'
         with:
           node-version: "22"
           cache: npm
-      - run: npm ci
+      - run: npm ci --prefer-offline --no-audit --no-fund
       # --- setup: end ---
       - name: Type check
         run: npm run typecheck
