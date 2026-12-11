@@ -42,6 +42,7 @@ export function createInitialState(previous: MatchSection[], nextMatchNumber: nu
     const { values } = parseScoreboard(last.scoreboardBody);
     if (values.agent !== undefined) scoreboard.agent = values.agent;
     if (values.map !== undefined) scoreboard.map = values.map;
+    if (values.mode !== undefined) scoreboard.mode = values.mode;
   }
   if (favoriteAgent) scoreboard.agent = favoriteAgent;
   return { step: "info", matchNumber: nextMatchNumber, fields: {}, scoreboard };

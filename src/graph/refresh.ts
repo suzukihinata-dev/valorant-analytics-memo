@@ -50,6 +50,7 @@ function parseFilter(v: unknown): Filter | null {
   else if (r.kind === "days" && typeof r.from === "number" && typeof r.to === "number") range = { kind: "days", from: r.from, to: r.to };
   else return null;
   const filter: Filter = { range, agents: [...f.agents], maps: [...f.maps] };
+  if (isStrings(f.modes) && f.modes.length > 0) filter.modes = [...f.modes];
   if (f.performance === "out" || f.performance === "under") filter.performance = f.performance;
   const results = parseResults(f.results);
   if (results) filter.results = results;

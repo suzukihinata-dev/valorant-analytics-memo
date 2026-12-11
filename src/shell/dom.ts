@@ -7,6 +7,7 @@ import { attachFastTooltip, hideTooltip } from "./tooltip";
 import { HOW_FULL, HOW_LABEL, allowedHows, defaultSides, howBreakdown, parseRounds, serializeRounds, summarizeRounds, type How, type HowCounts, type RoundRecord } from "../core/rounds";
 import { ENEMY_MAX, TEAM_MAX, type TeamMember } from "../core/team";
 import { UNKNOWN_MARK } from "../wizard/types";
+import { MODES, modeSpec } from "../core/modes";
 import { RANKS } from "../core/ranks";
 import { LEVEL_METRIC, levelPoints, type LevelEntry, allMetrics, applyFilter, categoryMetrics, metricLabel, metricValue, sortPoints, WIN_METRIC, type SortKey } from "../graph/aggregate";
 import { buildChartModel, buildOverlayModel, formatTick, renderChartSvg, renderOverlaySvg } from "../graph/chart";
@@ -40,12 +41,12 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
   const U = new Set(card.unknown ?? []);
   const orUnknown = (value: string | undefined, key: string) => value ?? (U.has(key) ? "不明" : undefined);
   const resultText = orUnknown(h.result, "result");
-  const headParts = [resultText, orUnknown(h.score, "score"), orUnknown(h.agent, "agent"), orUnknown(h.map, "map"), orUnknown(h.rank, "rank")].filter((x): x is string => x !== undefined);
+  const headParts = [resultText, orUnknown(h.score, "score"), orUnknown(h.agent, "agent"), orUnknown(h.map, "map"), orUnknown(h.mode, "mode"), orUnknown(h.rank, "rank")].filter((x): x is string => x !== undefined);
   const perf = compare?.performance;
   if (headParts.length > 0 || perf !== undefined) {
     const header = node("div", "mm-card-header");
     if (resultText) header.append(node("span", "mm-result", resultText));
-    for (const t of [orUnknown(h.score, "score"), orUnknown(h.agent, "agent"), orUnknown(h.map, "map"), orUnknown(h.rank, "rank")]) if (t !== undefined) header.append(node("span", "mm-header-item", t));
+    for (const t of [orUnknown(h.score, "score"), orUnknown(h.mode, "mode"), orUnknown(h.agent, "agent"), orUnknown(h.map, "map"), orUnknown(h.rank, "rank")]) if (t !== undefined) header.append(node("span", "mm-header-item", t));
     // この試合の成績(直近10試合との比較。アウトパフォーム/アンダーパフォーム/どちらでもない。REQ-124)
     if (perf !== undefined) {
       const badge = node("span", `mm-perf-badge mm-perf-${perf}`, perf === "out" ? "▲ アウトパフォーム" : perf === "under" ? "▼ アンダーパフォーム" : "－ 平均的");
@@ -143,6 +144,9 @@ const NUM_FIELDS: [string, string][] = [
   ["ability_r", "補助系使用量/R"], ["plant_r", "スパイク設置/R"], ["defuse_r", "スパイク解除/R"],
 ];
 
+/** スパイク(目的)のあるスタイルだけで入力する欄(T-0401)。 */
+const OBJECTIVE_FIELDS = ["plants", "defuses", "plant_r", "defuse_r", "fb"];
+
 /** textarea を内容の高さに合わせて伸ばす(scrollHeight が取れない環境では何もしない)。 */
 function autoGrow(ta: HTMLTextAreaElement): void {
   if (ta.scrollHeight > 0) {
@@ -200,7 +204,7 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     return wrap;
   };
 
-  const choiceSelect = (key: "agent" | "map" | "rank", label: string): HTMLElement => {
+  const choiceSelect = (key: "agent" | "map" | "mode" | "rank", label: string): HTMLElement => {
     const wrap = node("label", "mm-field");
     wrap.append(node("span", "mm-label", label));
     const current = (cur.scoreboard[key] as string | undefined) ?? "";
@@ -214,14 +218,14 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     unknownOpt.value = UNKNOWN_MARK;
     unknownOpt.textContent = "不明";
     sel.append(unknownOpt);
-    for (const name of optionsWithCurrent(key === "agent" ? options.agents : key === "rank" ? [...RANKS] : options.maps, current === UNKNOWN_MARK ? "" : current)) {
+    for (const name of optionsWithCurrent(key === "agent" ? options.agents : key === "rank" ? [...RANKS] : key === "mode" ? MODES.map((m) => m.name) : options.maps, current === UNKNOWN_MARK ? "" : current)) {
       const o = document.createElement("option");
       o.value = name;
       o.textContent = name;
       sel.append(o);
     }
     sel.value = current;
-    sel.addEventListener("change", () => { setScore(key, sel.value); if (key !== "rank") fillBestPractice(); });
+    sel.addEventListener("change", () => { setScore(key, sel.value); if (key === "agent" || key === "map") fillBestPractice(); });
     const err = errorOf(key);
     if (err) sel.classList.add("mm-invalid");
     wrap.append(sel);
@@ -465,7 +469,7 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
   root.dataset.step = state.step;
 
   if (state.step === "info") {
-    root.append(node("div", "mm-match-number", `${state.matchNumber}戦目`), choiceSelect("agent", "エージェント"), choiceSelect("map", "マップ"));
+    root.append(node("div", "mm-match-number", `${state.matchNumber}戦目`), choiceSelect("mode", "マッチのスタイル"), choiceSelect("agent", "エージェント"), choiceSelect("map", "マップ"));
     if (options.bestPractice) {
       bestPracticeBox = node("div", "mm-best-practice");
       root.append(bestPracticeBox);
@@ -497,7 +501,8 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     const rerr = errorOf("result");
     if (rerr) root.append(node("div", "mm-error", rerr.message));
     root.append(choiceSelect("agent", "エージェント"), choiceSelect("map", "マップ"));
-    root.append(roundsEditor());
+    const spec = modeSpec(cur.scoreboard.mode as string | undefined);
+    if (spec.rounds) root.append(roundsEditor());
     // ランクマッチのランクと RR(任意。ランク戦でなければ空のまま)
     const rankSection = node("div", "mm-rank-section");
     rankSection.append(choiceSelect("rank", "ランク(ランクマッチ)"));
@@ -506,7 +511,7 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     rankBody.append(numRow("rr", "RR"));
     rankTable.append(rankBody);
     rankSection.append(rankTable);
-    root.append(rankSection);
+    if (spec.rank) root.append(rankSection);
     // AFK(いた人数)。有利・不利の判定に使う、実装側が管理する項目(味方・敵)
     const afkSection = node("div", "mm-afk-section");
     afkSection.append(node("div", "mm-afk-title", "AFK(いた人数)"));
@@ -529,7 +534,7 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     }
     const table = node("table", "mm-num-table");
     const tbody = node("tbody", "");
-    for (const [k, label] of NUM_FIELDS) tbody.append(numRow(k, label));
+    for (const [k, label] of NUM_FIELDS) if (spec.objective || !OBJECTIVE_FIELDS.includes(k)) tbody.append(numRow(k, label));
     table.append(tbody);
     root.append(table);
     root.append(memberEditor("team"), memberEditor("enemy"));
@@ -1443,6 +1448,8 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
   const toggleIn = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const pick = filterRow("pick", "ピック");
   for (const a of uniq(all.map((p) => p.values.agent))) filterChip(pick, a, f.agents.includes(a), ["value", a], () => emitFilter({ agents: toggleIn(f.agents, a) }));
+  const modeRow = filterRow("mode", "スタイル");
+  for (const m of uniq(all.map((p) => p.values.mode))) filterChip(modeRow, m, (f.modes ?? []).includes(m), ["value", m], () => emitFilter({ modes: toggleIn(f.modes ?? [], m) }));
   const stage = filterRow("stage", "ステージ");
   for (const m of uniq(all.map((p) => p.values.map))) filterChip(stage, m, f.maps.includes(m), ["value", m], () => emitFilter({ maps: toggleIn(f.maps, m) }));
   // 結果(勝ち・負け・引き分け。複数選択)
