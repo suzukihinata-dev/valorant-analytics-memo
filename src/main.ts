@@ -20,6 +20,7 @@ import type { FieldError, KeyValueStore, ScoreboardInput, WizardState } from "./
 import { checkConsistency, scoreboardToInput, toScoreboardValues } from "./wizard/validation";
 import { loadMatches } from "./core/note";
 import { composeBackgroundPng } from "./shell/compose";
+import { openStage, type WorkspaceLike } from "./shell/open-stage";
 import { bestPracticeEntries, ensureBestPracticeNotes, ensureMapImage, ensureStageCanvas, migrateStageFiles, stagePaths, type StageEnv } from "./shell/stage";
 
 export const GRAPH_VIEW_TYPE = "match-memo-graph";
@@ -130,7 +131,9 @@ export default class MatchMemoPlugin extends Plugin {
     if (s.stageFormat === "excalidraw" && plugins !== undefined && plugins["obsidian-excalidraw-plugin"] === undefined) {
       new Notice("試合メモ: Excalidraw プラグインが見つかりません。インストールして有効にしてください(設定でCanvas形式にも切り替えられます)");
     }
-    await this.app.workspace.openLinkText(r.path, "", false);
+    // Excalidraw のビューで開く(作ったばかりの描画も、通常のノートでなく、Excalidraw のビューで開く。T-0422)
+    const excalidraw = s.stageFormat === "excalidraw" ? (plugins?.["obsidian-excalidraw-plugin"] as { excalidrawFileModes?: Record<string, string> } | undefined) : undefined;
+    await openStage(this.app.workspace as unknown as WorkspaceLike, r.path, excalidraw);
   }
   async showBestPractice(): Promise<void> {
     new BestPracticeModal(this.app, this).open();
