@@ -21,12 +21,24 @@ function cardText(g: RefGroup): string {
 }
 const colorOf = (c: number) => (c === 3 ? "6" : c <= 2 ? "4" : "1");
 
+/** 攻撃(オフェンス)は赤、防衛(ディフェンス)は青の、囲みの色(T-0431)。 */
+export const ATTACK_COLOR = "#e03131";
+export const DEFENSE_COLOR = "#1971c2";
+/** 囲みの、画像からの余白(px)。 */
+export const FRAME_PAD = 60;
+const frameNode = (id: string, label: string, color: string, img: { x: number; y: number; width: number; height: number }): CanvasNode => ({
+  id, type: "group", label, color, x: img.x - FRAME_PAD, y: img.y - FRAME_PAD, width: img.width + FRAME_PAD * 2, height: img.height + FRAME_PAD * 2,
+});
+
 export function buildMapCanvas(input: MapCanvasInput): CanvasData {
   const nodes: CanvasNode[] = [];
   // 中央: マップの画像(攻撃用の PNG を中央、その下に骨組みの SVG、さらに下に防衛用の PNG)
   if (input.images.png) nodes.push({ id: "mm-img-png", type: "file", file: input.images.png, x: -450, y: -450, width: 900, height: 900 });
   if (input.images.pngDef) nodes.push({ id: "mm-img-def", type: "file", file: input.images.pngDef, x: -450, y: 1500, width: 900, height: 900 });
   if (input.images.svg) nodes.push({ id: "mm-img-svg", type: "file", file: input.images.svg, x: -450, y: 520, width: 900, height: 900 });
+  // 攻撃用は赤、防衛用は青の、余裕のある四角(グループ)で囲む。自動のノードなので、更新のたびに作り直す
+  if (input.images.png) nodes.push(frameNode(`${AUTO_PREFIX}frame-atk`, "攻撃(オフェンス)", ATTACK_COLOR, { x: -450, y: -450, width: 900, height: 900 }));
+  if (input.images.pngDef) nodes.push(frameNode(`${AUTO_PREFIX}frame-def`, "防衛(ディフェンス)", DEFENSE_COLOR, { x: -450, y: 1500, width: 900, height: 900 }));
   // 左: メモ(定点・基本戦術・共通のベストプラクティス)
   nodes.push({ id: "mm-note-spots", type: "file", file: input.spotsPath, x: -1450, y: -450, width: 900, height: 520, color: "5" });
   nodes.push({ id: "mm-note-tactics", type: "file", file: input.tacticsPath, x: -1450, y: 100, width: 900, height: 520, color: "2" });
