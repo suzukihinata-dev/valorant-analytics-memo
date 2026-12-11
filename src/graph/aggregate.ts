@@ -1,5 +1,6 @@
 /** 集計・絞り込み・並べ替え・指標(REQ-050〜054, 057)。 */
 import { parseDayLevel, parseDayNumber } from "../core/day";
+import { rankTier } from "../core/ranks";
 import { loadMatches } from "../core/note";
 import { computeDerived, parseScoreboard } from "../core/scoreboard";
 import type { NoteStore } from "../core/types";
@@ -18,7 +19,7 @@ const BASE_METRICS: MetricDef[] = [
   { id: "defuse_r", label: "スパイク解除/R" },
   { id: "atk_w", label: "攻撃ラウンド勝ち" }, { id: "atk_l", label: "攻撃ラウンド負け" }, { id: "def_w", label: "防衛ラウンド勝ち" }, { id: "def_l", label: "防衛ラウンド負け" },
   { id: "atk_wr", label: "攻撃勝率(%)" }, { id: "def_wr", label: "防衛勝率(%)" },
-  { id: "afk_ally", label: "味方のAFK人数" }, { id: "afk_enemy", label: "敵のAFK人数" }, { id: "afk_net", label: "AFKの有利さ(敵−味方)" },
+  { id: "rank_tier", label: "ランク(段階)" }, { id: "rr", label: "RR" }, { id: "afk_ally", label: "味方のAFK人数" }, { id: "afk_enemy", label: "敵のAFK人数" }, { id: "afk_net", label: "AFKの有利さ(敵−味方)" },
   { id: "team_ps", label: "味方平均PS(自分を除く)" }, { id: "enemy_ps", label: "敵平均PS" }, { id: "ps_gap", label: "PS差(味方−敵)" },
 ];
 
@@ -64,6 +65,7 @@ export function strengthOf(point: MatchPoint): { ally: number; enemy: number; ga
 /** 試合の指標の値。欠けていれば null。K/D は自動計算。 */
 export function metricValue(point: MatchPoint, metric: MetricId): number | null {
   const v = point.values;
+  if (metric === "rank_tier") return rankTier(v.rank);
   if (metric === "afk_net") {
     // 敵の AFK 人数 − 味方の AFK 人数(正なら自軍に有利)。片方だけ入力なら、もう片方は 0 とみなす
     return v.afk_ally === undefined && v.afk_enemy === undefined ? null : (v.afk_enemy ?? 0) - (v.afk_ally ?? 0);
