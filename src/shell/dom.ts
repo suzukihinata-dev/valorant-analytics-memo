@@ -1,11 +1,11 @@
 /** DOM の描画(REQ-010, 031, 034, 044, 045, 053〜058, 080)。純粋な層のモデルを HTMLElement に描く。 */
 import { resultClass, type CardModel, type MatchCompare } from "../view/card";
 import type { FieldError, StepTemplate, WizardState } from "../wizard/types";
-import { buildMatchMarkdown, type DayReference } from "../wizard/flow";
+import { buildMatchMarkdown, membersOf, type DayReference } from "../wizard/flow";
 import { isRequiredNumField } from "../wizard/validation";
 import { attachFastTooltip, hideTooltip } from "./tooltip";
 import { HOW_FULL, HOW_LABEL, allowedHows, defaultSides, howBreakdown, parseRounds, serializeRounds, summarizeRounds, type How, type HowCounts, type RoundRecord } from "../core/rounds";
-import { ENEMY_MAX, TEAM_MAX, type TeamMember } from "../core/team";
+import { ENEMY_MAX, TEAM_MAX, type TeamMember, type TeamMemberInput } from "../core/team";
 import { UNKNOWN_MARK } from "../wizard/types";
 import { MODES, modeSpec } from "../core/modes";
 import { RANKS } from "../core/ranks";
@@ -295,61 +295,78 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
 
   // 他のメンバー(味方)のスコアボードの入力表(REQ-115)。行の追加・削除は表を描き直す
   const redraw = () => renderWizardStep(el, cur, templates, errors, handlers, options);
-  const memberEditor = (kind: "team" | "enemy"): HTMLElement => {
-    const enemy = kind === "enemy";
+  // 味方・敵のスコアボードを1つの表で入力する。一列目の「敵」のチェックで、敵か味方かを決める(T-0426)
+  const membersEditor = (): HTMLElement => {
     const box = node("div", "mm-team-editor");
-    box.dataset.kind = kind;
-    box.append(node("div", "mm-team-title", enemy ? "敵チーム" : "他のメンバー"));
-    box.append(node("div", "mm-team-hint", enemy ? "敵チーム(最大5人)。PS と K/D/A だけ入力します。データがない欄は ? と入力すると「不明」になります。" : "味方の他のメンバー(最大4人)。データがない欄は ? と入力すると「不明」になります。"));
-    const list = (enemy ? cur.enemy : cur.team) ?? [];
-    const store = (next: typeof list): WizardState => ({ ...cur, [kind]: next });
-    const latest = () => (enemy ? cur.enemy : cur.team) ?? []; // 入力のたびに cur が変わるので、押した時点の最新を使う
-    const setCell = (i: number, key: string, value: string) => update(store(latest().map((r, j) => (j === i ? { ...r, [key]: value } : r))));
-    const cellInput = (i: number, key: string, cls: string): HTMLElement => {
+    box.append(node("div", "mm-team-title", "味方・敵のスコアボード"));
+    box.append(node("div", "mm-team-hint", "自分以外のメンバーを1人1行で入力します。一列目の「敵」にチェックを入れた行が敵チームです(味方は最大4人、敵は最大5人)。データがない欄は ? と入力すると「不明」になります。"));
+    const latest = (): TeamMemberInput[] => membersOf(cur); // 入力のたびに cur が変わるので、押した時点の最新を使う
+    const put = (next: TeamMemberInput[]) => update({ ...cur, members: next, team: undefined, enemy: undefined });
+    const list = latest();
+    const setCell = (i: number, key: string, value: string) => put(latest().map((r, j) => (j === i ? { ...r, [key]: value } : r)));
+    const cellInput = (i: number, key: string): HTMLElement => {
       const input = document.createElement("input");
-      input.dataset.field = `${kind}.${i}.${key}`;
-      input.className = cls;
+      input.dataset.field = `member.${i}.${key}`;
+      input.className = "mm-team-num";
       input.value = list[i][key] ?? "";
       input.addEventListener("input", () => setCell(i, key, input.value));
-      if (errorOf(`${kind}.${i}.${key}`)) input.classList.add("mm-invalid");
+      if (errorOf(`member.${i}.${key}`)) input.classList.add("mm-invalid");
       return input;
     };
     if (list.length > 0) {
       const table = node("table", "mm-team-table");
       const head = document.createElement("tr");
-      for (const h of enemy ? ["PS", "K", "D", "A", ""] : ["エージェント", "PS", "K", "D", "A", "トレード", "FK", "設置", "解除", ""]) head.append(node("th", "", h));
+      for (const h of ["敵", "エージェント", "PS", "K", "D", "A", "トレード", "FK", "設置", "解除", ""]) head.append(node("th", "", h));
       table.append(head);
       list.forEach((row, i) => {
-        const tr = node("tr", "mm-team-row");
+        const isEnemy = row.enemy === "1";
+        const tr = node("tr", `mm-team-row${isEnemy ? " mm-enemy-row" : ""}`);
         const cell = (child: HTMLElement) => { const td = document.createElement("td"); td.append(child); tr.append(td); };
-        if (!enemy) {
-          // 名前は入力しない(ノートに昔の名前があっても消さず、ここでは出さない)
-          const sel = document.createElement("select");
-          sel.dataset.field = `team.${i}.agent`;
-          for (const [v, label] of [["", "選択"], [UNKNOWN_MARK, "不明"], ...optionsWithCurrent(options.agents, row.agent === UNKNOWN_MARK ? "" : row.agent ?? "").map((a) => [a, a])]) {
-            const o = document.createElement("option");
-            o.value = v;
-            o.textContent = label;
-            sel.append(o);
-          }
-          sel.value = row.agent ?? "";
-          sel.addEventListener("change", () => setCell(i, "agent", sel.value));
-          if (errorOf(`team.${i}.agent`)) sel.classList.add("mm-invalid");
-          cell(sel);
+        // 一列目: 敵のチェックボックス
+        const chk = document.createElement("input");
+        chk.type = "checkbox";
+        chk.className = "mm-member-enemy";
+        chk.checked = isEnemy;
+        chk.setAttribute("aria-label", "敵チーム");
+        chk.addEventListener("change", () => {
+          put(latest().map((r, j) => {
+            if (j !== i) return r;
+            const { enemy: _drop, ...rest } = r;
+            return chk.checked ? { ...rest, enemy: "1" } : rest;
+          }));
+          redraw();
+        });
+        cell(chk);
+        const sel = document.createElement("select");
+        sel.dataset.field = `member.${i}.agent`;
+        for (const [v, label] of [["", "選択"], [UNKNOWN_MARK, "不明"], ...optionsWithCurrent(options.agents, row.agent === UNKNOWN_MARK ? "" : row.agent ?? "").map((a) => [a, a])]) {
+          const o = document.createElement("option");
+          o.value = v;
+          o.textContent = label;
+          sel.append(o);
         }
-        for (const key of enemy ? ["ps", "k", "d", "a"] : ["ps", "k", "d", "a", "trade", "fb", "plants", "defuses"]) cell(cellInput(i, key, "mm-team-num"));
+        sel.value = row.agent ?? "";
+        sel.addEventListener("change", () => setCell(i, "agent", sel.value));
+        if (errorOf(`member.${i}.agent`)) sel.classList.add("mm-invalid");
+        cell(sel);
+        for (const key of ["ps", "k", "d", "a", "trade", "fb", "plants", "defuses"]) cell(cellInput(i, key));
         const rm = node("button", "mm-team-remove", "×");
         rm.setAttribute("aria-label", "この行を消す");
-        rm.addEventListener("click", () => { update(store(latest().filter((_, j) => j !== i))); redraw(); });
+        rm.addEventListener("click", () => { put(latest().filter((_, j) => j !== i)); redraw(); });
         cell(rm);
         table.append(tr);
       });
       box.append(table);
     }
-    for (const e of errors.filter((x) => x.field === kind || x.field.startsWith(`${kind}.`))) box.append(node("div", "mm-error", e.message));
-    const add = node("button", "mm-team-add", enemy ? "＋敵を追加" : "＋メンバーを追加") as HTMLButtonElement;
-    add.disabled = list.length >= (enemy ? ENEMY_MAX : TEAM_MAX);
-    add.addEventListener("click", () => { update(store([...latest(), {}])); redraw(); });
+    for (const e of errors.filter((x) => x.field === "member" || x.field.startsWith("member."))) box.append(node("div", "mm-error", e.message));
+    const add = node("button", "mm-team-add", "＋メンバーを追加") as HTMLButtonElement;
+    add.disabled = list.length >= TEAM_MAX + ENEMY_MAX;
+    add.addEventListener("click", () => {
+      const cur2 = latest();
+      const allies = cur2.filter((r) => r.enemy !== "1").length;
+      put([...cur2, allies >= TEAM_MAX ? { enemy: "1" } : {}]); // 味方が4人そろったあとの行は、最初から敵にする
+      redraw();
+    });
     box.append(add);
     return box;
   };
@@ -537,7 +554,7 @@ export function renderWizardStep(el: HTMLElement, state: WizardState, templates:
     for (const [k, label] of NUM_FIELDS) if (spec.objective || !OBJECTIVE_FIELDS.includes(k)) tbody.append(numRow(k, label));
     table.append(tbody);
     root.append(table);
-    root.append(memberEditor("team"), memberEditor("enemy"));
+    root.append(membersEditor());
   } else if (state.step === "confirm") {
     root.append(node("pre", "mm-preview", buildMatchMarkdown(cur, templates, options.mapImagePath?.(cur.scoreboard.map as string | undefined))));
     const save = node("button", "mm-save", "保存");
@@ -830,7 +847,7 @@ export function renderTeamTable(el: HTMLElement, members: TeamMember[], kind: "t
   const table = node("table", `mm-team${kind === "enemy" ? " mm-enemy" : ""}`);
   const thead = document.createElement("thead");
   const hr = document.createElement("tr");
-  for (const h of kind === "enemy" ? ["敵", "PS", "K/D/A"] : ["メンバー", "エージェント", "PS", "K/D/A", "トレード", "FK", "設置", "解除"]) hr.append(node("th", "", h));
+  for (const h of [kind === "enemy" ? "敵" : "メンバー", "エージェント", "PS", "K/D/A", "トレード", "FK", "設置", "解除"]) hr.append(node("th", "", h));
   thead.append(hr);
   const tbody = document.createElement("tbody");
   members.forEach((m, mi) => {
@@ -838,9 +855,7 @@ export function renderTeamTable(el: HTMLElement, members: TeamMember[], kind: "t
     const num = (v: number | undefined, key: string) => (v !== undefined ? String(v) : unk.has(key) ? "不明" : "−");
     const kda = m.k !== undefined && m.d !== undefined && m.a !== undefined ? `${m.k}/${m.d}/${m.a}` : unk.has("k") || unk.has("d") || unk.has("a") ? "不明" : "−";
     const tr = document.createElement("tr");
-    const cells = kind === "enemy"
-      ? [m.name ?? `敵${mi + 1}`, num(m.ps, "ps"), kda]
-      : [m.name ?? `メンバー${mi + 1}`, m.agent ?? (unk.has("agent") ? "不明" : "−"), num(m.ps, "ps"), kda, num(m.trade, "trade"), num(m.fb, "fb"), num(m.plants, "plants"), num(m.defuses, "defuses")];
+    const cells = [m.name ?? `${kind === "enemy" ? "敵" : "メンバー"}${mi + 1}`, m.agent ?? (unk.has("agent") ? "不明" : "−"), num(m.ps, "ps"), kda, num(m.trade, "trade"), num(m.fb, "fb"), num(m.plants, "plants"), num(m.defuses, "defuses")];
     for (const t of cells) tr.append(node("td", "", t));
     tbody.append(tr);
   });
