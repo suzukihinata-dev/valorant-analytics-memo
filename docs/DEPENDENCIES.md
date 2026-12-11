@@ -228,5 +228,4 @@ flowchart LR
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i422["T-0422 · IMP<br/>ステージのコマンドを Excalidraw のビューで…"]:::ready
-  i436["T-0436 · IMP<br/>成績の判定を、標準偏差の足し引きの合計(±1)にする"]:::ready
 ```
