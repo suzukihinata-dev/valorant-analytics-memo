@@ -50,7 +50,8 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
     // この試合の成績(直近10試合との比較。アウトパフォーム/アンダーパフォーム/どちらでもない。REQ-124)
     if (perf !== undefined) {
       const badge = node("span", `mm-perf-badge mm-perf-${perf}`, perf === "out" ? "▲ アウトパフォーム" : perf === "under" ? "▼ アンダーパフォーム" : "－ 平均的");
-      badge.title = "この試合までの直近10試合の平均と比べた成績(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)";
+      const score = compare?.performanceScore;
+      badge.title = `この試合までの直近10試合の平均と比べた成績(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)。各指標の「平均との差を標準偏差で数えた値」の合計${score === undefined ? "" : ` ${score >= 0 ? "+" : "-"}${Math.abs(score).toFixed(1)}`}(+1 を超えればアウト、-1 を下回ればアンダー)`;
       header.append(badge);
     }
     root.append(header);
@@ -128,7 +129,7 @@ function renderCompare(compare: MatchCompare): HTMLElement {
   }
   table.append(head, body);
   box.append(table);
-  box.append(legend([["green", "緑 = 直近10試合の平均より良い"], ["red", "赤 = 直近10試合の平均より悪い"], ["strong", "▲ / ▼ = 標準偏差1つ分以上の差"], ["none", "試合の印: ▲ アウトパフォーム(平均より大きく良い指標があり、大きく悪いものがない)/ ▼ アンダーパフォーム(その逆)。デスは少ないほうが良い"]]));
+  box.append(legend([["green", "緑 = 直近10試合の平均より良い"], ["red", "赤 = 直近10試合の平均より悪い"], ["strong", "▲ / ▼ = 標準偏差1つ分以上の差"], ["none", "試合の印: 各指標の「平均との差(標準偏差で数えた値)」を足し引きした合計が、+1 を超えれば ▲ アウトパフォーム、-1 を下回れば ▼ アンダーパフォーム、それ以外は平均的。デスは少ないほうが良い"]]));
   const radar = node("div", "mm-compare-radar");
   radar.innerHTML = renderRadarSvg(compare.radar);
   const radarLegend = node("div", "mm-radar-legend");
@@ -1495,7 +1496,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
     filterChip(perf, label, performance === v, ["perf", v], () => emitFilter({ performance: v }));
   }
   const basis = state.trend.metrics.map((id) => metricLabel(id, custom)).join("・");
-  perf.append(node("span", "mm-filter-note", basis === "" ? "判定する特徴量を推移で選んでください" : `判定: ${basis}(平均より標準偏差1つ分以上の差)`));
+  perf.append(node("span", "mm-filter-note", basis === "" ? "判定する特徴量を推移で選んでください" : `判定: ${basis}(各特徴量の平均との差を標準偏差で数えて足し引きし、合計が +1 を超えればアウト、-1 を下回ればアンダー)`));
   filterBox.prepend(sectionTitle("絞り込み", "分析する試合を選びます。まとめ・推移・ヒートマップに効きます"));
 
   // まとめ
