@@ -228,4 +228,5 @@ flowchart LR
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i406["T-0406 · IMP<br/>Excalidraw の文字が背景に同化して見えない不…"]:::ready
+  i408["T-0408 · IMP<br/>ステージの画像を攻撃(オフェンス)用と防衛(ディフェン…"]:::ready
 ```
