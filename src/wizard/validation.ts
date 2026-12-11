@@ -19,6 +19,7 @@ const NUM_RULES: NumRule[] = [
   { key: "fb", label: "ファーストブラッド", min: 0, max: 30, integer: true, required: false },
   { key: "plants", label: "スパイク設置", min: 0, max: 30, integer: true, required: false },
   { key: "defuses", label: "スパイク解除", min: 0, max: 30, integer: true, required: false },
+  { key: "rr", label: "RR", min: 0, max: 999, integer: true, required: false },
   { key: "afk_ally", label: "味方のAFK", min: 0, max: 5, integer: true, required: false },
   { key: "afk_enemy", label: "敵のAFK", min: 0, max: 5, integer: true, required: false },
   { key: "dmg_r", label: "ダメージ/R", min: 0, max: 999.9, integer: false, required: false },
@@ -77,7 +78,7 @@ export function toScoreboardValues(input: ScoreboardInput): ScoreboardValues {
   const unknown: string[] = [];
   if (text("result") === UNKNOWN_MARK) unknown.push("result");
   else if (RESULT_VALUES.includes(text("result"))) values.result = text("result") as ScoreboardValues["result"];
-  for (const key of ["agent", "map"]) {
+  for (const key of ["agent", "map", "rank"]) {
     if (text(key) === UNKNOWN_MARK) unknown.push(key);
     else if (text(key) !== "") v[key] = text(key);
   }
@@ -127,7 +128,7 @@ export function isRequiredNumField(key: string): boolean {
 export function scoreboardToInput(values: ScoreboardValues): ScoreboardInput {
   const input: ScoreboardInput = {};
   const v = values as unknown as Record<string, unknown>;
-  for (const key of ["result", "agent", "map", ...NUM_RULES.map((r) => r.key)]) {
+  for (const key of ["result", "agent", "map", "rank", ...NUM_RULES.map((r) => r.key)]) {
     if (typeof v[key] === "string" || typeof v[key] === "number") input[key] = String(v[key]);
   }
   if (values.start_side) input.start_side = values.start_side;
