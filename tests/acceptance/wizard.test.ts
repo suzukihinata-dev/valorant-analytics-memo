@@ -80,7 +80,7 @@ describe("F3 Markdown を直接書かない入力", () => {
     expect(el.querySelector("button.mm-add")).toBeNull();
     expect(el.querySelector('[data-field="focus"]')).not.toBeNull();
     // 入力は自由なマークダウンで、箇条書きに変換せずそのままページに書く(Obsidian がレンダリングする)
-    expect(buildDayMarkdown("briefing", { focus: "詰める\n\n- 引く\n## 小見出し" }, T)).toContain("#### このDayで意識すること\n詰める\n\n- 引く\n## 小見出し");
+    expect(buildDayMarkdown("briefing", { focus: "詰める\n\n- 引く\n## 小見出し" }, T)).toContain("#### このDayで意識すること\n詰める\n\n- 引く\n##### 小見出し");
   });
   it("REQ-023 エディター風の入力欄", () => {
     const el = document.createElement("div");

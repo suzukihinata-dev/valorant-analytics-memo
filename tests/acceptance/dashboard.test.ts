@@ -35,7 +35,7 @@ describe("F8 ダッシュボード", () => {
   it("REQ-100 ダッシュボード画面", () => {
     const el = mount([pt(1, 1, { ps: 100 })]);
     const order = Array.from(q(el, ".mm-dashboard").children).map((c) => c.className.split(" ")[0]);
-    expect(order).toEqual(["mm-dash-summary", "mm-filter", "mm-dash-trend", "mm-dash-heatmap", "mm-dash-table"]);
+    expect(order).toEqual(["mm-dash-summary", "mm-filter", "mm-dash-level", "mm-dash-trend", "mm-dash-heatmap", "mm-dash-table"]);
     const cmd = commandDefinitions().find((c) => c.id === "open-dashboard");
     expect(cmd?.name).toBe("ダッシュボードを開く");
     const empty = mount([]);

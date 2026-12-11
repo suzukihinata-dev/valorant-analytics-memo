@@ -4,11 +4,12 @@ import { renameCustomKey, replaceEnemyBlock, replaceScoreboardBlock, replaceTeam
 import { parseScoreboard, serializeScoreboard } from "./core/scoreboard";
 import { parseTeam, serializeTeam, teamToInput, toTeamMembers, type TeamMemberInput } from "./core/team";
 import type { NoteStore, ScoreboardValues } from "./core/types";
-import { collectPoints } from "./graph/aggregate";
+import { collectLevels, collectPoints } from "./graph/aggregate";
 import { applyDerived } from "./graph/formula";
 import { createDebouncer, isTargetPath, loadDashboardState, loadGraphState, renameMetricRefs, saveDashboardState, saveGraphState } from "./graph/refresh";
-import { loadSettings, metricNames, saveSettings, type PluginSettings } from "./settings/settings";
-import { commandDefinitions, currentDayPath, saveDaySection, saveMatch, startNewDay } from "./shell/commands";
+import { effectiveFavoriteAgent, loadSettings, metricNames, saveSettings, type PluginSettings } from "./settings/settings";
+import { parseDayLevel, parseLevelInput } from "./core/day";
+import { commandDefinitions, currentDayPath, saveDayLevel, saveDaySection, saveMatch, startNewDay } from "./shell/commands";
 import { renderCard, renderDashboard, renderDayForm, renderGraphView, renderSettings, renderTeamTable, renderWizardStep } from "./shell/dom";
 import { createVaultNoteStore, type VaultLike } from "./shell/vault-store";
 import { buildCardModel, buildMatchCompare, recentMatches } from "./view/card";
@@ -238,6 +239,7 @@ export default class MatchMemoPlugin extends Plugin {
 /** Day のブリーフィング・分析を書く画面(隣に前の Day の分析・各試合の振り返り)。欄の初期値は空で、保存すると同じ節を置き換える。 */
 class DayModal extends Modal {
   private fields: WizardState["fields"] = {};
+  private levelRaw = "";
 
   constructor(app: App, private plugin: MatchMemoPlugin, private path: string, private kind: "briefing" | "analysis") {
     super(app);
@@ -252,7 +254,11 @@ class DayModal extends Modal {
     const earlier = (await store.listNotes(this.plugin.settings.folder)).filter((p) => dayOf(p) < mine).sort((a, b) => dayOf(b) - dayOf(a));
     const prev = earlier.length > 0 ? await store.read(earlier[0]) : null;
     const references = buildDayReferences(this.kind, prev, here);
+    const level = parseDayLevel(here);
+    this.levelRaw = level === null ? "" : String(level);
     renderDayForm(this.contentEl, this.kind, this.plugin.settings.templates, this.fields, references, {
+      level,
+      onLevel: (raw) => { this.levelRaw = raw; },
       onChange: (f) => { this.fields = f; },
       onSave: () => void this.save(),
       renderMarkdown: (el, text) => { void MarkdownRenderer.render(this.app, text, el, this.path, this.plugin); },
@@ -261,6 +267,11 @@ class DayModal extends Modal {
 
   private async save(): Promise<void> {
     await this.plugin.guard(async () => {
+      if (this.kind === "analysis") {
+        const lv = parseLevelInput(this.levelRaw);
+        if (!lv.ok) { new Notice(`試合メモ: ${lv.message}`); return; }
+        await saveDayLevel(this.plugin.store, this.path, lv.level);
+      }
       await saveDaySection(this.plugin.store, this.path, this.kind, this.fields, this.plugin.settings);
       this.close();
       new Notice("保存しました");
@@ -290,7 +301,7 @@ class WizardModal extends Modal {
       const here = matches.length; // 1つ前までの試合から、前回値を初期値にする
       const inPath = (await loadMatches(this.plugin.store, this.plugin.settings.folder)).filter((m) => m.path === (this.target as { path: string }).path);
       const next = inPath.reduce((max, m) => Math.max(max, m.match.matchNumber), 0) + 1;
-      this.state = draft && draft.target === null ? draft.state : createInitialState(matches.slice(0, here), next);
+      this.state = draft && draft.target === null ? draft.state : createInitialState(matches.slice(0, here), next, effectiveFavoriteAgent(this.plugin.settings));
     }
     this.render();
   }
@@ -453,7 +464,7 @@ class DashboardView extends ItemView {
     const s = this.plugin.settings;
     const points = await collectPoints(this.plugin.store, s.folder);
     const state = await loadDashboardState(this.plugin.kv);
-    renderDashboard(this.contentEl, points, state, { customMetrics: metricNames(s), derived: s.derivedMetrics }, {
+    renderDashboard(this.contentEl, points, state, { customMetrics: metricNames(s), derived: s.derivedMetrics, levels: await collectLevels(this.plugin.store, s.folder) }, {
       onState: (next) => void saveDashboardState(this.plugin.kv, next).then(() => this.render()),
       onOpenMatch: (path, n) => void this.app.workspace.openLinkText(`${path}#${n}戦目`, "", false),
       onRecord: () => void this.plugin.openWizard(),

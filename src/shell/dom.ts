@@ -7,7 +7,7 @@ import { attachFastTooltip, hideTooltip } from "./tooltip";
 import { HOW_FULL, HOW_LABEL, allowedHows, defaultSides, howBreakdown, parseRounds, serializeRounds, summarizeRounds, type How, type HowCounts, type RoundRecord } from "../core/rounds";
 import { ENEMY_MAX, TEAM_MAX, type TeamMember } from "../core/team";
 import { UNKNOWN_MARK } from "../wizard/types";
-import { allMetrics, applyFilter, categoryMetrics, metricLabel, metricValue, sortPoints, WIN_METRIC, type SortKey } from "../graph/aggregate";
+import { LEVEL_METRIC, levelPoints, type LevelEntry, allMetrics, applyFilter, categoryMetrics, metricLabel, metricValue, sortPoints, WIN_METRIC, type SortKey } from "../graph/aggregate";
 import { buildChartModel, buildOverlayModel, formatTick, renderChartSvg, renderOverlaySvg } from "../graph/chart";
 import { applyDerived, formulaNames } from "../graph/formula";
 import { CONFIDENCE_LEVELS, LOWER_IS_BETTER, applyDashboardFilter, applyTableFilter, isUnderperform, isSignificant, pairKey, relatedOpacity, classifyCell, correlationMatrix, metricStats, type CellClass } from "../graph/stats";
@@ -1078,6 +1078,20 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
     r.append(node("span", "mm-derived-hint", note));
     root.append(r);
   };
+  // お気に入りのエージェント: 試合の記録で最初から選択される(T-0387)
+  const favSel = document.createElement("select");
+  favSel.name = "favoriteAgent";
+  for (const name of ["", ...optionsWithCurrent(cur.agents, cur.favoriteAgent)]) {
+    const o = document.createElement("option");
+    o.value = name;
+    o.textContent = name === "" ? "なし(前の試合のエージェント)" : name;
+    favSel.append(o);
+  }
+  favSel.value = cur.favoriteAgent;
+  favSel.addEventListener("change", () => apply({ ...cur, favoriteAgent: favSel.value }));
+  const favRow = row("お気に入りのエージェント", favSel);
+  favRow.append(node("span", "mm-derived-hint", "試合の記録で、エージェントを最初から選択します(一覧は下の「エージェント」で編集)"));
+  root.append(favRow);
   const formatSel = document.createElement("select");
   formatSel.name = "stageFormat";
   for (const [v, label] of [["excalidraw", "Excalidraw(マップの上に描ける。Excalidraw プラグインが必要)"], ["canvas", "Canvas(Obsidian 標準)"]]) {
@@ -1271,6 +1285,9 @@ export interface DayFormHandlers {
   onSave(): void;
   /** 参考の本文をマークダウンとして描く(Obsidian の MarkdownRenderer。なければテキストのまま。T-0305 で追加)。 */
   renderMarkdown?(el: HTMLElement, text: string): void;
+  /** プレーヤーレベル(Day の終わりに記入。分析の画面だけ。level はいまの値、onLevel は入力した文字。T-0391 で追加) */
+  level?: number | null;
+  onLevel?(raw: string): void;
 }
 /** Day のブリーフィング・分析の入力画面(隣に参考の欄)。 */
 export function renderDayForm(el: HTMLElement, kind: "briefing" | "analysis", templates: StepTemplate[], fields: WizardState["fields"], references: DayReference[], handlers: DayFormHandlers): void {
@@ -1291,6 +1308,19 @@ export function renderDayForm(el: HTMLElement, kind: "briefing" | "analysis", te
   const body = node("div", "mm-day-fields");
   const tpl = templates.find((t) => t.step === kind);
   body.append(node("h3", "mm-day-title", tpl?.heading ?? (kind === "briefing" ? "ブリーフィング" : "分析")));
+  if (kind === "analysis") {
+    const box = node("div", "mm-level-box");
+    box.append(node("div", "mm-level-label", "プレーヤーレベル(Day の終わりの時点)"));
+    const input = document.createElement("input");
+    input.name = "level";
+    input.type = "text";
+    input.inputMode = "numeric";
+    input.placeholder = "例: 45";
+    input.value = handlers.level == null ? "" : String(handlers.level);
+    input.addEventListener("input", () => handlers.onLevel?.(input.value));
+    box.append(input, node("div", "mm-level-note", "ダッシュボードの「レベルの推移」に出ます。空のままなら記録しません"));
+    body.append(box);
+  }
   renderFieldBoxes(body, tpl, fields, (next) => handlers.onChange(next));
   const save = node("button", "mm-save", "保存");
   save.addEventListener("click", () => handlers.onSave());
@@ -1299,7 +1329,7 @@ export function renderDayForm(el: HTMLElement, kind: "briefing" | "analysis", te
   el.append(root);
 }
 
-export interface DashboardContext { customMetrics: string[]; derived: DerivedDef[] }
+export interface DashboardContext { customMetrics: string[]; derived: DerivedDef[]; /** Day ごとのプレーヤーレベル(T-0391 で追加) */ levels?: LevelEntry[] }
 export interface DashboardHandlers {
   onState(next: DashboardState): void;
   onOpenMatch(path: string, matchNumber: number): void;
@@ -1441,6 +1471,19 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
   summaryEl.prepend(sectionTitle("成績のまとめ", "絞り込んだ試合全体の平均です"));
   summaryEl.append(legend([["green", "緑の ▲ = 直近5試合の平均が全体の平均より上"], ["red", "赤の ▼ = 直近5試合の平均が全体の平均より下(6試合以上あるとき)"]]));
   root.append(summaryEl, filterBox); // まとめを上、絞り込みをその下に置く
+
+  // プレーヤーレベルの推移(Day ごと。絞り込みの対象外。T-0391)
+  const levelBox = node("div", "mm-dash-level");
+  levelBox.append(sectionTitle("レベルの推移", "Day の終わりに記入したプレーヤーレベルの変化"));
+  const levels = ctx.levels ?? [];
+  if (levels.length === 0) {
+    levelBox.append(node("p", "mm-level-empty", "まだ記録がありません。「Dayの分析を書く」の画面でレベルを記入すると、ここに推移が出ます"));
+  } else {
+    const holder = node("div", "mm-chart");
+    holder.innerHTML = renderChartSvg(buildChartModel(levelPoints(levels), LEVEL_METRIC, { width: w === 0 ? 600 : Math.max(300, w - 16), movingAverage: false, kind: "line" }));
+    levelBox.append(holder);
+  }
+  root.append(levelBox);
 
   // 特徴量ごとの棒グラフ(並べる・重ね合わせ)
   const trend = node("div", "mm-dash-trend");

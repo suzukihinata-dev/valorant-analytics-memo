@@ -33,3 +33,45 @@ export function newDayNoteContent(startedAt: Date): string {
   const date = `${startedAt.getFullYear()}-${p2(startedAt.getMonth() + 1)}-${p2(startedAt.getDate())}`;
   return `記入日時: ${date} ${p2(startedAt.getHours())}:${p2(startedAt.getMinutes())}\n`;
 }
+
+/** 最初の `## ` 見出しより前(Day の先頭)の行数。試合の中の行は対象にしない。 */
+const headLength = (lines: string[]) => {
+  const i = lines.findIndex((l) => /^## /.test(l));
+  return i < 0 ? lines.length : i;
+};
+const LEVEL_LINE = /^レベル[:：]\s*(\d+)\s*$/;
+/** Day ノートの先頭の `レベル: N`(プレーヤーレベル。Day の終わりに記入する。T-0391)を読む。なければ null。 */
+export function parseDayLevel(text: string): number | null {
+  const lines = text.split("\n").map((l) => l.replace(/\r$/, ""));
+  for (const l of lines.slice(0, headLength(lines))) {
+    const m = LEVEL_LINE.exec(l.trim());
+    if (m) return Number(m[1]);
+  }
+  return null;
+}
+/** `レベル: N` を書く(記入日時の行の次。あれば置き換え、null なら消す)。ほかの部分は変えない。 */
+export function setDayLevel(text: string, level: number | null): string {
+  const cr = text.includes("\r\n") ? "\r" : "";
+  const lines = text.split("\n");
+  const head = headLength(lines);
+  const at = lines.slice(0, head).findIndex((l) => LEVEL_LINE.test(l.replace(/\r$/, "").trim()));
+  if (at >= 0) {
+    if (level === null) lines.splice(at, 1);
+    else lines[at] = `レベル: ${level}${cr}`;
+    return lines.join("\n");
+  }
+  if (level === null) return text;
+  const stamp = lines.slice(0, head).findIndex((l) => l.startsWith("記入日時:"));
+  if (stamp >= 0) {
+    lines.splice(stamp + 1, 0, `レベル: ${level}${cr}`);
+    return lines.join("\n");
+  }
+  return text === "" ? `レベル: ${level}\n` : `レベル: ${level}${cr}\n${cr}\n${text}`;
+}
+/** 入力欄の文字をレベルにする。空は未記入(null)、1〜9999 の整数だけ(全角数字も読む)。 */
+export function parseLevelInput(raw: string): { ok: true; level: number | null } | { ok: false; message: string } {
+  const t = raw.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).trim();
+  if (t === "") return { ok: true, level: null };
+  if (!/^\d+$/.test(t) || Number(t) < 1 || Number(t) > 9999) return { ok: false, message: "レベルは 1〜9999 の整数で入力してください" };
+  return { ok: true, level: Number(t) };
+}
