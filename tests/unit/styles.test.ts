@@ -71,4 +71,10 @@ describe("styles.css", () => {
     expect(css).toMatch(/\.mm-bp-modal \.mm-best-practice\s*\{[^}]*max-height:\s*none/);
     expect(css).toMatch(/\.mm-best-practice\s*\{[^}]*overflow-y:\s*auto/);
   });
+  it("ランクと RR の入力(.mm-rank-table)も、AFK の表と同じ並び(ラベル・入力欄・「不明」)にする", () => {
+    expect(css).toMatch(/\.mm-afk-table, \.mm-rank-table\s*\{[^}]*width:\s*100%/);
+    expect(css).toMatch(/\.mm-rank-table td\s*\{[^}]*display:\s*flex/);
+    expect(css).toMatch(/\.mm-rank-table td input\[data-field\]\s*\{[^}]*flex:\s*1 1 6em/);
+    expect(css).toMatch(/\.mm-rank-table td \.mm-unknown\s*\{[^}]*order:\s*2/);
+  });
 });
