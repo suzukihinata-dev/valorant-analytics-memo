@@ -65,7 +65,7 @@ describe("ウィザードの確認・保存の Markdown", () => {
   it("対戦結果の入力チェックで、メンバーの誤りも止める", () => {
     const bad = { ...state([{ name: "Ann", ps: "abc" }]), step: "result" as const };
     const r = goNext(bad);
-    expect(r.errors.map((e) => e.field)).toEqual(["team.0.ps"]);
+    expect(r.errors.map((e) => e.field)).toEqual(["member.0.ps"]);
     expect(r.state.step).toBe("result");
     expect(goNext({ ...bad, team: [{ name: "Ann", ps: "80" }] }).state.step).toBe("reflection");
   });

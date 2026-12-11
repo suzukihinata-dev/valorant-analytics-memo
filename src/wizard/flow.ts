@@ -2,7 +2,7 @@
 import { extractTexts } from "../ai/prompt";
 import { getDaySection, getMatchReflections, mapImageEmbed, renderMatchBlock, splitMatches } from "../core/note";
 import { parseScoreboard, serializeScoreboard } from "../core/scoreboard";
-import { serializeTeam, toTeamMembers, validateTeamInput } from "../core/team";
+import { mergeMembers, serializeTeam, splitMembers, toTeamMembers, validateMembers, type TeamMemberInput } from "../core/team";
 import type { MatchSection } from "../core/types";
 import { toScoreboardValues, validateScoreboardInput } from "./validation";
 import { STEP_ORDER } from "./types";
@@ -31,6 +31,11 @@ export function defaultTemplates(): StepTemplate[] {
   ];
 }
 
+/** 味方・敵のスコアボードの入力(1つの表の行)。昔の下書き(team・enemy が別々)は1つにまとめて読む。 */
+export function membersOf(state: WizardState): TeamMemberInput[] {
+  return state.members ?? mergeMembers(state.team ?? [], state.enemy ?? []);
+}
+
 /**
  * 前の試合から初期値(エージェント・マップの前回値)と何戦目かを決めて、最初の状態を作る。
  * お気に入りのエージェントがあれば、前の試合のエージェントより優先して初期選択する(T-0387)。
@@ -51,7 +56,7 @@ export function createInitialState(previous: MatchSection[], nextMatchNumber: nu
 /** 次の画面へ。「対戦結果」では入力チェックを通らなければ進まず、エラーを返す。 */
 export function goNext(state: WizardState): { state: WizardState; errors: FieldError[] } {
   if (state.step === "result") {
-    const errors = [...validateScoreboardInput(state.scoreboard), ...validateTeamInput(state.team ?? []), ...validateTeamInput(state.enemy ?? [], "enemy")];
+    const errors = [...validateScoreboardInput(state.scoreboard), ...validateMembers(membersOf(state))];
     if (errors.length > 0) return { state, errors };
   }
   const i = STEP_ORDER.indexOf(state.step);
@@ -113,7 +118,7 @@ function fieldsMarkdown(template: StepTemplate | undefined, fields: WizardState[
 /** 確認画面のプレビューと、保存する試合の Markdown(`## N戦目` / `### 試合結果` / `### 振り返り`)。 */
 export function buildMatchMarkdown(state: WizardState, templates: StepTemplate[], mapImagePath?: string): string {
   const reflection = fieldsMarkdown(templates.find((t) => t.step === "reflection"), state.fields);
-  return renderMatchBlock(state.matchNumber, serializeScoreboard(toScoreboardValues(state.scoreboard)), reflection, serializeTeam(toTeamMembers(state.team ?? [])), serializeTeam(toTeamMembers(state.enemy ?? [])), mapImagePath ? mapImageEmbed(mapImagePath) : "");
+  return renderMatchBlock(state.matchNumber, serializeScoreboard(toScoreboardValues(state.scoreboard)), reflection, serializeTeam(toTeamMembers(splitMembers(membersOf(state)).team)), serializeTeam(toTeamMembers(splitMembers(membersOf(state)).enemy)), mapImagePath ? mapImageEmbed(mapImagePath) : "");
 }
 
 /** Day の画面の参考の欄(隣に出す前の Day の分析・各試合の振り返りなど)。 */

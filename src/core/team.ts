@@ -182,3 +182,38 @@ export function teamToInput(members: TeamMember[]): TeamMemberInput[] {
     return row;
   });
 }
+
+/** 敵と味方を1つの表で入力する(T-0426): 行の enemy が "1" なら敵、それ以外は味方。 */
+export function splitMembers(rows: TeamMemberInput[]): { team: TeamMemberInput[]; enemy: TeamMemberInput[] } {
+  const team: TeamMemberInput[] = [];
+  const enemy: TeamMemberInput[] = [];
+  for (const r of rows) {
+    const { enemy: flag, ...rest } = r;
+    (flag === "1" ? enemy : team).push(rest);
+  }
+  return { team, enemy };
+}
+/** 味方・敵の一覧を1つの表の行にまとめる(敵の行に enemy: "1")。 */
+export function mergeMembers(team: TeamMemberInput[], enemy: TeamMemberInput[]): TeamMemberInput[] {
+  return [...team, ...enemy.map((r) => ({ ...r, enemy: "1" }))];
+}
+/** 1つの表の入力を検査する。味方は4人まで・敵は5人まで(空の行は数えない)。エラーの欄は表全体の行番号の `member.<行>.<キー>`、人数超過は `member`。 */
+export function validateMembers(rows: TeamMemberInput[]): { field: string; message: string }[] {
+  const out: { field: string; message: string }[] = [];
+  const idx = { team: [] as number[], enemy: [] as number[] };
+  const subset = { team: [] as TeamMemberInput[], enemy: [] as TeamMemberInput[] };
+  rows.forEach((r, i) => {
+    const kind = r.enemy === "1" ? "enemy" : "team";
+    const { enemy: _flag, ...rest } = r;
+    if (Object.values(rest).every((v) => (v ?? "").trim() === "")) return; // 空の行(敵のチェックだけ)は数えない・検査しない
+    idx[kind].push(i);
+    subset[kind].push(rest);
+  });
+  for (const kind of ["team", "enemy"] as const) {
+    for (const e of validateTeamInput(subset[kind], kind)) {
+      const m = /^(?:team|enemy)\.(\d+)\.(.+)$/.exec(e.field);
+      out.push(m ? { field: `member.${idx[kind][Number(m[1])]}.${m[2]}`, message: e.message } : { field: "member", message: e.message });
+    }
+  }
+  return out;
+}

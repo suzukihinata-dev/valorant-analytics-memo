@@ -227,5 +227,6 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i419["T-0419 · IMP<br/>バージョンを 2.2.2 に上げる"]:::ready
+  i422["T-0422 · IMP<br/>ステージのコマンドを Excalidraw のビューで…"]:::ready
+  i428["T-0428 · IMP<br/>バージョンを 2.3.0 に上げる"]:::ready
 ```

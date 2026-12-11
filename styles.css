@@ -308,15 +308,21 @@
 /* AFK の入力欄(味方・敵の人数) */
 .mm-afk-section { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m, 8px); }
 .mm-afk-title { font-weight: 600; }
-.mm-afk-table { width: 100%; border-collapse: collapse; }
-.mm-afk-table th { width: 40%; text-align: left; font-weight: normal; color: var(--text-muted); padding: 4px 8px 4px 0; }
-.mm-afk-table td { padding: 4px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.mm-afk-table td input[data-field] { flex: 1 1 6em; width: auto; min-width: 0; }
-.mm-afk-table td .mm-unknown { order: 2; display: flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: var(--font-ui-smaller); white-space: nowrap; }
-.mm-afk-table td .mm-error { order: 3; flex-basis: 100%; }
+.mm-afk-table, .mm-rank-table { width: 100%; border-collapse: collapse; }
+.mm-afk-table th, .mm-rank-table th { width: 40%; text-align: left; font-weight: normal; color: var(--text-muted); padding: 4px 8px 4px 0; }
+.mm-afk-table td, .mm-rank-table td { padding: 4px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.mm-afk-table td input[data-field], .mm-rank-table td input[data-field] { flex: 1 1 6em; width: auto; min-width: 0; }
+.mm-afk-table td .mm-unknown, .mm-rank-table td .mm-unknown { order: 2; display: flex; align-items: center; gap: 4px; color: var(--text-muted); font-size: var(--font-ui-smaller); white-space: nowrap; }
+.mm-afk-table td .mm-error, .mm-rank-table td .mm-error { order: 3; flex-basis: 100%; }
+
+.mm-rank-section { display: flex; flex-direction: column; gap: 6px; }
 
 /* プレーヤーレベル(T-0391) */
 .mm-level-box { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
 .mm-level-label { color: var(--text-muted); font-size: var(--font-ui-small); }
 .mm-level-box input { max-width: 8em; }
 .mm-level-note, .mm-level-empty { color: var(--text-faint); font-size: var(--font-ui-smaller); margin: 0; }
+/* 味方・敵の統合した表(T-0426) */
+.mm-team-table .mm-enemy-row td { background: color-mix(in srgb, var(--color-red) 8%, transparent); }
+.mm-team-table input.mm-member-enemy { width: auto; }
+.mm-team-table td:first-child { text-align: center; }

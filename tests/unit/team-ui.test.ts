@@ -38,42 +38,42 @@ describe("renderTeamTable(閲覧モード)", () => {
 describe("入力画面のメンバーの表", () => {
   it("対戦結果のステップにだけ出る。初期は行なしで「メンバーを追加」がある", () => {
     const { el } = mount(base());
-    expect(el.querySelector(".mm-team-editor .mm-team-title")?.textContent).toBe("他のメンバー");
+    expect(el.querySelector(".mm-team-editor .mm-team-title")?.textContent).toBe("味方・敵のスコアボード");
     expect(rows(el)).toHaveLength(0);
     expect(el.querySelector("button.mm-team-add")?.textContent).toBe("＋メンバーを追加");
     expect(mount({ ...base(), step: "info" }).el.querySelector(".mm-team-editor")).toBeNull();
   });
-  it("追加すると空の行が増え(onChange に team が渡る)、4人で追加ボタンが無効になる", () => {
+  it("追加すると空の行が増え(onChange に members が渡る)、味方4人と敵5人の9行で追加ボタンが無効になる", () => {
     const { el, changes } = mount(base());
     (el.querySelector("button.mm-team-add") as HTMLButtonElement).click();
-    expect(changes.at(-1)?.team).toEqual([{}]);
+    expect(changes.at(-1)?.members).toEqual([{}]);
     expect(rows(el)).toHaveLength(1);
-    const full = mount(base([{}, {}, {}, {}]));
+    const full = mount(base(Array.from({ length: 9 }, (_, i): Record<string, string> => (i < 4 ? {} : { enemy: "1" }))));
     expect((full.el.querySelector("button.mm-team-add") as HTMLButtonElement).disabled).toBe(true);
   });
-  it("行の入力が state.team に入り、削除ボタンで行が消える", () => {
+  it("行の入力が state.members に入り、削除ボタンで行が消える", () => {
     const { el, changes } = mount(base([{ name: "Ann" }, { name: "Bob" }]));
-    const ps = field(el, "team.1.ps");
+    const ps = field(el, "member.1.ps");
     ps.value = "55";
     ps.dispatchEvent(new Event("input"));
-    expect(changes.at(-1)?.team).toEqual([{ name: "Ann" }, { name: "Bob", ps: "55" }]);
+    expect(changes.at(-1)?.members).toEqual([{ name: "Ann" }, { name: "Bob", ps: "55" }]);
     (el.querySelectorAll("button.mm-team-remove")[0] as HTMLButtonElement).click();
-    expect(changes.at(-1)?.team).toEqual([{ name: "Bob", ps: "55" }]);
+    expect(changes.at(-1)?.members).toEqual([{ name: "Bob", ps: "55" }]);
     expect(rows(el)).toHaveLength(1);
-    expect(field(el, "team.0.ps").value).toBe("55");
+    expect(field(el, "member.0.ps").value).toBe("55");
   });
-  it("エージェントは選択式(設定の一覧 + 不明)。値は state.team に入る", () => {
+  it("エージェントは選択式(設定の一覧 + 不明)。値は state.members に入る", () => {
     const { el, changes } = mount(base([{ agent: "セージ" }]));
-    const sel = el.querySelector('select[data-field="team.0.agent"]') as HTMLSelectElement;
+    const sel = el.querySelector('select[data-field="member.0.agent"]') as HTMLSelectElement;
     expect(Array.from(sel.options).map((o) => o.value)).toEqual(["", "?", "セージ", "ジェット"]);
     expect(sel.value).toBe("セージ");
     sel.value = "ジェット";
     sel.dispatchEvent(new Event("change"));
-    expect(changes.at(-1)?.team).toEqual([{ agent: "ジェット" }]);
+    expect(changes.at(-1)?.members).toEqual([{ agent: "ジェット" }]);
   });
   it("入力チェックのエラーを欄の下に出し、赤枠にする", () => {
-    const { el } = mount(base([{ name: "Ann", ps: "abc" }]), [{ field: "team.0.ps", message: "メンバー1のPSは数字で入力してください" }]);
-    expect(field(el, "team.0.ps").classList.contains("mm-invalid")).toBe(true);
+    const { el } = mount(base([{ name: "Ann", ps: "abc" }]), [{ field: "member.0.ps", message: "メンバー1のPSは数字で入力してください" }]);
+    expect(field(el, "member.0.ps").classList.contains("mm-invalid")).toBe(true);
     expect(el.querySelector(".mm-team-editor .mm-error")?.textContent).toContain("メンバー1のPS");
   });
   it("「?」と入力すると不明として扱えることを案内する", () => {
