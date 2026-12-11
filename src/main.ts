@@ -66,17 +66,13 @@ export default class MatchMemoPlugin extends Plugin {
     this.app.workspace.onLayoutReady(() => void this.migrateStages());
   }
 
-  /** 古い形式のステージの描画を、自動で更新する。開いている描画は飛ばす。失敗してもプラグインの起動は止めない。 */
+  /** 古い形式のステージの描画を、自動で更新する。失敗してもプラグインの起動は止めない。 */
   async migrateStages(): Promise<void> {
     try {
       const s = this.settings;
-      const open = new Set<string>();
-      this.app.workspace.iterateAllLeaves((leaf) => {
-        const path = (leaf.view as unknown as { file?: { path?: string } }).file?.path;
-        if (path) open.add(path);
-      });
       const points = applyDerived(await collectPoints(this.store, s.folder), s.derivedMetrics, metricNames(s));
-      const r = await migrateStageFiles(this.stageEnv(), s, points, { isOpen: (path) => open.has(path) });
+      // 起動の直後で、まだ何も編集していないので、前回から開いたままの描画(タブの復元)も更新する。飛ばすと、開いたままの描画は永久に更新されない
+      const r = await migrateStageFiles(this.stageEnv(), s, points);
       for (const w of r.warnings) console.warn(`試合メモ: ${w}`);
       if (r.updated.length > 0) new Notice(`試合メモ: ステージの描画を新しい形式に更新しました(${r.updated.length}件)`);
     } catch (e) {
