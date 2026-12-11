@@ -1,7 +1,7 @@
 {
   "id": "match-memo",
   "name": "試合メモ",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "minAppVersion": "1.5.0",
   "description": "Record Valorant matches with a step-by-step wizard, then chart scores and copy notes for AI analysis.",
   "author": "suzukihinata-dev",
