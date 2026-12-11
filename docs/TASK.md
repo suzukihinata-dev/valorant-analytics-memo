@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v2.2.1 より 5 コミット先行（マージした PR 0 件。前回のリリース v2.2.1 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v2.2.1 より 10 コミット先行（マージした PR 2 件。前回のリリース v2.2.1 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -98,10 +98,3 @@
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
-
-## Backlog（Milestone 未設定）
-
-どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
-
-- [ ] T-0415 [IMP] 参考になる戦いは、合致する試合がなければ、最も条件の近い試合を出す (#415)
-- [ ] T-0417 [IMP] 同じ試合のカードをまとめ、古い形式のステージの描画を自動で更新する (#417)
