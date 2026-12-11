@@ -1078,6 +1078,20 @@ export function renderSettings(el: HTMLElement, settings: PluginSettings, onChan
     r.append(node("span", "mm-derived-hint", note));
     root.append(r);
   };
+  // お気に入りのエージェント: 試合の記録で最初から選択される(T-0387)
+  const favSel = document.createElement("select");
+  favSel.name = "favoriteAgent";
+  for (const name of ["", ...optionsWithCurrent(cur.agents, cur.favoriteAgent)]) {
+    const o = document.createElement("option");
+    o.value = name;
+    o.textContent = name === "" ? "なし(前の試合のエージェント)" : name;
+    favSel.append(o);
+  }
+  favSel.value = cur.favoriteAgent;
+  favSel.addEventListener("change", () => apply({ ...cur, favoriteAgent: favSel.value }));
+  const favRow = row("お気に入りのエージェント", favSel);
+  favRow.append(node("span", "mm-derived-hint", "試合の記録で、エージェントを最初から選択します(一覧は下の「エージェント」で編集)"));
+  root.append(favRow);
   const formatSel = document.createElement("select");
   formatSel.name = "stageFormat";
   for (const [v, label] of [["excalidraw", "Excalidraw(マップの上に描ける。Excalidraw プラグインが必要)"], ["canvas", "Canvas(Obsidian 標準)"]]) {

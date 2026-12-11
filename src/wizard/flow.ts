@@ -31,8 +31,11 @@ export function defaultTemplates(): StepTemplate[] {
   ];
 }
 
-/** 前の試合から初期値(エージェント・マップの前回値)と何戦目かを決めて、最初の状態を作る。 */
-export function createInitialState(previous: MatchSection[], nextMatchNumber: number): WizardState {
+/**
+ * 前の試合から初期値(エージェント・マップの前回値)と何戦目かを決めて、最初の状態を作る。
+ * お気に入りのエージェントがあれば、前の試合のエージェントより優先して初期選択する(T-0387)。
+ */
+export function createInitialState(previous: MatchSection[], nextMatchNumber: number, favoriteAgent?: string): WizardState {
   const scoreboard: WizardState["scoreboard"] = {};
   const last = previous[previous.length - 1];
   if (last?.scoreboardBody !== undefined) {
@@ -40,6 +43,7 @@ export function createInitialState(previous: MatchSection[], nextMatchNumber: nu
     if (values.agent !== undefined) scoreboard.agent = values.agent;
     if (values.map !== undefined) scoreboard.map = values.map;
   }
+  if (favoriteAgent) scoreboard.agent = favoriteAgent;
   return { step: "info", matchNumber: nextMatchNumber, fields: {}, scoreboard };
 }
 
@@ -61,18 +65,46 @@ export function goBack(state: WizardState): WizardState {
 }
 
 /**
+ * 貼り付けた文章の見出し(`# `〜`###### `)を、最も浅いものが minLevel になるよう、まとめて下げる(相対的な深さは保ち、6 まで)。
+ * ノートの節(`## 分析`・`## N戦目`)の区切りと見分けがつかなくなり、節が途中で切れて読まれるのを防ぐ。コードブロックの中は変えない。すでに深ければ何もしない。
+ */
+export function nestHeadings(text: string, minLevel: number): string {
+  const lines = text.split("\n");
+  let fence: string | null = null;
+  const headingAt: (number | null)[] = lines.map((line) => {
+    const f = /^\s{0,3}(`{3,}|~{3,})/.exec(line);
+    if (f) {
+      if (fence === null) fence = f[1][0];
+      else if (f[1][0] === fence) fence = null;
+      return null;
+    }
+    if (fence !== null) return null;
+    const m = /^(#{1,6})[ \t]+\S/.exec(line);
+    return m ? m[1].length : null;
+  });
+  const levels = headingAt.filter((l): l is number => l !== null);
+  if (levels.length === 0) return text;
+  const shift = minLevel - Math.min(...levels);
+  if (shift <= 0) return text;
+  return lines.map((line, i) => (headingAt[i] === null ? line : "#".repeat(Math.min(6, (headingAt[i] as number) + shift)) + line.slice(headingAt[i] as number))).join("\n");
+}
+
+/**
  * テンプレートの欄を `#### 見出し` と、入力した文章そのまま(自由なマークダウン。箇条書きに変換しない)にして空行でつなぐ。
  * 欄が1つだけのテンプレートは見出しなしの本文そのまま。空の欄は出さない。昔の下書きの配列は改行でつなぐ。
  */
 function fieldsMarkdown(template: StepTemplate | undefined, fields: WizardState["fields"]): string {
   const parts: string[] = [];
   const defs = template?.fields ?? [];
+  // 貼った文章の見出しは、節の見出しより深くする(欄が1つ: Day の節 ## の下は ###、試合の ### 振り返り の下は ####。欄の見出し #### の下は #####)
+  const base = defs.length === 1 ? (template?.step === "reflection" ? 4 : 3) : 5;
   for (const f of defs) {
     const v = fields[f.id];
     const text = Array.isArray(v) ? v.join("\n") : typeof v === "string" ? v : "";
     const body = text.replace(/^(?:[ \t]*\r?\n)+/, "").replace(/\s+$/, ""); // 前後の空行だけ取り、行頭の字下げや記号は保つ
     if (body === "") continue;
-    parts.push(defs.length === 1 ? body : `#### ${f.label}\n${body}`);
+    const nested = nestHeadings(body, base);
+    parts.push(defs.length === 1 ? nested : `#### ${f.label}\n${nested}`);
   }
   return parts.join("\n\n");
 }
