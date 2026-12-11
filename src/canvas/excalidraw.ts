@@ -2,7 +2,7 @@
 import LZString from "lz-string";
 import type { MapInfo } from "./mapdata";
 import { AUTO_PREFIX } from "./builder";
-import { CATEGORY_TITLES, type RefEntry } from "./reference";
+import { entryLine, groupLink, groupReferences, groupSummary, type RefEntry, type RefGroup } from "./reference";
 
 /** Excalidraw の要素(必要な項目だけ型を付け、残りは Excalidraw が読み込み時に補う)。 */
 export interface SceneElement { id: string; type: string; x: number; y: number; width: number; height: number; text?: string; fileId?: string; [key: string]: unknown }
@@ -28,6 +28,8 @@ export interface MapSceneInput {
   refs: RefEntry[];
 }
 
+/** 描画の形式のバージョン。画像の要素の customData.mmFormat に記録する。これより古い(記録がない)描画は、起動時などに自動で更新する(T-0417) */
+export const STAGE_FORMAT = 3;
 const IMG = { x: -450, y: -450, size: 900 };
 /** 防衛用の画像は、攻撃用の下に置く */
 const IMG_DEF = { x: -450, y: 550, size: 900 };
@@ -47,14 +49,13 @@ const ID = {
   noteSpots: "mmN-spot",
   noteTactics: "mmN-tact",
   noteCommon: "mmN-comm",
-  head: (side: "D" | "A") => `mmAhead${side}`,
-  refText: (side: "D" | "A", cat: number) => `mmAtxt${side}${cat}`,
-  refBox: (side: "D" | "A", cat: number) => `mmAbox${side}${cat}`,
+  head: "mmAhead0",
+  refText: (i: number) => `mmAtxt${String(i).padStart(2, "0")}`,
+  refBox: (i: number) => `mmAbox${String(i).padStart(2, "0")}`,
 };
 /** 自動で作り直す要素(参考になる戦い)か。 */
 const isAutoId = (id: string) => id.startsWith(AUTO_PREFIX) || id.startsWith("mmA");
 const AREA_COLOR: Record<string, string> = { A: "#e5534b", B: "#3b82f6", Mid: "#e0a030", Mid2: "#e0a030" };
-const SIDE_LABEL = { D: "防衛", A: "攻撃" } as const;
 const CARD_COLOR = (c: number) => (c === 3 ? "#e9d8fd" : c <= 2 ? "#d3f9d8" : "#ffe3e3");
 
 /** 文字列から決まる、ファイルの id(同じパスなら同じ id)。 */
@@ -75,13 +76,9 @@ function text(id: string, x: number, y: number, width: number, value: string, fo
 function rect(id: string, x: number, y: number, width: number, height: number, background: string): SceneElement {
   return { ...base, ...meta(), id, type: "rectangle", x, y, width, height, backgroundColor: background, strokeColor: "#adb5bd", roundness: { type: 3 } };
 }
-const refText = (r: RefEntry): string => {
-  const v = r.point.values;
-  const link = `${r.point.path.replace(/\.md$/, "")}#${r.point.matchNumber}戦目`;
-  const parts = [v.result, v.score_ally !== undefined && v.score_enemy !== undefined ? `${v.score_ally}-${v.score_enemy}` : undefined, v.agent, `${SIDE_LABEL[r.side]} ${r.record.w}勝${r.record.l}敗`, v.ps !== undefined ? `PS ${v.ps}` : undefined].filter((x) => x !== undefined);
-  const near = r.exact ? "" : "\n(条件に最も近い試合)"; // 合致する試合がなかったとき(T-0415)
-  return `${SIDE_LABEL[r.side]} ${r.category}. ${CATEGORY_TITLES[r.category]}\n[[${link}]]\n${parts.join(" / ")}${near}`;
-};
+/** カード1枚の文章: リンク・結果の要約・条件(試合ごとにまとめる。T-0417)。 */
+const cardText = (g: RefGroup): string => `[[${groupLink(g)}]]\n${groupSummary(g)}\n${g.entries.map((e) => `・${entryLine(e)}`).join("\n")}`;
+const cardHeight = (g: RefGroup) => Math.ceil(18 * 1.25 * (2 + g.entries.length)) + 28;
 
 /**
  * 画像の上の骨組み(編集できる点と地点名)。地点名は、画像(暗い)の上でも、ダーク・ノーマルのどちらのモードでも読めるよう、濃い台(四角)の上に明るい文字で置く。
@@ -118,7 +115,7 @@ export function buildMapScene(input: MapSceneInput): Scene {
   if (input.image) {
     const fileId = fileIdOf(input.image);
     files[fileId] = input.image;
-    elements.push({ ...base, ...meta(), id: ID.img, type: "image", x: IMG.x, y: IMG.y, width: IMG.size, height: IMG.size, fileId, status: "saved", scale: [1, 1] });
+    elements.push({ ...base, ...meta(), id: ID.img, type: "image", x: IMG.x, y: IMG.y, width: IMG.size, height: IMG.size, fileId, status: "saved", scale: [1, 1], customData: { mmFormat: STAGE_FORMAT } });
     elements.push(...spotElements(input.info, IMG, false));
     if (input.imageDefense) {
       const defId = fileIdOf(input.imageDefense);
@@ -130,16 +127,16 @@ export function buildMapScene(input: MapSceneInput): Scene {
   elements.push(text(ID.noteSpots, -1300, -450, 600, `📍 定点\n[[${noExt(input.spotsPath)}]]`, 22));
   elements.push(text(ID.noteTactics, -1300, -300, 600, `🧭 基本戦術\n[[${noExt(input.tacticsPath)}]]`, 22));
   if (input.commonPath) elements.push(text(ID.noteCommon, -1300, -150, 600, `✅ 共通のベストプラクティス\n[[${noExt(input.commonPath)}]]`, 22));
-  // 右: 参考になる戦い(防衛を上、攻撃を下)
-  const top = { D: -500, A: 520 } as const;
-  for (const side of ["D", "A"] as const) {
-    elements.push(text(ID.head(side), 550, top[side], 1000, `${SIDE_LABEL[side]} 参考になる戦い`, 28));
-    for (const r of input.refs.filter((x) => x.side === side)) {
-      const y = top[side] + 50 + (r.category - 1) * 150;
-      elements.push(rect(ID.refBox(side, r.category), 550, y, 1000, 130, CARD_COLOR(r.category)));
-      elements.push(text(ID.refText(side, r.category), 570, y + 12, 960, refText(r), 18));
-    }
-  }
+  // 右: 参考になる戦い(試合ごとに1枚。同じ試合が複数の条件で選ばれたら、1枚の中に条件を並べる)
+  const groups = groupReferences(input.refs);
+  if (groups.length > 0) elements.push(text(ID.head, 550, -500, 1000, "参考になる戦い", 28));
+  let y = -450;
+  groups.forEach((g, i) => {
+    const h = cardHeight(g);
+    elements.push(rect(ID.refBox(i), 550, y, 1000, h, CARD_COLOR(g.entries[0].category)));
+    elements.push(text(ID.refText(i), 570, y + 14, 960, cardText(g), 18));
+    y += h + 20;
+  });
   return { elements, files };
 }
 
@@ -177,6 +174,15 @@ export function parseExcalidrawMd(md: string): Scene | null {
   }
 }
 
+/** 描画の形式のバージョン(画像の要素の記録)。記録がない・画像がなければ 0。 */
+export function stageFormatOf(scene: Scene): number {
+  const img = scene.elements.find((e) => e.id === "mm-img");
+  const v = (img?.customData as { mmFormat?: unknown } | undefined)?.mmFormat;
+  return typeof v === "number" ? v : 0;
+}
+/** このプラグインが作った描画か(mm で始まる要素がある)。あなたが自分で作った描画は、自動では更新しない。 */
+export const isManagedScene = (scene: Scene) => scene.elements.some((e) => e.id.startsWith("mm"));
+
 /** 旧形式(8文字でない id のテキスト要素 mm-...)を含む描画か。プラグインがテキストを読めないので、作り直す。 */
 const isLegacy = (scene: Scene) =>
   scene.elements.some((e) => e.type === "text" && e.id.startsWith("mm") && e.id.length !== 8) ||
@@ -213,5 +219,7 @@ export function mergeAutoElements(existing: Scene, fresh: Scene): Scene {
     elements.push(...fresh.elements.filter((e) => isDefenseId(e.id)));
     if (defImg.fileId && fresh.files[defImg.fileId]) files[defImg.fileId] = fresh.files[defImg.fileId];
   }
-  return { elements, files, ...keep };
+  // 形式のバージョンを、現在のものにする(画像の位置など、あなたが動かしたものは変えない)
+  const stamped = elements.map((e) => (e.id === ID.img ? { ...e, customData: { ...((e.customData as object | undefined) ?? {}), mmFormat: STAGE_FORMAT } } : e));
+  return { elements: stamped, files, ...keep };
 }

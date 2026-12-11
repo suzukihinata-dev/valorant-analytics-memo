@@ -1,6 +1,6 @@
 // Obsidian の実行時 API の最小のモック(vitest で `obsidian` をこれに差し替える)。
 export class Plugin {
-  app: any = { vault: {}, workspace: { getLeavesOfType: () => [], getRightLeaf: () => null, revealLeaf: () => {}, openLinkText: async () => {} } };
+  app: any = { vault: {}, workspace: { onLayoutReady: () => {}, iterateAllLeaves: () => {}, getLeavesOfType: () => [], getRightLeaf: () => null, revealLeaf: () => {}, openLinkText: async () => {} } };
   calls = { commands: [] as any[], ribbons: [] as any[], views: [] as any[], processors: [] as any[], tabs: [] as any[] };
   stored: unknown = null;
   addCommand(c: any) { this.calls.commands.push(c); return c; }

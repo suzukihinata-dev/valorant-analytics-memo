@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { buildMapCanvas, mergeAutoNodes, type CanvasData } from "../../src/canvas/builder";
 import { normalizeCallout, parseMaps } from "../../src/canvas/mapdata";
-import { selectReferences } from "../../src/canvas/reference";
+import { groupReferences, selectReferences } from "../../src/canvas/reference";
 import { buildSkeletonSvg } from "../../src/canvas/skeleton";
 import { parseRounds } from "../../src/core/rounds";
 import type { MatchPoint } from "../../src/graph/types";
@@ -121,21 +121,20 @@ describe("buildMapCanvas / mergeAutoNodes", () => {
   ], "アセント");
   const input = { map: "アセント", images: { png: "ステージ/画像/アセント-攻撃.png", svg: "ステージ/画像/アセント-骨組み.svg" }, spotsPath: "ステージ/アセント/定点.md", tacticsPath: "ステージ/アセント/基本戦術.md", commonPath: "ベストプラクティス/共通.md", refs };
   const canvas = buildMapCanvas(input);
-  it("中央に画像(PNG と SVG)、まわりにメモ(定点・基本戦術・共通)、参考の戦い(防衛・攻撃のグループ)を置く", () => {
+  it("中央に画像(PNG と SVG)、まわりにメモ(定点・基本戦術・共通)、参考の戦い(グループ)を置く", () => {
     const byId = (id: string) => canvas.nodes.find((n) => n.id === id);
     expect(byId("mm-img-png")).toMatchObject({ type: "file", file: "ステージ/画像/アセント-攻撃.png" });
     expect(byId("mm-img-svg")).toMatchObject({ type: "file", file: "ステージ/画像/アセント-骨組み.svg" });
     expect(byId("mm-note-spots")).toMatchObject({ type: "file", file: "ステージ/アセント/定点.md" });
     expect(byId("mm-note-tactics")).toMatchObject({ type: "file", file: "ステージ/アセント/基本戦術.md" });
     expect(byId("mm-note-common")).toMatchObject({ type: "file", file: "ベストプラクティス/共通.md" });
-    expect(byId("mm-auto-group-D")).toMatchObject({ type: "group" });
-    expect(byId("mm-auto-group-A")).toMatchObject({ type: "group" });
+    expect(byId("mm-auto-group")).toMatchObject({ type: "group" }); // 参考になる戦いは、試合ごとに1枚のカード(T-0417)
     const img = byId("mm-img-png")!;
     expect(img.x + img.width / 2).toBeCloseTo(0, 0); // 画像が中央
   });
   it("参考の戦いは text ノード(見出し・試合へのリンク・成績)で、ノードの id は mm-auto- で始まり重ならない", () => {
     const auto = canvas.nodes.filter((n) => n.id.startsWith("mm-auto-ref-"));
-    expect(auto.length).toBe(refs.length);
+    expect(auto.length).toBe(groupReferences(refs).length); // 同じ試合は1枚にまとめる(T-0417)
     expect(auto[0].type).toBe("text");
     expect(auto[0].text).toMatch(/\[\[試合メモ\/Day 1#\d+戦目\]\]/);
     expect(new Set(canvas.nodes.map((n) => n.id)).size).toBe(canvas.nodes.length);
@@ -155,6 +154,6 @@ describe("buildMapCanvas / mergeAutoNodes", () => {
     expect(merged.nodes.find((n) => n.id === "mm-note-spots")?.x).toBe(9999);
     expect(merged.nodes.some((n) => n.id === "mine")).toBe(true);
     expect(merged.nodes.some((n) => n.id.startsWith("mm-auto-ref-"))).toBe(false);
-    expect(merged.nodes.some((n) => n.id === "mm-auto-group-D")).toBe(true);
+    expect(merged.nodes.some((n) => n.id === "mm-auto-group")).toBe(false); // 参考がなければ、グループも置かない
   });
 });

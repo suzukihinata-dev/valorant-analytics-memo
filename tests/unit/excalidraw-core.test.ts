@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import LZString from "lz-string";
 import { buildExcalidrawMd, buildMapScene, mergeAutoElements, parseExcalidrawMd, type Scene } from "../../src/canvas/excalidraw";
 import { parseMaps } from "../../src/canvas/mapdata";
-import { selectReferences } from "../../src/canvas/reference";
+import { groupReferences, selectReferences } from "../../src/canvas/reference";
 import { parseRounds } from "../../src/core/rounds";
 import type { MatchPoint } from "../../src/graph/types";
 
@@ -40,7 +40,7 @@ describe("buildMapScene", () => {
   });
   it("参考の戦いは、枠(rectangle)とテキストのカードで、試合ノートへのリンクつき。id は mm-auto-ref- で始まる", () => {
     const cards = scene.elements.filter((e) => e.id.startsWith("mmAtxt") && e.type === "text");
-    expect(cards.length).toBe(refs.length);
+    expect(cards.length).toBe(groupReferences(refs).length); // 同じ試合は1枚にまとめる(T-0417)
     expect(cards[0].text).toMatch(/\[\[試合メモ\/Day 1#\d+戦目\]\]/);
     expect(scene.elements.some((e) => e.id.startsWith("mmAbox") && e.type === "rectangle")).toBe(true);
   });

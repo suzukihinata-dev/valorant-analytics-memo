@@ -84,14 +84,16 @@ describe("表示(近い試合だと分かる)", () => {
   const textOf = (refs: typeof near) => buildMapScene({ map: "アセント", info, image: "a.png", spotsPath: "s.md", tacticsPath: "t.md", refs }).elements.filter((e) => e.id.startsWith("mmAtxt")).map((e) => String(e.text));
   it("Excalidraw: 条件に合わない(近いだけの)試合には「条件に最も近い試合」と添える。合致する試合には添えない", () => {
     expect(textOf(near).some((t) => t.includes("条件に最も近い試合"))).toBe(true);
-    const exactC2 = textOf(exact).filter((t) => t.includes("大勝"));
-    expect(exactC2.length).toBeGreaterThan(0);
-    expect(exactC2.some((t) => t.includes("条件に最も近い試合"))).toBe(false);
+    const lines = textOf(exact).flatMap((t) => t.split("\n")).filter((l) => l.includes("大勝した試合"));
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.some((l) => l.includes("条件に最も近い試合"))).toBe(false); // 合致する条件の行には添えない
   });
   it("Canvas も同じ", () => {
     const c = buildMapCanvas({ map: "アセント", images: {}, spotsPath: "s.md", tacticsPath: "t.md", refs: near });
     expect(c.nodes.filter((n) => n.id.startsWith("mm-auto-ref-")).some((n) => n.text?.includes("条件に最も近い試合"))).toBe(true);
     const e = buildMapCanvas({ map: "アセント", images: {}, spotsPath: "s.md", tacticsPath: "t.md", refs: exact });
-    expect(e.nodes.filter((n) => n.id.startsWith("mm-auto-ref-") && n.text?.includes("大勝")).some((n) => n.text?.includes("条件に最も近い試合"))).toBe(false);
+    const lines = e.nodes.filter((n) => n.id.startsWith("mm-auto-ref-")).flatMap((n) => (n.text ?? "").split("\n")).filter((l) => l.includes("大勝した試合"));
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.some((l) => l.includes("条件に最も近い試合"))).toBe(false);
   });
 });
