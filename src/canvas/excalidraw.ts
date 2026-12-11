@@ -35,6 +35,7 @@ const ID = {
   img: "mm-img",
   spot: (i: number) => `mm-spot-${i}`,
   spotLabel: (i: number) => `mmL${String(i).padStart(5, "0")}`,
+  spotLabelBox: (i: number) => `mmB${String(i).padStart(5, "0")}`,
   noteSpots: "mmN-spot",
   noteTactics: "mmN-tact",
   noteCommon: "mmN-comm",
@@ -86,7 +87,11 @@ export function buildMapScene(input: MapSceneInput): Scene {
       const cy = IMG.y + c.y * IMG.size;
       const color = AREA_COLOR[c.area] ?? "#868e96";
       elements.push({ ...base, ...meta(), id: ID.spot(i), type: "ellipse", x: cx - 7, y: cy - 7, width: 14, height: 14, backgroundColor: color, strokeColor: color });
-      elements.push(text(ID.spotLabel(i), cx + 12, cy - 10, Math.max(40, c.name.length * 16), c.name, 16, "#f1f3f5"));
+      // 地点名は、画像(暗い)の上でも、ダーク・ノーマルのどちらのモードでも読めるよう、濃い台(四角)の上に明るい文字で置く。
+      // Excalidraw はダークモードで色を反転するが、台と文字の両方が反転するので、対比は保たれる(T-0406)
+      const w = Math.max(40, c.name.length * 16);
+      elements.push({ ...rect(ID.spotLabelBox(i), cx + 10, cy - 12, w + 8, 24, "#1e1e1e"), strokeColor: "#1e1e1e" });
+      elements.push(text(ID.spotLabel(i), cx + 14, cy - 8, w, c.name, 16, "#f1f3f5"));
     });
   }
   // 左: メモへのリンク(クリックで開ける)
@@ -110,7 +115,7 @@ export function buildMapScene(input: MapSceneInput): Scene {
 export function buildExcalidrawMd(scene: Scene): string {
   const texts = scene.elements.filter((e) => e.type === "text").map((e) => `${e.text} ^${e.id}`).join("\n\n");
   const embedded = Object.entries(scene.files).map(([id, path]) => `${id}: [[${path}]]`).join("\n");
-  const data = { type: "excalidraw", version: 2, source: "match-memo", elements: scene.elements, appState: scene.appState ?? { gridSize: null, viewBackgroundColor: "#1e1e1e" }, files: scene.rawFiles ?? {} };
+  const data = { type: "excalidraw", version: 2, source: "match-memo", elements: scene.elements, appState: scene.appState ?? { gridSize: null, viewBackgroundColor: "#ffffff" }, files: scene.rawFiles ?? {} };
   return [
     "---", "", "excalidraw-plugin: parsed", "tags: [excalidraw]", "", "---",
     "==⚠  Switch to EXCALIDRAW VIEW in the MORE OPTIONS menu of this document. ⚠==", "", "",
@@ -141,7 +146,10 @@ export function parseExcalidrawMd(md: string): Scene | null {
 }
 
 /** 旧形式(8文字でない id のテキスト要素 mm-...)を含む描画か。プラグインがテキストを読めないので、作り直す。 */
-const isLegacy = (scene: Scene) => scene.elements.some((e) => e.type === "text" && e.id.startsWith("mm") && e.id.length !== 8);
+const isLegacy = (scene: Scene) =>
+  scene.elements.some((e) => e.type === "text" && e.id.startsWith("mm") && e.id.length !== 8) ||
+  // 地点名の台がない(T-0406 より前の描画。背景も文字も暗い色で、文字が読めなかった)
+  (scene.elements.some((e) => e.id.startsWith("mmL")) && !scene.elements.some((e) => e.id.startsWith("mmB")));
 
 /**
  * 既存の描画の、自動の要素(参考になる戦い。id が mmA / mm-auto- で始まる)だけを新しいものに置き換える。
@@ -156,7 +164,9 @@ export function mergeAutoElements(existing: Scene, fresh: Scene): Scene {
     const oldMmFiles = new Set(existing.elements.filter((e) => e.id.startsWith("mm")).map((e) => e.fileId).filter((x): x is string => typeof x === "string"));
     const files = { ...fresh.files };
     for (const [id, path] of Object.entries(existing.files)) if (!oldMmFiles.has(id)) files[id] = path;
-    return { elements: [...mine, ...fresh.elements], files, ...keep };
+    // 以前の背景(#1e1e1e)は、文字が読めなかった色なので白にする。あなたが選んだほかの色は残す
+    const appState = existing.appState?.viewBackgroundColor === "#1e1e1e" ? { ...existing.appState, viewBackgroundColor: "#ffffff" } : existing.appState;
+    return { elements: [...mine, ...fresh.elements], files, ...keep, ...(appState ? { appState } : {}) };
   }
   const elements = [...existing.elements.filter((e) => !isAutoId(e.id)), ...fresh.elements.filter((e) => isAutoId(e.id))];
   const files = { ...existing.files };
