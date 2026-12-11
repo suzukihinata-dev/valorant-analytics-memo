@@ -227,5 +227,5 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i391["T-0391 · IMP<br/>Day の終わりにプレーヤーレベルを記入し、ダッシュボ…"]:::ready
+  i393["T-0393 · IMP<br/>バージョンを 2.1.3 に上げる"]:::ready
 ```
