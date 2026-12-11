@@ -7,7 +7,7 @@ import type { NoteStore, ScoreboardValues } from "./core/types";
 import { collectPoints } from "./graph/aggregate";
 import { applyDerived } from "./graph/formula";
 import { createDebouncer, isTargetPath, loadDashboardState, loadGraphState, renameMetricRefs, saveDashboardState, saveGraphState } from "./graph/refresh";
-import { loadSettings, metricNames, saveSettings, type PluginSettings } from "./settings/settings";
+import { effectiveFavoriteAgent, loadSettings, metricNames, saveSettings, type PluginSettings } from "./settings/settings";
 import { commandDefinitions, currentDayPath, saveDaySection, saveMatch, startNewDay } from "./shell/commands";
 import { renderCard, renderDashboard, renderDayForm, renderGraphView, renderSettings, renderTeamTable, renderWizardStep } from "./shell/dom";
 import { createVaultNoteStore, type VaultLike } from "./shell/vault-store";
@@ -290,7 +290,7 @@ class WizardModal extends Modal {
       const here = matches.length; // 1つ前までの試合から、前回値を初期値にする
       const inPath = (await loadMatches(this.plugin.store, this.plugin.settings.folder)).filter((m) => m.path === (this.target as { path: string }).path);
       const next = inPath.reduce((max, m) => Math.max(max, m.match.matchNumber), 0) + 1;
-      this.state = draft && draft.target === null ? draft.state : createInitialState(matches.slice(0, here), next);
+      this.state = draft && draft.target === null ? draft.state : createInitialState(matches.slice(0, here), next, effectiveFavoriteAgent(this.plugin.settings));
     }
     this.render();
   }

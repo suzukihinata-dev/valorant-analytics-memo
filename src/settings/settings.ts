@@ -23,12 +23,14 @@ export interface PluginSettings {
   canvasFolder: string;
   /** ベストプラクティス(共通・ピック)のノートを置くフォルダ(T-0345 で追加) */
   bestPracticeFolder: string;
+  /** お気に入りのエージェント(試合の記録で最初から選択する。空なら前の試合のエージェント。T-0387 で追加) */
+  favoriteAgent: string;
   /** ステージのページの形式: Excalidraw(.excalidraw.md。マップの上に描ける)か Canvas(.canvas)か(T-0365 で追加) */
   stageFormat: "excalidraw" | "canvas";
 }
 
 export function defaultSettings(): PluginSettings {
-  return { folder: DEFAULT_FOLDER, customMetrics: [], templates: defaultTemplates(), instruction: defaultInstruction(), movingAverage: false, agents: defaultAgents(), maps: defaultMaps(), derivedMetrics: [], canvasFolder: "ステージ/", bestPracticeFolder: "ベストプラクティス/", stageFormat: "excalidraw" };
+  return { folder: DEFAULT_FOLDER, customMetrics: [], templates: defaultTemplates(), instruction: defaultInstruction(), movingAverage: false, agents: defaultAgents(), maps: defaultMaps(), derivedMetrics: [], canvasFolder: "ステージ/", bestPracticeFolder: "ベストプラクティス/", stageFormat: "excalidraw", favoriteAgent: "" };
 }
 
 const KEY = "settings";
@@ -62,6 +64,7 @@ export async function loadSettings(store: KeyValueStore): Promise<PluginSettings
     derivedMetrics: Array.isArray(o.derivedMetrics) ? o.derivedMetrics.filter(isDerived).map((d) => ({ name: d.name, formula: d.formula })) : base.derivedMetrics,
     canvasFolder: typeof o.canvasFolder === "string" && o.canvasFolder !== "" ? o.canvasFolder : base.canvasFolder,
     bestPracticeFolder: typeof o.bestPracticeFolder === "string" && o.bestPracticeFolder !== "" ? o.bestPracticeFolder : base.bestPracticeFolder,
+    favoriteAgent: typeof o.favoriteAgent === "string" ? o.favoriteAgent : base.favoriteAgent,
     stageFormat: o.stageFormat === "canvas" ? "canvas" : base.stageFormat,
   };
 }
@@ -142,6 +145,10 @@ export function resetOptions(s: PluginSettings, key: OptionKey): PluginSettings 
   return { ...s, [key]: defaultOptions(key) };
 }
 /** 一覧に現在の値がなければ末尾に足した新しい配列を返す(保存済みの値を消さないため)。 */
+/** 初期選択に使うお気に入りのエージェント。エージェントの一覧にあるものだけ(一覧から外した・未設定は undefined)。 */
+export function effectiveFavoriteAgent(s: PluginSettings): string | undefined {
+  return s.favoriteAgent !== "" && s.agents.includes(s.favoriteAgent) ? s.favoriteAgent : undefined;
+}
 export function optionsWithCurrent(options: string[], current: string | undefined): string[] {
   return current !== undefined && current !== "" && !options.includes(current) ? [...options, current] : [...options];
 }

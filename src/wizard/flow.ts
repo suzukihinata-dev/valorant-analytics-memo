@@ -31,8 +31,11 @@ export function defaultTemplates(): StepTemplate[] {
   ];
 }
 
-/** 前の試合から初期値(エージェント・マップの前回値)と何戦目かを決めて、最初の状態を作る。 */
-export function createInitialState(previous: MatchSection[], nextMatchNumber: number): WizardState {
+/**
+ * 前の試合から初期値(エージェント・マップの前回値)と何戦目かを決めて、最初の状態を作る。
+ * お気に入りのエージェントがあれば、前の試合のエージェントより優先して初期選択する(T-0387)。
+ */
+export function createInitialState(previous: MatchSection[], nextMatchNumber: number, favoriteAgent?: string): WizardState {
   const scoreboard: WizardState["scoreboard"] = {};
   const last = previous[previous.length - 1];
   if (last?.scoreboardBody !== undefined) {
@@ -40,6 +43,7 @@ export function createInitialState(previous: MatchSection[], nextMatchNumber: nu
     if (values.agent !== undefined) scoreboard.agent = values.agent;
     if (values.map !== undefined) scoreboard.map = values.map;
   }
+  if (favoriteAgent) scoreboard.agent = favoriteAgent;
   return { step: "info", matchNumber: nextMatchNumber, fields: {}, scoreboard };
 }
 
