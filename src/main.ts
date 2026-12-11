@@ -2,7 +2,7 @@ import { FuzzySuggestModal, ItemView, MarkdownRenderer, Modal, Notice, TFile, re
 import { copyDayForAi, currentDay } from "./ai/copy";
 import { renameCustomKey, replaceEnemyBlock, replaceScoreboardBlock, replaceTeamBlock, splitMatches } from "./core/note";
 import { parseScoreboard, serializeScoreboard } from "./core/scoreboard";
-import { parseTeam, serializeTeam, teamToInput, toTeamMembers, type TeamMemberInput } from "./core/team";
+import { mergeMembers, parseTeam, serializeTeam, splitMembers, teamToInput, toTeamMembers, type TeamMemberInput } from "./core/team";
 import type { NoteStore, ScoreboardValues } from "./core/types";
 import { collectLevels, collectPoints } from "./graph/aggregate";
 import { applyDerived } from "./graph/formula";
@@ -14,7 +14,7 @@ import { renderCard, renderDashboard, renderDayForm, renderGraphView, renderSett
 import { createVaultNoteStore, type VaultLike } from "./shell/vault-store";
 import { buildCardModel, buildMatchCompare, recentMatches } from "./view/card";
 import { createDraftManager } from "./wizard/draft";
-import { buildDayReferences, createInitialState, goBack, goNext } from "./wizard/flow";
+import { buildDayReferences, createInitialState, goBack, goNext, membersOf } from "./wizard/flow";
 import { applyPaste, parsePaste } from "./wizard/paste";
 import type { FieldError, KeyValueStore, ScoreboardInput, WizardState } from "./wizard/types";
 import { checkConsistency, scoreboardToInput, toScoreboardValues } from "./wizard/validation";
@@ -242,7 +242,7 @@ export default class MatchMemoPlugin extends Plugin {
       const input: ScoreboardInput = scoreboardToInput(parsed.values);
       const team = parseTeam(owner.teamBody ?? "");
       const enemy = parseTeam(owner.enemyBody ?? "");
-      new WizardModal(this.app, this, { kind: "block", path: ctx.sourcePath, matchNumber: owner.matchNumber, input, unknownLines: parsed.unknownLines, team: teamToInput(team.members), teamUnreadable: team.unreadable.map((u) => u.text), enemy: teamToInput(enemy.members), enemyUnreadable: enemy.unreadable.map((u) => u.text) }).open();
+      new WizardModal(this.app, this, { kind: "block", path: ctx.sourcePath, matchNumber: owner.matchNumber, input, unknownLines: parsed.unknownLines, members: mergeMembers(teamToInput(team.members), teamToInput(enemy.members)), teamUnreadable: team.unreadable.map((u) => u.text), enemyUnreadable: enemy.unreadable.map((u) => u.text) }).open();
     });
     renderCard(el, buildCardModel(parsed), onEdit);
     // この試合と直近10試合の平均の比較(比べる試合が2つ以上あるとき。REQ-048。T-0373 で Day から変更)
@@ -302,7 +302,7 @@ class DayModal extends Modal {
 
 type WizardTarget =
   | { kind: "new"; path: string }
-  | { kind: "block"; path: string; matchNumber: number; input: ScoreboardInput; unknownLines: string[]; team: TeamMemberInput[]; teamUnreadable: string[]; enemy: TeamMemberInput[]; enemyUnreadable: string[] };
+  | { kind: "block"; path: string; matchNumber: number; input: ScoreboardInput; unknownLines: string[]; members: TeamMemberInput[]; teamUnreadable: string[]; enemyUnreadable: string[] };
 
 class WizardModal extends Modal {
   private state!: WizardState;
@@ -316,7 +316,7 @@ class WizardModal extends Modal {
     this.modalEl.classList.add("mm-modal-wizard"); // 表が見切れないよう、ウィンドウを広げる
     const matches = (await loadMatches(this.plugin.store, this.plugin.settings.folder)).map((m) => m.match);
     if (this.target.kind === "block") {
-      this.state = { step: "result", matchNumber: this.target.matchNumber, fields: {}, scoreboard: this.target.input, team: this.target.team, enemy: this.target.enemy };
+      this.state = { step: "result", matchNumber: this.target.matchNumber, fields: {}, scoreboard: this.target.input, members: this.target.members };
     } else {
       const draft = await createDraftManager(this.plugin.kv).load();
       const here = matches.length; // 1つ前までの試合から、前回値を初期値にする
@@ -366,9 +366,9 @@ class WizardModal extends Modal {
         const body = serializeScoreboard(toScoreboardValues(this.state.scoreboard) as ScoreboardValues, this.target.unknownLines);
         const n = this.target.matchNumber;
         // 他のメンバーのブロックも書き換える(読めなかった行は残す。メンバーも読めない行もなければブロックを消す)
-        const teamLines = [serializeTeam(toTeamMembers(this.state.team ?? [])), ...this.target.teamUnreadable].filter((l) => l !== "");
+        const teamLines = [serializeTeam(toTeamMembers(splitMembers(membersOf(this.state)).team)), ...this.target.teamUnreadable].filter((l) => l !== "");
         const teamBody = teamLines.length === 0 ? null : teamLines.join("\n");
-        const enemyLines = [serializeTeam(toTeamMembers(this.state.enemy ?? [])), ...this.target.enemyUnreadable].filter((l) => l !== "");
+        const enemyLines = [serializeTeam(toTeamMembers(splitMembers(membersOf(this.state)).enemy)), ...this.target.enemyUnreadable].filter((l) => l !== "");
         const enemyBody = enemyLines.length === 0 ? null : enemyLines.join("\n");
         await this.plugin.store.process(this.target.path, (t) => replaceEnemyBlock(replaceTeamBlock(replaceScoreboardBlock(t, n, body), n, teamBody), n, enemyBody));
       } else {

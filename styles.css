@@ -322,3 +322,7 @@
 .mm-level-label { color: var(--text-muted); font-size: var(--font-ui-small); }
 .mm-level-box input { max-width: 8em; }
 .mm-level-note, .mm-level-empty { color: var(--text-faint); font-size: var(--font-ui-smaller); margin: 0; }
+/* 味方・敵の統合した表(T-0426) */
+.mm-team-table .mm-enemy-row td { background: color-mix(in srgb, var(--color-red) 8%, transparent); }
+.mm-team-table input.mm-member-enemy { width: auto; }
+.mm-team-table td:first-child { text-align: center; }

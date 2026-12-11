@@ -5,7 +5,6 @@ import { buildDayAiText, collectDayAiInput } from "../../src/ai/prompt";
 import { renderMatchBlock, replaceEnemyBlock, replaceScoreboardBlock, replaceTeamBlock, splitMatches } from "../../src/core/note";
 import { findEnemyBlock, validateTeamInput } from "../../src/core/team";
 import { metricValue, strengthOf } from "../../src/graph/aggregate";
-import { renderWizardStep } from "../../src/shell/dom";
 import { buildMatchMarkdown, createInitialState, defaultTemplates, goNext } from "../../src/wizard/flow";
 import { INPUT } from "../acceptance/helpers";
 import type { MatchPoint } from "../../src/graph/types";
@@ -58,7 +57,7 @@ describe("入力の検査と保存", () => {
   });
   it("対戦結果で、敵の入力の誤りも止める", () => {
     const r = goNext(state({ step: "result", enemy: [{ ps: "abc" }] }));
-    expect(r.errors.map((x) => x.field)).toEqual(["enemy.0.ps"]);
+    expect(r.errors.map((x) => x.field)).toEqual(["member.0.ps"]);
   });
 });
 describe("AI 用コピー", () => {
@@ -82,33 +81,5 @@ describe("チーム強さの特徴量", () => {
     expect(strengthOf(pt({ ps: 100 }, [{ ps: 80 }]))).toBeNull();
     expect(strengthOf(pt({ ps: 100 }, undefined, [{ ps: 90 }]))).toBeNull(); // 味方のデータがなければ出さない
     expect(metricValue(pt({ ps: 100 }), "ps_gap")).toBeNull();
-  });
-});
-describe("入力画面の敵チームの表", () => {
-  const mount = (st: Partial<WizardState> = {}) => {
-    const changes: WizardState[] = [];
-    const el = document.createElement("div");
-    renderWizardStep(el, { step: "result", matchNumber: 1, fields: {}, scoreboard: {}, ...st }, defaultTemplates(), [], { onChange: (s) => changes.push(s), onNext() {}, onBack() {}, onSave() {}, onPaste() {} }, { agents: ["セージ"], maps: [] });
-    return { el, changes };
-  };
-  it("「敵チーム」の表がある(最大5人)。追加すると state.enemy に行が増え、入力が入る", () => {
-    const m = mount();
-    const editor = m.el.querySelector('.mm-team-editor[data-kind="enemy"]') as HTMLElement;
-    expect(editor.querySelector(".mm-team-title")?.textContent).toBe("敵チーム");
-    (editor.querySelector("button.mm-team-add") as HTMLButtonElement).click();
-    expect(m.changes.at(-1)?.enemy).toEqual([{}]);
-    const input = m.el.querySelector('[data-field="enemy.0.ps"]') as HTMLInputElement;
-    input.value = "88";
-    input.dispatchEvent(new Event("input"));
-    expect(m.changes.at(-1)?.enemy).toEqual([{ ps: "88" }]);
-    const full = mount({ enemy: [{}, {}, {}, {}, {}] });
-    expect((full.el.querySelector('.mm-team-editor[data-kind="enemy"] button.mm-team-add') as HTMLButtonElement).disabled).toBe(true);
-  });
-  it("味方の表は今までどおり(4人まで)で、行の入力は team.<行>.<キー>", () => {
-    const m = mount({ team: [{ name: "Ann", ps: "80" }] });
-    const ed = m.el.querySelector('.mm-team-editor[data-kind="team"]') as HTMLElement;
-    expect((ed.querySelector('[data-field="team.0.ps"]') as HTMLInputElement).value).toBe("80");
-    expect(ed.querySelector('[data-field="team.0.name"]')).toBeNull(); // 名前は入力しない(ノートの名前は保つ)
-    expect(m.el.querySelector('.mm-team-editor[data-kind="enemy"] [data-field="enemy.0.name"]')).toBeNull();
   });
 });
