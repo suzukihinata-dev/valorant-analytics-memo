@@ -63,7 +63,7 @@ describe("ダッシュボードの並びと見出し(レイアウト)", () => {
   it("各セクションに大きな見出し(名前と説明)がある", () => {
     const el = dash(few);
     const names = Array.from(el.querySelectorAll(".mm-section-title .mm-section-name")).map((e) => e.textContent);
-    expect(names).toEqual(["成績のまとめ", "絞り込み", "特徴量ごとの推移", "特徴量どうしの相関(ヒートマップ)", "試合の一覧"]);
+    expect(names).toEqual(["成績のまとめ", "絞り込み", "レベルの推移", "特徴量ごとの推移", "特徴量どうしの相関(ヒートマップ)", "試合の一覧"]);
     for (const t of Array.from(el.querySelectorAll(".mm-section-title"))) expect(t.querySelector(".mm-section-sub")?.textContent).not.toBe("");
     expect(styles()).toMatch(/\.mm-section-name\s*\{[^}]*font-size:\s*1\.8em/);
   });

@@ -34,7 +34,7 @@ describe("renderDashboard(T-0247)", () => {
   });
   it("絞り込み・まとめ・棒グラフ・ヒートマップ・表の順に描く", () => {
     const order = Array.from(q(mount().el, ".mm-dashboard").children).map((c) => c.className.split(" ")[0]);
-    expect(order).toEqual(["mm-dash-summary", "mm-filter", "mm-dash-trend", "mm-dash-heatmap", "mm-dash-table"]);
+    expect(order).toEqual(["mm-dash-summary", "mm-filter", "mm-dash-level", "mm-dash-trend", "mm-dash-heatmap", "mm-dash-table"]);
   });
   it("期間: すべて・直近N・Dayの範囲の選択と入力で onState に新しい filter を渡す", () => {
     const m = mount();
