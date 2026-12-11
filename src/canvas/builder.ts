@@ -1,5 +1,5 @@
 /** ステージのキャンバス(JSON Canvas 形式。.canvas)の組み立て。T-0345 */
-import { CATEGORY_TITLES, type RefEntry } from "./reference";
+import { entryLine, groupLink, groupReferences, groupSummary, type RefEntry, type RefGroup } from "./reference";
 
 export interface CanvasNode { id: string; type: "text" | "file" | "group"; x: number; y: number; width: number; height: number; text?: string; file?: string; subpath?: string; label?: string; color?: string }
 export interface CanvasEdge { id: string; fromNode: string; toNode: string; label?: string }
@@ -15,13 +15,9 @@ export interface MapCanvasInput {
 /** 自動で作るノード(参考の戦い・グループ)の id の接頭辞。更新のとき、これだけを置き換える。 */
 export const AUTO_PREFIX = "mm-auto-";
 
-const SIDE_LABEL = { D: "防衛", A: "攻撃" } as const;
-function refText(r: RefEntry): string {
-  const v = r.point.values;
-  const link = `${r.point.path.replace(/\.md$/, "")}#${r.point.matchNumber}戦目`;
-  const parts = [v.result, v.score_ally !== undefined && v.score_enemy !== undefined ? `${v.score_ally}-${v.score_enemy}` : undefined, v.agent, `${SIDE_LABEL[r.side]} ${r.record.w}勝${r.record.l}敗`, v.ps !== undefined ? `PS ${v.ps}` : undefined].filter((x) => x !== undefined);
-  const near = r.exact ? "" : "\n(条件に最も近い試合)"; // 合致する試合がなかったとき(T-0415)
-  return `### ${SIDE_LABEL[r.side]} ${r.category}. ${CATEGORY_TITLES[r.category]}\n[[${link}]]\n${parts.join(" / ")}${near}`;
+/** カード1枚の文章: 結果の要約・リンク・条件(試合ごとにまとめる。T-0417)。 */
+function cardText(g: RefGroup): string {
+  return `### ${groupSummary(g)}\n[[${groupLink(g)}]]\n${g.entries.map((e) => `- ${entryLine(e)}`).join("\n")}`;
 }
 const colorOf = (c: number) => (c === 3 ? "6" : c <= 2 ? "4" : "1");
 
@@ -35,14 +31,15 @@ export function buildMapCanvas(input: MapCanvasInput): CanvasData {
   nodes.push({ id: "mm-note-spots", type: "file", file: input.spotsPath, x: -1450, y: -450, width: 900, height: 520, color: "5" });
   nodes.push({ id: "mm-note-tactics", type: "file", file: input.tacticsPath, x: -1450, y: 100, width: 900, height: 520, color: "2" });
   if (input.commonPath) nodes.push({ id: "mm-note-common", type: "file", file: input.commonPath, x: -1450, y: 650, width: 900, height: 420, color: "6" });
-  // 右: 参考になる戦い(防衛を上、攻撃を下。観点1〜5の順に並べる)
-  const groupTop = { D: -500, A: 560 } as const;
-  for (const side of ["D", "A"] as const) {
-    nodes.push({ id: `${AUTO_PREFIX}group-${side}`, type: "group", label: `${SIDE_LABEL[side]} 参考になる戦い`, x: 550, y: groupTop[side], width: 1100, height: 980 });
-    for (const r of input.refs.filter((x) => x.side === side)) {
-      nodes.push({ id: `${AUTO_PREFIX}ref-${side}-${r.category}`, type: "text", text: refText(r), x: 600, y: groupTop[side] + 40 + (r.category - 1) * 180, width: 1000, height: 160, color: colorOf(r.category) });
-    }
-  }
+  // 右: 参考になる戦い(試合ごとに1枚。同じ試合が複数の条件で選ばれたら、1枚の中に条件を並べる)
+  const groups = groupReferences(input.refs);
+  const heights = groups.map((g) => 110 + 30 * g.entries.length);
+  if (groups.length > 0) nodes.push({ id: `${AUTO_PREFIX}group`, type: "group", label: "参考になる戦い", x: 550, y: -500, width: 1100, height: heights.reduce((a, h) => a + h + 20, 0) + 60 });
+  let y = -460;
+  groups.forEach((g, i) => {
+    nodes.push({ id: `${AUTO_PREFIX}ref-${i}`, type: "text", text: cardText(g), x: 600, y, width: 1000, height: heights[i], color: colorOf(g.entries[0].category) });
+    y += heights[i] + 20;
+  });
   return { nodes, edges: [] };
 }
 /** 既存のキャンバスの、自動のノード(mm-auto-)だけを新しいものに置き換える。ユーザーが足したノード・動かした位置は残す。 */

@@ -87,3 +87,29 @@ export function selectReferences(points: MatchPoint[], map: string, options: Ref
   }
   return out;
 }
+
+/** 同じ試合が複数の条件で選ばれたとき、1枚のカードにまとめるためのグループ(T-0417)。 */
+export interface RefGroup { point: MatchPoint; entries: RefEntry[] }
+/** 試合ごとにまとめる。順番は、最初に出てきた順(防衛→攻撃、観点の順)。グループの中の条件も、その順。 */
+export function groupReferences(refs: RefEntry[]): RefGroup[] {
+  const groups: RefGroup[] = [];
+  for (const r of refs) {
+    const g = groups.find((x) => x.point === r.point);
+    if (g) g.entries.push(r);
+    else groups.push({ point: r.point, entries: [r] });
+  }
+  return groups;
+}
+/** カードの中の1行(条件)。近いだけの試合には、その旨を添える。 */
+export function entryLine(r: RefEntry): string {
+  return `${r.side === "D" ? "防衛" : "攻撃"} ${r.category}. ${CATEGORY_TITLES[r.category]}(${r.record.w}勝${r.record.l}敗)${r.exact ? "" : " (条件に最も近い試合)"}`;
+}
+/** カードの見出し(結果・スコア・エージェント・PS)。 */
+export function groupSummary(g: RefGroup): string {
+  const v = g.point.values;
+  return [v.result, v.score_ally !== undefined && v.score_enemy !== undefined ? `${v.score_ally}-${v.score_enemy}` : undefined, v.agent, v.ps !== undefined ? `PS ${v.ps}` : undefined].filter((x) => x !== undefined).join(" / ");
+}
+/** その試合へのリンク(`Day 1#3戦目`)。 */
+export function groupLink(g: RefGroup): string {
+  return `${g.point.path.replace(/\.md$/, "")}#${g.point.matchNumber}戦目`;
+}
