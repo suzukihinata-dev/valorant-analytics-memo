@@ -20,7 +20,7 @@ import type { FieldError, KeyValueStore, ScoreboardInput, WizardState } from "./
 import { checkConsistency, scoreboardToInput, toScoreboardValues } from "./wizard/validation";
 import { loadMatches } from "./core/note";
 import { composeBackgroundPng } from "./shell/compose";
-import { bestPracticeEntries, ensureBestPracticeNotes, ensureMapImage, ensureStageCanvas, stagePaths, type StageEnv } from "./shell/stage";
+import { bestPracticeEntries, ensureBestPracticeNotes, ensureMapImage, ensureStageCanvas, migrateStageFiles, stagePaths, type StageEnv } from "./shell/stage";
 
 export const GRAPH_VIEW_TYPE = "match-memo-graph";
 export const DASHBOARD_VIEW_TYPE = "match-memo-dashboard";
@@ -61,6 +61,26 @@ export default class MatchMemoPlugin extends Plugin {
     this.addRibbonIcon("map", "ステージのキャンバスを開く", () => void this.guard(actions["open-stage-canvas"]));
     this.addRibbonIcon("pencil", "試合を記録", () => void this.guard(actions["record-match"]));
     this.addSettingTab(new MatchMemoSettingTab(this.app, this));
+    // 古い形式のステージの描画(.excalidraw.md)は、起動時に自動で新しい形式に更新する(削除して作り直さなくてよい。T-0417)
+    this.app.workspace.onLayoutReady(() => void this.migrateStages());
+  }
+
+  /** 古い形式のステージの描画を、自動で更新する。開いている描画は飛ばす。失敗してもプラグインの起動は止めない。 */
+  async migrateStages(): Promise<void> {
+    try {
+      const s = this.settings;
+      const open = new Set<string>();
+      this.app.workspace.iterateAllLeaves((leaf) => {
+        const path = (leaf.view as unknown as { file?: { path?: string } }).file?.path;
+        if (path) open.add(path);
+      });
+      const points = applyDerived(await collectPoints(this.store, s.folder), s.derivedMetrics, metricNames(s));
+      const r = await migrateStageFiles(this.stageEnv(), s, points, { isOpen: (path) => open.has(path) });
+      for (const w of r.warnings) console.warn(`試合メモ: ${w}`);
+      if (r.updated.length > 0) new Notice(`試合メモ: ステージの描画を新しい形式に更新しました(${r.updated.length}件)`);
+    } catch (e) {
+      console.warn("試合メモ: ステージの描画の自動更新に失敗しました", e);
+    }
   }
 
   async persistSettings(next: PluginSettings): Promise<void> {
@@ -93,6 +113,7 @@ export default class MatchMemoPlugin extends Plugin {
         if (f instanceof TFile) await vault.modifyBinary(f, d); else await vault.createBinary(p, d);
       },
       ensureFolder,
+      listFiles: async (folder) => (typeof vault.getFiles === "function" ? vault.getFiles().map((f) => f.path).filter((path) => path.startsWith(folder)) : []),
     };
   }
 

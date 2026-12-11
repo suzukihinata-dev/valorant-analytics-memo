@@ -1,5 +1,5 @@
 /** ステージのキャンバスとベストプラクティスのノートの用意(Vault とネットワークは StageEnv 越し)。T-0345 */
-import { buildExcalidrawMd, buildMapScene, mergeAutoElements, parseExcalidrawMd } from "../canvas/excalidraw";
+import { buildExcalidrawMd, buildMapScene, isManagedScene, mergeAutoElements, parseExcalidrawMd, STAGE_FORMAT, stageFormatOf } from "../canvas/excalidraw";
 import { buildMapCanvas, mergeAutoNodes, type CanvasData } from "../canvas/builder";
 import { parseMaps } from "../canvas/mapdata";
 import { selectReferences } from "../canvas/reference";
@@ -17,6 +17,8 @@ export interface StageEnv {
   writeText(path: string, content: string): Promise<void>;
   writeBinary(path: string, data: ArrayBuffer): Promise<void>;
   ensureFolder(path: string): Promise<void>;
+  /** フォルダの下のファイルのパス一覧(古い形式の描画を、起動時に自動で更新するために使う。なければ自動更新はしない。T-0417 で追加) */
+  listFiles?(folder: string): Promise<string[]>;
 }
 export { mapImageEmbed } from "../core/note";
 export const MAPS_API = "https://valorant-api.com/v1/maps?language=ja-JP";
@@ -148,8 +150,11 @@ async function ensureStageExcalidraw(env: StageEnv, s: PluginSettings, map: stri
   const image = (await env.exists(p.pngAtk)) ? p.pngAtk : undefined;
   const imageDefense = (await env.exists(p.pngDef)) ? p.pngDef : undefined;
   const exists = await env.exists(p.excalidraw);
+  const existing = exists ? parseExcalidrawMd(await env.readText(p.excalidraw)) : null;
+  // 地点のデータ(API)が要るのは、新しく作るとき、と、防衛用の画像の点をまだ足していないとき
+  const needInfo = image !== undefined && (!exists || (existing !== null && imageDefense !== undefined && !existing.elements.some((e) => e.id === "mm-imgD")));
   let info;
-  if (!exists && image) {
+  if (needInfo) {
     try { info = parseMaps(await env.fetchJson(MAPS_API)).find((m) => m.name === map); } catch { /* 骨組みなしで作る */ }
   }
   const fresh = buildMapScene({
@@ -162,8 +167,39 @@ async function ensureStageExcalidraw(env: StageEnv, s: PluginSettings, map: stri
     await env.writeText(p.excalidraw, buildExcalidrawMd(fresh));
     return p.excalidraw;
   }
-  const existing = parseExcalidrawMd(await env.readText(p.excalidraw));
   if (existing === null) warnings.push("既存の描画を読み取れなかったので、参考になる戦いは更新しませんでした");
   else await env.writeText(p.excalidraw, buildExcalidrawMd(mergeAutoElements(existing, fresh)));
   return p.excalidraw;
+}
+
+/**
+ * 古い形式のステージの描画(.excalidraw.md)を、自動で新しい形式に更新する(起動時に呼ぶ。T-0417)。
+ * 対象: ステージのフォルダの直下の `<マップ>.excalidraw.md` で、このプラグインが作ったもの(mm で始まる要素がある)のうち、形式のバージョンが古いもの。
+ * 新しい形式のものは触らない。開いている描画は、編集中に書き換えないよう、飛ばす(次の起動で更新する)。あなたが描いた・動かした要素は残す。
+ * 1つ失敗しても、ほかは更新する(失敗は warnings に)。Excalidraw 形式の設定でないとき、一覧を出せない環境では何もしない。
+ */
+export async function migrateStageFiles(env: StageEnv, s: PluginSettings, points: MatchPoint[], opts: { isOpen?: (path: string) => boolean } = {}): Promise<{ updated: string[]; warnings: string[] }> {
+  const updated: string[] = [];
+  const warnings: string[] = [];
+  if (s.stageFormat !== "excalidraw" || !env.listFiles) return { updated, warnings };
+  const folder = dir(s.canvasFolder);
+  const suffix = ".excalidraw.md";
+  for (const path of await env.listFiles(folder)) {
+    if (!path.startsWith(folder) || !path.endsWith(suffix)) continue;
+    const map = path.slice(folder.length, path.length - suffix.length);
+    if (map === "" || map.includes("/")) continue; // フォルダの直下だけ
+    if (opts.isOpen?.(path)) continue;
+    try {
+      const scene = parseExcalidrawMd(await env.readText(path));
+      if (scene === null || !isManagedScene(scene) || stageFormatOf(scene) >= STAGE_FORMAT) continue;
+      const w: string[] = [];
+      await ensureMapImages(env, s, map, w);
+      await ensureStageExcalidraw(env, s, map, points, w);
+      updated.push(path);
+      warnings.push(...w.map((x) => `${map}: ${x}`));
+    } catch (e) {
+      warnings.push(`「${map}」の描画を更新できませんでした(${e instanceof Error ? e.message : String(e)})`);
+    }
+  }
+  return { updated, warnings };
 }
