@@ -91,8 +91,10 @@ describe("selectReferences(参考の戦い)", () => {
     const unbalanced = pt(30, { result: "VICTORY", score_ally: 13, score_enemy: 3, ps: 400, rounds: R("A+ D+") }, { team: [{ ps: 150 }], enemy: [{ ps: 60 }] });
     const noEnemy = pt(31, { result: "VICTORY", score_ally: 13, score_enemy: 3, ps: 400, rounds: R("A+ D+") });
     const refs = selectReferences([...base, unbalanced, noEnemy], "アセント");
-    expect(refs.filter((r) => [1, 2, 4, 5].includes(r.category)).map((r) => r.point.matchNumber)).not.toContain(30);
-    expect(refs.filter((r) => [1, 2, 4, 5].includes(r.category)).map((r) => r.point.matchNumber)).not.toContain(31);
+    // 合致する試合には入れない(ほかに合致する試合がなければ、「近い試合」として出ることはある。T-0415)
+    const exact = refs.filter((r) => [1, 2, 4, 5].includes(r.category) && r.exact).map((r) => r.point.matchNumber);
+    expect(exact).not.toContain(30);
+    expect(exact).not.toContain(31);
   });
   it("そのマップの、ラウンドの記録がある試合だけが対象。防衛と攻撃のそれぞれの勝ち負けで並べ、重複を避ける", () => {
     const big1 = pt(40, { result: "VICTORY", score_ally: 13, score_enemy: 4, ps: 120, rounds: R("D+ D+ D+ A+ A-") }, even); // 防衛が強い

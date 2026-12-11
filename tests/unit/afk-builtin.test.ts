@@ -57,8 +57,8 @@ describe("参考の戦いの有利・不利の判定", () => {
   const even = { team: [{ ps: 100 }], enemy: [{ ps: 100 }] };
   const m = (n: number, v: object, extra: object = even): MatchPoint => ({ day: 1, matchNumber: n, path: "試合メモ/Day 1.md", label: `D1-${n}`, values: { custom: {}, map: "アセント", ps: 100, k: 10, d: 10, a: 5, rounds: R("A+ D+ A- D-"), result: "VICTORY", score_ally: 13, score_enemy: 11, ...v } as MatchPoint["values"], ...extra } as MatchPoint);
   const base = Array.from({ length: 8 }, (_, i) => m(i + 1, {}));
-  const cat3 = (extraPts: MatchPoint[]) => selectReferences([...base, ...extraPts], "アセント").filter((r) => r.category === 3).map((r) => r.point.matchNumber);
-  const cat2 = (extraPts: MatchPoint[]) => selectReferences([...base, ...extraPts], "アセント").filter((r) => r.category === 2).map((r) => r.point.matchNumber);
+  const cat3 = (extraPts: MatchPoint[]) => selectReferences([...base, ...extraPts], "アセント").filter((r) => r.category === 3 && r.exact).map((r) => r.point.matchNumber); // 条件に合致する試合だけ(合致がなければ「近い試合」が出る。T-0415)
+  const cat2 = (extraPts: MatchPoint[]) => selectReferences([...base, ...extraPts], "アセント").filter((r) => r.category === 2 && r.exact).map((r) => r.point.matchNumber);
 
   it("味方に AFK がいた(敵より多い)勝ちは、不利な状況から逆転した試合", () => {
     expect(new Set(cat3([m(20, { afk_ally: 1, afk_enemy: 0 })]))).toEqual(new Set([20]));

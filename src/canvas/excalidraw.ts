@@ -79,7 +79,8 @@ const refText = (r: RefEntry): string => {
   const v = r.point.values;
   const link = `${r.point.path.replace(/\.md$/, "")}#${r.point.matchNumber}戦目`;
   const parts = [v.result, v.score_ally !== undefined && v.score_enemy !== undefined ? `${v.score_ally}-${v.score_enemy}` : undefined, v.agent, `${SIDE_LABEL[r.side]} ${r.record.w}勝${r.record.l}敗`, v.ps !== undefined ? `PS ${v.ps}` : undefined].filter((x) => x !== undefined);
-  return `${SIDE_LABEL[r.side]} ${r.category}. ${CATEGORY_TITLES[r.category]}\n[[${link}]]\n${parts.join(" / ")}`;
+  const near = r.exact ? "" : "\n(条件に最も近い試合)"; // 合致する試合がなかったとき(T-0415)
+  return `${SIDE_LABEL[r.side]} ${r.category}. ${CATEGORY_TITLES[r.category]}\n[[${link}]]\n${parts.join(" / ")}${near}`;
 };
 
 /**
