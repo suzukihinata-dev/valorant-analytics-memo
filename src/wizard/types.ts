@@ -38,6 +38,9 @@ export interface WizardState {
   fields: Record<string, string | string[]>;
   scoreboard: ScoreboardInput;
   /** 他のメンバー(味方)のスコアボードの入力。1人1行(キーは name・agent・ps・k・d・a・trade・fb・plants・defuses。T-0267 で追加)。 */
+  /** 味方・敵のスコアボードの入力(1つの表。行の enemy が "1" なら敵。T-0426 で追加)。 */
+  members?: TeamMemberInput[];
+  /** 昔の下書き(味方・敵が別々だったとき)の読み込み用。新しい入力では members を使う。 */
   team?: TeamMemberInput[];
   /** 敵チームのスコアボードの入力(PS と K/D/A のみ。最大5人。T-0343 で追加)。 */
   enemy?: TeamMemberInput[];

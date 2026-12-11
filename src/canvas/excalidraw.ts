@@ -34,7 +34,7 @@ export interface MapSceneInput {
 export const STAGE_FORMAT = 3;
 const IMG = { x: -450, y: -450, size: 900 };
 /** 防衛用の画像は、攻撃用の下に置く */
-const IMG_DEF = { x: -450, y: 550, size: 900 };
+const IMG_DEF = { x: -450, y: 650, size: 900 };
 /**
  * 要素の id の決め方。Excalidraw プラグインは `## Text Elements` の各テキストを `^` に続く「正確に8文字」の id で読む
  * (/\s\^(.{8})\n+/)ので、テキスト要素の id は必ず8文字にする。自動で作り直す要素(参考になる戦い)の id は mmA で始める。
@@ -101,6 +101,25 @@ function spotElements(info: MapInfo | undefined, img: { x: number; y: number; si
   });
   return out;
 }
+/** 攻撃(オフェンス)は赤、防衛(ディフェンス)は青(T-0431)。 */
+const ATTACK_COLOR = "#e03131";
+const DEFENSE_COLOR = "#1971c2";
+/** 囲みの、画像からの余白(px)。上は、ラベルの分を広く取る。 */
+const FRAME_PAD = { side: 60, top: 80, bottom: 60 };
+const FRAME_IDS = ["mmAfrAtR", "mmAfrAtk", "mmAfrDeR", "mmAfrDef"];
+/** 今ある画像(攻撃用・防衛用)のまわりを、赤・青の四角(線だけ)とラベルで囲む。画像を動かしていれば、今の位置を囲む。 */
+function frameElements(elements: SceneElement[]): SceneElement[] {
+  const out: SceneElement[] = [];
+  for (const [imgId, rectId, labelId, color, label] of [[ID.img, "mmAfrAtR", "mmAfrAtk", ATTACK_COLOR, "攻撃(オフェンス)"], [ID.imgDef, "mmAfrDeR", "mmAfrDef", DEFENSE_COLOR, "防衛(ディフェンス)"]] as const) {
+    const im = elements.find((e) => e.id === imgId && !e.isDeleted);
+    if (!im) continue;
+    const x = (im.x as number) - FRAME_PAD.side;
+    const y = (im.y as number) - FRAME_PAD.top;
+    out.push({ ...rect(rectId, x, y, (im.width as number) + FRAME_PAD.side * 2, (im.height as number) + FRAME_PAD.top + FRAME_PAD.bottom, "transparent"), strokeColor: color, strokeWidth: 4 });
+    out.push(text(labelId, x + 20, y + 22, 400, label, 28, color));
+  }
+  return out;
+}
 /** 防衛用の画像と、その上の骨組み。 */
 function defenseElements(info: MapInfo | undefined, fileId: string): SceneElement[] {
   return [
@@ -126,6 +145,7 @@ export function buildMapScene(input: MapSceneInput): Scene {
       elements.push(...defenseElements(input.info, defId));
     }
   }
+  elements.push(...frameElements(elements));
   // 左: メモへのリンク(クリックで開ける)
   elements.push(text(ID.noteSpots, -1300, -450, 600, `📍 定点\n[[${noExt(input.spotsPath)}]]`, 22));
   elements.push(text(ID.noteTactics, -1300, -300, 600, `🧭 基本戦術\n[[${noExt(input.tacticsPath)}]]`, 22));
@@ -225,6 +245,8 @@ export function mergeAutoElements(existing: Scene, fresh: Scene): Scene {
     if (defImg.fileId && fresh.files[defImg.fileId]) files[defImg.fileId] = fresh.files[defImg.fileId];
   }
   // 形式のバージョンを、現在のものにする(画像の位置など、あなたが動かしたものは変えない)
-  const stamped = elements.map((e) => (e.id === ID.img ? { ...e, customData: { ...((e.customData as object | undefined) ?? {}), mmFormat: STAGE_FORMAT } } : e));
+  const stamped0 = elements.map((e) => (e.id === ID.img ? { ...e, customData: { ...((e.customData as object | undefined) ?? {}), mmFormat: STAGE_FORMAT } } : e));
+  // 赤・青の囲みは、今ある画像の位置から作り直す(増えない・動かした画像に追従する)
+  const stamped = [...stamped0.filter((e) => !FRAME_IDS.includes(e.id)), ...frameElements(stamped0)];
   return { elements: stamped, files, ...keep };
 }

@@ -4,7 +4,7 @@ import { computeDerived } from "../core/scoreboard";
 import type { MatchResult, ParsedScoreboard, ScoreboardValues } from "../core/types";
 import { allMetrics, metricValue } from "../graph/aggregate";
 import { buildRadarModel, type RadarModel } from "../graph/radar";
-import { LOWER_IS_BETTER, classifyCell, metricStats, performanceOf, type Performance } from "../graph/stats";
+import { LOWER_IS_BETTER, classifyCell, metricStats, performanceClass, performanceScores, type Performance } from "../graph/stats";
 import type { MatchPoint } from "../graph/types";
 
 export interface CardModel {
@@ -75,6 +75,8 @@ export interface MatchCompare {
   radar: RadarModel;
   /** この試合の成績(直近10試合の中で、out=アウトパフォーム、under=アンダーパフォーム、even=どちらでもない)。 */
   performance?: Performance;
+  /** 成績の点数(各指標の「平均との差を標準偏差で数えた値」の足し引きの合計。+1 超でアウト、-1 未満でアンダー。T-0436) */
+  performanceScore?: number;
 }
 const COMPARE_METRICS = ["ps", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"];
 /** 比較の基準にする試合数(その試合を含む直近の試合。T-0373 で Day から変更)。 */
@@ -100,7 +102,8 @@ export function buildMatchCompare(dayPoints: MatchPoint[], matchNumber: number, 
     const strong = c.tone === "good" ? c.strong : c.tone === "bad" ? classifyCell(value, stats, !lower).strong : false; // 悪いほうは、向きを逆にして強く良いなら強く悪い
     return { id, label: defs.find((m) => m.id === id)?.label ?? id, value, dayAvg, diff: value !== null && dayAvg !== null ? value - dayAvg : null, unknown: value === null && unknownOf(id, target), tone: c.tone, strong };
   });
-  const performance = target ? performanceOf(dayPoints, COMPARE_METRICS).get(target) : undefined;
+  const performanceScore = target ? performanceScores(dayPoints, COMPARE_METRICS).get(target) : undefined;
+  const performance = performanceScore === undefined ? undefined : performanceClass(performanceScore);
   const radar = buildRadarModel(dayPoints, { metrics: COMPARE_METRICS, recent: 1, match: target ? `${target.path}#${target.matchNumber}` : null }, custom);
-  return { rows, performance, radar: { ...radar, series: radar.series.filter((s) => s.key !== "recent").map((s) => ({ ...s, label: RADAR_LABELS[s.key] ?? s.label })) } };
+  return { rows, performance, ...(performanceScore === undefined ? {} : { performanceScore }), radar: { ...radar, series: radar.series.filter((s) => s.key !== "recent").map((s) => ({ ...s, label: RADAR_LABELS[s.key] ?? s.label })) } };
 }

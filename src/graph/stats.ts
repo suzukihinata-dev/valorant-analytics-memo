@@ -80,24 +80,33 @@ export function classifyCell(value: number | null, stats: MetricStats, lowerIsBe
 }
 
 export type Performance = "out" | "under" | "even";
+/** 平均との差を標準偏差で数えた値(良い向きが正。デス数などは逆向き)。標準偏差が出せない・値がなければ 0。 */
+const zScore = (value: number | null, stats: MetricStats, lowerIsBetter: boolean): number =>
+  value === null || stats.mean === null || stats.std === null || stats.std === 0 ? 0 : (lowerIsBetter ? stats.mean - value : value - stats.mean) / stats.std;
 /**
- * 試合ごとの成績(REQ-113)。選んだ特徴量のどれかが平均より標準偏差1つ分以上良く(デス数などは小さいほうが良い)、
- * 1つ分以上悪いものがなければ out、逆なら under、それ以外は even。平均と標準偏差は渡した試合から出す。
+ * 試合ごとの成績の点数: 選んだ特徴量それぞれの「平均との差を標準偏差で数えた値(良い向きが正)」を足し引きした合計(T-0436)。
+ * 平均と標準偏差は、渡した試合から出す。
+ */
+export function performanceScores(points: MatchPoint[], metrics: MetricId[]): Map<MatchPoint, number> {
+  const stats = metrics.map((id) => metricStats(points, id));
+  const out = new Map<MatchPoint, number>();
+  for (const p of points) {
+    out.set(p, metrics.reduce((sum, id, i) => sum + zScore(metricValue(p, id), stats[i], LOWER_IS_BETTER.includes(id)), 0));
+  }
+  return out;
+}
+/** 合計が +1 を超えればアウトパフォーム(out)、-1 を下回ればアンダーパフォーム(under)、それ以外は平均的(even)。 */
+export const PERFORMANCE_THRESHOLD = 1;
+export function performanceClass(score: number): Performance {
+  return score > PERFORMANCE_THRESHOLD + 1e-9 ? "out" : score < -PERFORMANCE_THRESHOLD - 1e-9 ? "under" : "even";
+}
+/**
+ * 試合ごとの成績。選んだ特徴量の「標準偏差の足し引きの合計」が +1 を超えれば out、-1 を下回れば under、それ以外は even。
+ * 良い指標と悪い指標が混ざっても、合計で決まる(1つの指標だけなら、「標準偏差1つ分以上」と同じ)。
  */
 export function performanceOf(points: MatchPoint[], metrics: MetricId[]): Map<MatchPoint, Performance> {
-  const stats = metrics.map((id) => metricStats(points, id));
   const out = new Map<MatchPoint, Performance>();
-  for (const p of points) {
-    let good = false;
-    let bad = false;
-    metrics.forEach((id, i) => {
-      const v = metricValue(p, id);
-      const lower = LOWER_IS_BETTER.includes(id);
-      if (classifyCell(v, stats[i], lower).strong) good = true;
-      if (classifyCell(v, stats[i], !lower).strong) bad = true; // 向きを逆にして強く「良い」なら、元の向きでは強く悪い
-    });
-    out.set(p, good && !bad ? "out" : bad && !good ? "under" : "even");
-  }
+  for (const [p, score] of performanceScores(points, metrics)) out.set(p, performanceClass(score));
   return out;
 }
 /** ダッシュボードの絞り込み: 期間 → ピック・ステージ で絞った試合で成績を判定し、成績で絞る(REQ-113)。 */
