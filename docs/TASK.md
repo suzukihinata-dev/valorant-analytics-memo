@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v2.2.0 より 4 コミット先行（マージした PR 0 件。前回のリリース v2.2.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v2.2.0 より 9 コミット先行（マージした PR 2 件。前回のリリース v2.2.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -103,5 +103,4 @@ Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-p
 
 どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
 
-- [ ] T-0406 [IMP] Excalidraw の文字が背景に同化して見えない不具合を直す(ダーク・ノーマル両対応) (#406)
-- [ ] T-0408 [IMP] ステージの画像を攻撃(オフェンス)用と防衛(ディフェンス)用の二種類にする (#408)
+- [ ] T-0410 [IMP] バージョンを 2.2.1 に上げる (#410)
