@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v2.3.0 より 3 コミット先行（マージした PR 0 件。前回のリリース v2.3.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v2.3.0 より 6 コミット先行（マージした PR 1 件。前回のリリース v2.3.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -104,4 +104,3 @@ Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-p
 どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
 
 - [ ] T-0422 [IMP] ステージのコマンドを Excalidraw のビューで開き、参考試合がないときはその旨を書く (#422)
-- [ ] T-0431 [IMP] 攻撃用・防衛用のマップ画像を、赤・青の四角で囲む (#431)
