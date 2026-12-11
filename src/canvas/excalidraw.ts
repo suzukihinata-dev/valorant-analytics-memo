@@ -26,6 +26,8 @@ export interface MapSceneInput {
   tacticsPath: string;
   commonPath?: string;
   refs: RefEntry[];
+  /** 参考になる戦いが出ない・足りないときの説明(あれば、カードの下に置く。T-0422 で追加) */
+  refNote?: string | null;
 }
 
 /** 描画の形式のバージョン。画像の要素の customData.mmFormat に記録する。これより古い(記録がない)描画は、起動時などに自動で更新する(T-0417) */
@@ -50,6 +52,7 @@ const ID = {
   noteTactics: "mmN-tact",
   noteCommon: "mmN-comm",
   head: "mmAhead0",
+  refNote: "mmAnote0",
   refText: (i: number) => `mmAtxt${String(i).padStart(2, "0")}`,
   refBox: (i: number) => `mmAbox${String(i).padStart(2, "0")}`,
 };
@@ -129,7 +132,7 @@ export function buildMapScene(input: MapSceneInput): Scene {
   if (input.commonPath) elements.push(text(ID.noteCommon, -1300, -150, 600, `✅ 共通のベストプラクティス\n[[${noExt(input.commonPath)}]]`, 22));
   // 右: 参考になる戦い(試合ごとに1枚。同じ試合が複数の条件で選ばれたら、1枚の中に条件を並べる)
   const groups = groupReferences(input.refs);
-  if (groups.length > 0) elements.push(text(ID.head, 550, -500, 1000, "参考になる戦い", 28));
+  if (groups.length > 0 || input.refNote) elements.push(text(ID.head, 550, -500, 1000, "参考になる戦い", 28));
   let y = -450;
   groups.forEach((g, i) => {
     const h = cardHeight(g);
@@ -137,6 +140,8 @@ export function buildMapScene(input: MapSceneInput): Scene {
     elements.push(text(ID.refText(i), 570, y + 14, 960, cardText(g), 18));
     y += h + 20;
   });
+  // 参考になる戦いが出ない・足りない理由(カードの下)
+  if (input.refNote) elements.push(text(ID.refNote, 570, y, 960, input.refNote, 18));
   return { elements, files };
 }
 

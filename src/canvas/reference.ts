@@ -113,3 +113,25 @@ export function groupSummary(g: RefGroup): string {
 export function groupLink(g: RefGroup): string {
   return `${g.point.path.replace(/\.md$/, "")}#${g.point.matchNumber}戦目`;
 }
+
+/**
+ * 参考になる戦いが出ない・足りないときの説明(T-0422)。すべての条件に試合があれば null。
+ * このマップに、ラウンドの記録がある試合がなければ、その旨。一部の条件だけ試合がなければ、その条件と理由。
+ */
+export function describeMissingReferences(points: MatchPoint[], map: string, refs: RefEntry[]): string | null {
+  const pool = points.filter((p) => p.values.map === map && p.values.rounds && p.values.rounds.length > 0);
+  if (pool.length === 0) return `該当する試合がありません\nこのマップ(${map})に、ラウンドの記録がある試合がまだありません。`;
+  const lines: string[] = [];
+  for (const side of ["D", "A"] as RefSide[]) {
+    for (const category of [1, 2, 3, 4, 5] as RefCategory[]) {
+      if (refs.some((r) => r.side === side && r.category === category)) continue;
+      const winning = category <= 3;
+      const result = pool.filter((p) => p.values.result === (winning ? "VICTORY" : "DEFEAT"));
+      const label = winning ? "勝った" : "負けた";
+      const sideName = side === "D" ? "防衛" : "攻撃";
+      const reason = result.length === 0 ? `${label}試合がありません` : `${label}試合に、${sideName}のラウンドの記録がありません`;
+      lines.push(`・${sideName} ${category}. ${CATEGORY_TITLES[category]}: ${reason}`);
+    }
+  }
+  return lines.length === 0 ? null : `該当する試合がない条件\n${lines.join("\n")}`;
+}

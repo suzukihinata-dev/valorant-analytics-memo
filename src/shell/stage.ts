@@ -2,7 +2,7 @@
 import { buildExcalidrawMd, buildMapScene, isManagedScene, mergeAutoElements, parseExcalidrawMd, STAGE_FORMAT, stageFormatOf } from "../canvas/excalidraw";
 import { buildMapCanvas, mergeAutoNodes, type CanvasData } from "../canvas/builder";
 import { parseMaps } from "../canvas/mapdata";
-import { selectReferences } from "../canvas/reference";
+import { describeMissingReferences, selectReferences } from "../canvas/reference";
 import { buildSkeletonSvg } from "../canvas/skeleton";
 import type { MatchPoint } from "../graph/types";
 import type { PluginSettings } from "../settings/settings";
@@ -119,9 +119,10 @@ export async function ensureStageCanvas(env: StageEnv, s: PluginSettings, map: s
   await ensureMapImages(env, s, map, warnings);
   if (s.stageFormat === "excalidraw") return { path: await ensureStageExcalidraw(env, s, map, points, warnings), warnings };
   const images = { ...((await env.exists(p.pngAtk)) ? { png: p.pngAtk } : {}), ...((await env.exists(p.pngDef)) ? { pngDef: p.pngDef } : {}), ...((await env.exists(p.svg)) ? { svg: p.svg } : {}) };
+  const refs = selectReferences(points, map);
   const fresh: CanvasData = buildMapCanvas({
     map, images, spotsPath: p.spots, tacticsPath: p.tactics, commonPath: bestPracticePaths(s, map, "").common,
-    refs: selectReferences(points, map),
+    refs, refNote: describeMissingReferences(points, map, refs),
   });
   let result = fresh;
   if (await env.exists(p.canvas)) {
@@ -157,9 +158,10 @@ async function ensureStageExcalidraw(env: StageEnv, s: PluginSettings, map: stri
   if (needInfo) {
     try { info = parseMaps(await env.fetchJson(MAPS_API)).find((m) => m.name === map); } catch { /* 骨組みなしで作る */ }
   }
+  const refs = selectReferences(points, map);
   const fresh = buildMapScene({
     map, info, image, imageDefense, spotsPath: p.spots, tacticsPath: p.tactics, commonPath: bestPracticePaths(s, map, "").common,
-    refs: selectReferences(points, map),
+    refs, refNote: describeMissingReferences(points, map, refs),
   });
   if (!exists) {
     const i = p.excalidraw.lastIndexOf("/");

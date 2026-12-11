@@ -11,6 +11,8 @@ export interface MapCanvasInput {
   tacticsPath: string;
   commonPath?: string;
   refs: RefEntry[];
+  /** 参考になる戦いが出ない・足りないときの説明(あれば、カードの下に置く。T-0422 で追加) */
+  refNote?: string | null;
 }
 /** 自動で作るノード(参考の戦い・グループ)の id の接頭辞。更新のとき、これだけを置き換える。 */
 export const AUTO_PREFIX = "mm-auto-";
@@ -34,12 +36,14 @@ export function buildMapCanvas(input: MapCanvasInput): CanvasData {
   // 右: 参考になる戦い(試合ごとに1枚。同じ試合が複数の条件で選ばれたら、1枚の中に条件を並べる)
   const groups = groupReferences(input.refs);
   const heights = groups.map((g) => 110 + 30 * g.entries.length);
-  if (groups.length > 0) nodes.push({ id: `${AUTO_PREFIX}group`, type: "group", label: "参考になる戦い", x: 550, y: -500, width: 1100, height: heights.reduce((a, h) => a + h + 20, 0) + 60 });
+  const noteHeight = input.refNote ? 60 + 30 * input.refNote.split("\n").length : 0;
+  if (groups.length > 0 || input.refNote) nodes.push({ id: `${AUTO_PREFIX}group`, type: "group", label: "参考になる戦い", x: 550, y: -500, width: 1100, height: heights.reduce((a, h) => a + h + 20, 0) + (noteHeight > 0 ? noteHeight + 20 : 0) + 60 });
   let y = -460;
   groups.forEach((g, i) => {
     nodes.push({ id: `${AUTO_PREFIX}ref-${i}`, type: "text", text: cardText(g), x: 600, y, width: 1000, height: heights[i], color: colorOf(g.entries[0].category) });
     y += heights[i] + 20;
   });
+  if (input.refNote) nodes.push({ id: `${AUTO_PREFIX}note`, type: "text", text: input.refNote, x: 600, y, width: 1000, height: noteHeight, color: "2" });
   return { nodes, edges: [] };
 }
 /** 既存のキャンバスの、自動のノード(mm-auto-)だけを新しいものに置き換える。ユーザーが足したノード・動かした位置は残す。 */
