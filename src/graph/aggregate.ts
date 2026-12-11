@@ -132,6 +132,7 @@ export function applyFilter(points: MatchPoint[], filter: Filter): MatchPoint[] 
   }
   return r.filter((p) => {
     if (filter.agents.length > 0 && !filter.agents.includes(p.values.agent ?? "")) return false;
+    if (filter.modes && filter.modes.length > 0 && !filter.modes.includes(p.values.mode ?? "")) return false;
     if (filter.maps.length > 0 && !filter.maps.includes(p.values.map ?? "")) return false;
     if (filter.results && filter.results.length > 0 && !filter.results.includes(p.values.result as never)) return false;
     if (!matchesMissing(p, filter.missing)) return false;

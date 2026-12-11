@@ -9,7 +9,7 @@ import type { MatchPoint } from "../graph/types";
 
 export interface CardModel {
   /** 上の段: 結果、スコア、エージェント、マップ。 */
-  header: { result?: MatchResult; score?: string; agent?: string; map?: string; rank?: string };
+  header: { result?: MatchResult; score?: string; agent?: string; map?: string; mode?: string; rank?: string };
   /** 中の段(大きく): PS、ACS(値があれば)、K/D/A、K/D。 */
   main: { ps?: number; acs?: number; kda?: string; kd?: number };
   /** ラウンドごとの勝敗(攻撃/防衛。あるときだけ。T-0341 で追加)。 */
@@ -34,6 +34,7 @@ export function buildCardModel(parsed: ParsedScoreboard): CardModel {
   if (v.result !== undefined) header.result = v.result;
   if (v.score_ally !== undefined && v.score_enemy !== undefined) header.score = `${v.score_ally}-${v.score_enemy}`;
   if (v.agent !== undefined) header.agent = v.agent;
+  if (v.mode !== undefined && v.mode !== "") header.mode = v.mode;
   if (v.rank !== undefined && v.rank !== "") header.rank = v.rr !== undefined ? `${v.rank} (RR ${v.rr})` : v.rank;
   if (v.map !== undefined) header.map = v.map;
   const main: CardModel["main"] = {};
