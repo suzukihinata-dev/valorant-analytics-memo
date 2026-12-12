@@ -227,5 +227,5 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i444["T-0444 · IMP<br/>古い形式のステージの描画が自動更新されない不具合を直す…"]:::ready
+  i446["T-0446 · IMP<br/>バージョンを 2.6.1 に上げる"]:::ready
 ```

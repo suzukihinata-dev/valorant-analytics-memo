@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v2.6.0 より 2 コミット先行（マージした PR 0 件。前回のリリース v2.6.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v2.6.0 より 5 コミット先行（マージした PR 1 件。前回のリリース v2.6.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -103,4 +103,4 @@ Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-p
 
 どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
 
-- [ ] T-0444 [IMP] 古い形式のステージの描画が自動更新されない不具合を直す(形式のバージョンの上げ忘れ・開いたままの描画) (#444)
+- [ ] T-0446 [IMP] バージョンを 2.6.1 に上げる (#446)
