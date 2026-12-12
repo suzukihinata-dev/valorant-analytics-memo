@@ -3,7 +3,9 @@ import { buildExcalidrawMd, buildMapScene, isManagedScene, mergeAutoElements, pa
 import { buildMapCanvas, mergeAutoNodes, type CanvasData } from "../canvas/builder";
 import { parseMaps } from "../canvas/mapdata";
 import { memoKey } from "../canvas/card-text";
-import { describeMissingReferences, selectReferences, type RefEntry } from "../canvas/reference";
+import { buildStatsSvg } from "../canvas/stats-svg";
+import { buildMatchCompare, recentMatches } from "../view/card";
+import { describeMissingReferences, groupReferences, selectReferences, type RefEntry } from "../canvas/reference";
 import { getMatchReflections } from "../core/note";
 import { buildSkeletonSvg } from "../canvas/skeleton";
 import type { MatchPoint } from "../graph/types";
@@ -28,7 +30,7 @@ export const MAPS_API = "https://valorant-api.com/v1/maps?language=ja-JP";
 const dir = (f: string) => (f === "" || f.endsWith("/") ? f : `${f}/`);
 export function stagePaths(s: PluginSettings, map: string) {
   const c = dir(s.canvasFolder);
-  return { canvas: `${c}${map}.canvas`, excalidraw: `${c}${map}.excalidraw.md`, spots: `${c}${map}/定点.md`, tactics: `${c}${map}/基本戦術.md`, pngAtk: `${c}画像/${map}-攻撃.png`, pngDef: `${c}画像/${map}-防衛.png`, svg: `${c}画像/${map}-骨組み.svg` };
+  return { canvas: `${c}${map}.canvas`, excalidraw: `${c}${map}.excalidraw.md`, spots: `${c}${map}/定点.md`, tactics: `${c}${map}/基本戦術.md`, pngAtk: `${c}画像/${map}-攻撃.png`, pngDef: `${c}画像/${map}-防衛.png`, svg: `${c}画像/${map}-骨組み.svg`, statsSvg: (p: { day: number; matchNumber: number }) => `${c}画像/参考/${map}-Day${p.day}-${p.matchNumber}戦目.svg` };
 }
 export function bestPracticePaths(s: PluginSettings, map: string, agent: string) {
   const b = dir(s.bestPracticeFolder);
@@ -123,9 +125,10 @@ export async function ensureStageCanvas(env: StageEnv, s: PluginSettings, map: s
   const images = { ...((await env.exists(p.pngAtk)) ? { png: p.pngAtk } : {}), ...((await env.exists(p.pngDef)) ? { pngDef: p.pngDef } : {}), ...((await env.exists(p.svg)) ? { svg: p.svg } : {}) };
   const refs = selectReferences(points, map);
   const memos = await loadMemos(env, refs);
+  const statsImages = await ensureStatsSvgs(env, s, map, points, refs);
   const fresh: CanvasData = buildMapCanvas({
     map, images, spotsPath: p.spots, tacticsPath: p.tactics, commonPath: bestPracticePaths(s, map, "").common,
-    refs, refNote: describeMissingReferences(points, map, refs), memos,
+    refs, refNote: describeMissingReferences(points, map, refs), memos, statsImages,
   });
   let result = fresh;
   if (await env.exists(p.canvas)) {
@@ -163,9 +166,10 @@ async function ensureStageExcalidraw(env: StageEnv, s: PluginSettings, map: stri
   }
   const refs = selectReferences(points, map);
   const memos = await loadMemos(env, refs);
+  const statsImages = await ensureStatsSvgs(env, s, map, points, refs);
   const fresh = buildMapScene({
     map, info, image, imageDefense, spotsPath: p.spots, tacticsPath: p.tactics, commonPath: bestPracticePaths(s, map, "").common,
-    refs, refNote: describeMissingReferences(points, map, refs), memos,
+    refs, refNote: describeMissingReferences(points, map, refs), memos, statsImages,
   });
   if (!exists) {
     const i = p.excalidraw.lastIndexOf("/");
@@ -219,4 +223,27 @@ async function loadMemos(env: StageEnv, refs: RefEntry[]): Promise<Record<string
     } catch { /* ノートを読めない(移動・削除など)ときは、メモなし */ }
   }
   return memos;
+}
+
+/**
+ * 参考にする試合ごとに、STATS の SVG(カード・直近10試合との比較・レーダー)を作って、Vault に保存する(T-0454)。
+ * 内容が変わらなければ書き直さない。書けなかった試合は、画像なし(文章の STATS)にする。戻り値は、`memoKey` → SVG のパス。
+ */
+async function ensureStatsSvgs(env: StageEnv, s: PluginSettings, map: string, points: MatchPoint[], refs: RefEntry[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  const paths = stagePaths(s, map);
+  for (const g of groupReferences(refs)) {
+    const path = paths.statsSvg(g.point);
+    try {
+      const compare = buildMatchCompare(recentMatches(points, g.point.path, g.point.matchNumber), g.point.matchNumber, [], g.point.path);
+      const svg = buildStatsSvg(g, compare);
+      const exists = await env.exists(path);
+      if (!exists || (await env.readText(path)) !== svg) {
+        await env.ensureFolder(path.slice(0, path.lastIndexOf("/")));
+        await env.writeText(path, svg);
+      }
+      out[memoKey(g.point)] = path;
+    } catch { /* 書けない・作れないときは、画像なし(文章の STATS) */ }
+  }
+  return out;
 }
