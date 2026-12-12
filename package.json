@@ -1,6 +1,6 @@
 {
   "name": "valorant-match-memo",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "private": true,
   "description": "Valorant の試合メモを記録・可視化する Obsidian プラグイン",
   "scripts": {
