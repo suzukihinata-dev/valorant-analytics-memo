@@ -2,7 +2,8 @@
 import LZString from "lz-string";
 import type { MapInfo } from "./mapdata";
 import { AUTO_PREFIX } from "./builder";
-import { entryLine, groupLink, groupReferences, groupSummary, type RefEntry, type RefGroup } from "./reference";
+import { cardLines, memoKey } from "./card-text";
+import { groupReferences, type RefEntry, type RefGroup } from "./reference";
 
 /** Excalidraw の要素(必要な項目だけ型を付け、残りは Excalidraw が読み込み時に補う)。 */
 export interface SceneElement { id: string; type: string; x: number; y: number; width: number; height: number; text?: string; fileId?: string; [key: string]: unknown }
@@ -28,15 +29,17 @@ export interface MapSceneInput {
   refs: RefEntry[];
   /** 参考になる戦いが出ない・足りないときの説明(あれば、カードの下に置く。T-0422 で追加) */
   refNote?: string | null;
+  /** 参考にする試合のメモ(振り返り)。キーは `ノートのパス#何戦目`(card-text の memoKey)。T-0449 で追加 */
+  memos?: Record<string, string>;
 }
 
 /**
  * 描画の形式のバージョン。画像の要素の customData.mmFormat に記録する。これより古い(記録がない)描画は、起動時に自動で更新する(T-0417)。
  * 描画の中身(要素・配置・色・文章)を変えたら、必ず 1 つ上げる(上げ忘れると、古い描画が更新されない)。
  * 上げ忘れは tests/unit/stage-format-guard.test.ts が検知する。
- * 履歴: 3=カードを試合ごとにまとめた(T-0417) / 4=赤・青の囲み(T-0431)・防衛用の画像の位置・参考試合の説明(T-0422)
+ * 履歴: 3=カードを試合ごとにまとめた(T-0417) / 4=赤・青の囲み(T-0431)・防衛用の画像の位置・参考試合の説明(T-0422) / 5=カードに STATS とメモ・地点名の四角形が重ならない配置(T-0449)
  */
-export const STAGE_FORMAT = 4;
+export const STAGE_FORMAT = 5;
 const IMG = { x: -450, y: -450, size: 900 };
 /** 防衛用の画像は、攻撃用の下に置く */
 const IMG_DEF = { x: -450, y: 650, size: 900 };
@@ -84,9 +87,8 @@ function text(id: string, x: number, y: number, width: number, value: string, fo
 function rect(id: string, x: number, y: number, width: number, height: number, background: string): SceneElement {
   return { ...base, ...meta(), id, type: "rectangle", x, y, width, height, backgroundColor: background, strokeColor: "#adb5bd", roundness: { type: 3 } };
 }
-/** カード1枚の文章: リンク・結果の要約・条件(試合ごとにまとめる。T-0417)。 */
-const cardText = (g: RefGroup): string => `[[${groupLink(g)}]]\n${groupSummary(g)}\n${g.entries.map((e) => `・${entryLine(e)}`).join("\n")}`;
-const cardHeight = (g: RefGroup) => Math.ceil(18 * 1.25 * (2 + g.entries.length)) + 28;
+/** カード1枚の行(リンク・STATS・条件・メモ。折り返し済み。T-0449)と、それが収まる高さ。 */
+const cardHeight = (lines: string[]) => Math.ceil(18 * 1.25 * lines.length) + 28;
 
 /**
  * 画像の上の骨組み(編集できる点と地点名)。地点名は、画像(暗い)の上でも、ダーク・ノーマルのどちらのモードでも読めるよう、濃い台(四角)の上に明るい文字で置く。
@@ -94,17 +96,53 @@ const cardHeight = (g: RefGroup) => Math.ceil(18 * 1.25 * (2 + g.entries.length)
  * defense=true は防衛用(180 度回した向き)で、点の位置は(1-x, 1-y)にし、id は防衛用のものにする(T-0408)。
  */
 function spotElements(info: MapInfo | undefined, img: { x: number; y: number; size: number }, defense: boolean): SceneElement[] {
+  const callouts = info?.callouts ?? [];
+  const dots = callouts.map((c) => ({ cx: img.x + (defense ? 1 - c.x : c.x) * img.size, cy: img.y + (defense ? 1 - c.y : c.y) * img.size }));
+  const sizes = callouts.map((c) => ({ w: Math.max(40, c.name.length * 16) + 8, h: 24 }));
+  const places = placeLabels(dots, sizes, img);
   const out: SceneElement[] = [];
-  (info?.callouts ?? []).forEach((c, i) => {
-    const cx = img.x + (defense ? 1 - c.x : c.x) * img.size;
-    const cy = img.y + (defense ? 1 - c.y : c.y) * img.size;
+  callouts.forEach((c, i) => {
+    const { cx, cy } = dots[i];
     const color = AREA_COLOR[c.area] ?? "#868e96";
-    const w = Math.max(40, c.name.length * 16);
+    const { x, y } = places[i];
     out.push({ ...base, ...meta(), id: defense ? ID.dSpot(i) : ID.spot(i), type: "ellipse", x: cx - 7, y: cy - 7, width: 14, height: 14, backgroundColor: color, strokeColor: color });
-    out.push({ ...rect(defense ? ID.dSpotLabelBox(i) : ID.spotLabelBox(i), cx + 10, cy - 12, w + 8, 24, "#1e1e1e"), strokeColor: "#1e1e1e" });
-    out.push(text(defense ? ID.dSpotLabel(i) : ID.spotLabel(i), cx + 14, cy - 8, w, c.name, 16, "#f1f3f5"));
+    out.push({ ...rect(defense ? ID.dSpotLabelBox(i) : ID.spotLabelBox(i), x, y, sizes[i].w, sizes[i].h, "#1e1e1e"), strokeColor: "#1e1e1e" });
+    out.push(text(defense ? ID.dSpotLabel(i) : ID.spotLabel(i), x + 4, y + 4, sizes[i].w - 8, c.name, 16, "#f1f3f5"));
   });
   return out;
+}
+type Box = { x: number; y: number; w: number; h: number };
+const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/**
+ * 地点名の四角形の位置を、重ならないように決める(T-0449)。点の右が基本で、ほかの地点名・点に重なるなら、左・上・下・斜めと、点から離して探す。
+ * 画像の中に収まる位置を優先し、どうしても見つからなければ、重なりがいちばん少ない位置にする。順番は地点の並びで決まるので、毎回同じ配置になる。
+ */
+function placeLabels(dots: { cx: number; cy: number }[], sizes: { w: number; h: number }[], img: { x: number; y: number; size: number }): { x: number; y: number }[] {
+  const dotBoxes: Box[] = dots.map((d) => ({ x: d.cx - 7, y: d.cy - 7, w: 14, h: 14 }));
+  const placed: Box[] = [];
+  const inside = (b: Box) => b.x >= img.x && b.y >= img.y && b.x + b.w <= img.x + img.size && b.y + b.h <= img.y + img.size;
+  return dots.map((d, i) => {
+    const { w, h } = sizes[i];
+    // 点の中心からの向き(右・左・下・上・斜め)と、間隔を広げながら探す
+    const dirs: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    let best: Box | null = null;
+    let bestScore = Infinity;
+    for (let ring = 0; ring < 14 && bestScore > 0; ring++) {
+      const gap = 10 + ring * 14;
+      for (const [dx, dy] of dirs) {
+        const x = dx > 0 ? d.cx + gap : dx < 0 ? d.cx - gap - w : d.cx - w / 2;
+        const y = dy > 0 ? d.cy + (dx === 0 ? gap : 4) : dy < 0 ? d.cy - (dx === 0 ? gap : 4) - h : d.cy - h / 2;
+        const box: Box = { x, y, w, h };
+        const hits = placed.filter((p) => overlaps(box, p)).length + dotBoxes.filter((p, j) => j !== i && overlaps(box, p)).length;
+        const score = hits * 10 + (inside(box) ? 0 : 5);
+        if (score < bestScore) { best = box; bestScore = score; }
+        if (bestScore === 0) break;
+      }
+    }
+    const chosen = best ?? { x: d.cx + 10, y: d.cy - h / 2, w, h };
+    placed.push(chosen);
+    return { x: chosen.x, y: chosen.y };
+  });
 }
 /** 攻撃(オフェンス)は赤、防衛(ディフェンス)は青(T-0431)。 */
 const ATTACK_COLOR = "#e03131";
@@ -160,9 +198,10 @@ export function buildMapScene(input: MapSceneInput): Scene {
   if (groups.length > 0 || input.refNote) elements.push(text(ID.head, 550, -500, 1000, "参考になる戦い", 28));
   let y = -450;
   groups.forEach((g, i) => {
-    const h = cardHeight(g);
+    const lines = cardLines(g, input.memos?.[memoKey(g.point)]);
+    const h = cardHeight(lines);
     elements.push(rect(ID.refBox(i), 550, y, 1000, h, CARD_COLOR(g.entries[0].category)));
-    elements.push(text(ID.refText(i), 570, y + 14, 960, cardText(g), 18));
+    elements.push(text(ID.refText(i), 570, y + 14, 960, lines.join("\n"), 18));
     y += h + 20;
   });
   // 参考になる戦いが出ない・足りない理由(カードの下)
