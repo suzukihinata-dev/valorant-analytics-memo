@@ -3,6 +3,7 @@ import LZString from "lz-string";
 import type { MapInfo } from "./mapdata";
 import { AUTO_PREFIX } from "./builder";
 import { cardLines, memoKey } from "./card-text";
+import { STATS_SVG } from "./stats-svg";
 import { groupReferences, type RefEntry, type RefGroup } from "./reference";
 
 /** Excalidraw の要素(必要な項目だけ型を付け、残りは Excalidraw が読み込み時に補う)。 */
@@ -31,15 +32,17 @@ export interface MapSceneInput {
   refNote?: string | null;
   /** 参考にする試合のメモ(振り返り)。キーは `ノートのパス#何戦目`(card-text の memoKey)。T-0449 で追加 */
   memos?: Record<string, string>;
+  /** 参考にする試合の STATS の SVG の Vault のパス。キーは memoKey。あれば、カードに画像として置く(T-0454 で追加) */
+  statsImages?: Record<string, string>;
 }
 
 /**
  * 描画の形式のバージョン。画像の要素の customData.mmFormat に記録する。これより古い(記録がない)描画は、起動時に自動で更新する(T-0417)。
  * 描画の中身(要素・配置・色・文章)を変えたら、必ず 1 つ上げる(上げ忘れると、古い描画が更新されない)。
  * 上げ忘れは tests/unit/stage-format-guard.test.ts が検知する。
- * 履歴: 3=カードを試合ごとにまとめた(T-0417) / 4=赤・青の囲み(T-0431)・防衛用の画像の位置・参考試合の説明(T-0422) / 5=カードに STATS とメモ・地点名の四角形が重ならない配置(T-0449)
+ * 履歴: 3=カードを試合ごとにまとめた(T-0417) / 4=赤・青の囲み(T-0431)・防衛用の画像の位置・参考試合の説明(T-0422) / 5=カードに STATS とメモ・地点名の四角形が重ならない配置(T-0449) / 6=カードに STATS の SVG の画像(T-0454)
  */
-export const STAGE_FORMAT = 5;
+export const STAGE_FORMAT = 6;
 const IMG = { x: -450, y: -450, size: 900 };
 /** 防衛用の画像は、攻撃用の下に置く */
 const IMG_DEF = { x: -450, y: 650, size: 900 };
@@ -63,6 +66,7 @@ const ID = {
   refNote: "mmAnote0",
   refText: (i: number) => `mmAtxt${String(i).padStart(2, "0")}`,
   refBox: (i: number) => `mmAbox${String(i).padStart(2, "0")}`,
+  refImg: (i: number) => `mmAimg${String(i).padStart(2, "0")}`,
 };
 /** 自動で作り直す要素(参考になる戦い)か。 */
 const isAutoId = (id: string) => id.startsWith(AUTO_PREFIX) || id.startsWith("mmA");
@@ -198,10 +202,18 @@ export function buildMapScene(input: MapSceneInput): Scene {
   if (groups.length > 0 || input.refNote) elements.push(text(ID.head, 550, -500, 1000, "参考になる戦い", 28));
   let y = -450;
   groups.forEach((g, i) => {
-    const lines = cardLines(g, input.memos?.[memoKey(g.point)]);
-    const h = cardHeight(lines);
+    const imgPath = input.statsImages?.[memoKey(g.point)];
+    const lines = cardLines(g, input.memos?.[memoKey(g.point)], imgPath !== undefined);
+    // STATS の SVG の画像があれば、枠の中の上に置き、その下に文章を置く
+    const imgH = imgPath !== undefined ? STATS_SVG.height + 10 : 0;
+    const h = cardHeight(lines) + imgH;
     elements.push(rect(ID.refBox(i), 550, y, 1000, h, CARD_COLOR(g.entries[0].category)));
-    elements.push(text(ID.refText(i), 570, y + 14, 960, lines.join("\n"), 18));
+    if (imgPath !== undefined) {
+      const fileId = fileIdOf(imgPath);
+      files[fileId] = imgPath;
+      elements.push({ ...base, ...meta(), id: ID.refImg(i), type: "image", x: 570, y: y + 14, width: STATS_SVG.width, height: STATS_SVG.height, fileId, status: "saved", scale: [1, 1] });
+    }
+    elements.push(text(ID.refText(i), 570, y + 14 + imgH, 960, lines.join("\n"), 18));
     y += h + 20;
   });
   // 参考になる戦いが出ない・足りない理由(カードの下)
@@ -288,6 +300,10 @@ export function mergeAutoElements(existing: Scene, fresh: Scene): Scene {
     elements.push(...fresh.elements.filter((e) => isDefenseId(e.id)));
     if (defImg.fileId && fresh.files[defImg.fileId]) files[defImg.fileId] = fresh.files[defImg.fileId];
   }
+  // 参考の STATS の画像(自動の要素)のファイルを足し、使われなくなったものを外す(あなたが貼った画像のファイルは残す)
+  for (const e of fresh.elements) if (e.type === "image" && isAutoId(e.id) && typeof e.fileId === "string" && fresh.files[e.fileId]) files[e.fileId] = fresh.files[e.fileId];
+  const used = new Set(elements.filter((e) => e.type === "image" && typeof e.fileId === "string").map((e) => e.fileId as string));
+  for (const e of existing.elements) if (e.type === "image" && isAutoId(e.id) && typeof e.fileId === "string" && !used.has(e.fileId)) delete files[e.fileId];
   // 形式のバージョンを、現在のものにする(画像の位置など、あなたが動かしたものは変えない)
   const stamped0 = elements.map((e) => (e.id === ID.img ? { ...e, customData: { ...((e.customData as object | undefined) ?? {}), mmFormat: STAGE_FORMAT } } : e));
   // 赤・青の囲みは、今ある画像の位置から作り直す(増えない・動かした画像に追従する)

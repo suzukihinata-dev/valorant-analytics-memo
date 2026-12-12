@@ -54,8 +54,12 @@ const SERIES_PAINT: Record<RadarSeries["key"], { stroke: string; fill: string }>
   match: { stroke: "var(--color-orange)", fill: "var(--color-orange)" },
 };
 
-/** RadarModel を SVG 文字列にする(ライブラリなし、色は Obsidian の CSS 変数)。 */
-export function renderRadarSvg(model: RadarModel): string {
+/** レーダーの色。CSS 変数が使えない場所(画像として読み込まれる SVG)では、固定の色を渡す(T-0454)。 */
+export interface RadarPalette { grid: string; axis: string; label: string; series: Record<RadarSeries["key"], { stroke: string; fill: string }> }
+const CSS_PALETTE: RadarPalette = { grid: "var(--background-modifier-border)", axis: "var(--background-modifier-border)", label: "var(--text-muted)", series: SERIES_PAINT };
+
+/** RadarModel を SVG 文字列にする(ライブラリなし、色は既定で Obsidian の CSS 変数。palette があればその色)。 */
+export function renderRadarSvg(model: RadarModel, palette: RadarPalette = CSS_PALETTE): string {
   const { size, axes, series } = model;
   const c = size / 2;
   const R = size * 0.32;
@@ -64,16 +68,16 @@ export function renderRadarSvg(model: RadarModel): string {
   const at = (i: number, r: number) => `${num(c + r * Math.cos(angle(i)))},${num(c + r * Math.sin(angle(i)))}`;
   const out: string[] = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" class="mm-radar-svg" role="img">`];
   for (const f of [0.25, 0.5, 0.75, 1]) {
-    out.push(`<polygon class="mm-radar-grid" fill="none" stroke="var(--background-modifier-border)" points="${axes.map((_, i) => at(i, R * f)).join(" ")}"/>`);
+    out.push(`<polygon class="mm-radar-grid" fill="none" stroke="${palette.grid}" points="${axes.map((_, i) => at(i, R * f)).join(" ")}"/>`);
   }
-  axes.forEach((_, i) => out.push(`<line class="mm-radar-axis-line" x1="${c}" y1="${c}" x2="${num(c + R * Math.cos(angle(i)))}" y2="${num(c + R * Math.sin(angle(i)))}" stroke="var(--background-modifier-border)"/>`));
+  axes.forEach((_, i) => out.push(`<line class="mm-radar-axis-line" x1="${c}" y1="${c}" x2="${num(c + R * Math.cos(angle(i)))}" y2="${num(c + R * Math.sin(angle(i)))}" stroke="${palette.axis}"/>`));
   axes.forEach((a, i) => {
     const cos = Math.cos(angle(i));
     const anchor = Math.abs(cos) < 0.2 ? "middle" : cos > 0 ? "start" : "end";
-    out.push(`<text class="mm-radar-label" x="${num(c + (R + 12) * cos)}" y="${num(c + (R + 12) * Math.sin(angle(i)) + 4)}" text-anchor="${anchor}" fill="var(--text-muted)" font-size="11">${esc(a.label)}</text>`);
+    out.push(`<text class="mm-radar-label" x="${num(c + (R + 12) * cos)}" y="${num(c + (R + 12) * Math.sin(angle(i)) + 4)}" text-anchor="${anchor}" fill="${palette.label}" font-size="11">${esc(a.label)}</text>`);
   });
   for (const s of series) {
-    const paint = SERIES_PAINT[s.key];
+    const paint = palette.series[s.key];
     out.push(`<polygon class="mm-radar-${s.key}" fill="${paint.fill}" fill-opacity="0.15" stroke="${paint.stroke}" stroke-width="2" data-values="${s.values.map(frac).join(",")}" points="${s.values.map((v, i) => at(i, R * v)).join(" ")}"><title>${esc(s.label)}</title></polygon>`);
   }
   out.push("</svg>");

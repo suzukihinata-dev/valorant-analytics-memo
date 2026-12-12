@@ -3,7 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { buildExcalidrawMd, buildMapScene, parseExcalidrawMd, STAGE_FORMAT, stageFormatOf } from "../../src/canvas/excalidraw";
 import { parseMaps } from "../../src/canvas/mapdata";
-import { describeMissingReferences, selectReferences } from "../../src/canvas/reference";
+import { memoKey } from "../../src/canvas/card-text";
+import { describeMissingReferences, groupReferences, selectReferences } from "../../src/canvas/reference";
 import { parseRounds } from "../../src/core/rounds";
 import type { MatchPoint } from "../../src/graph/types";
 import { defaultSettings } from "../../src/settings/settings";
@@ -14,7 +15,8 @@ const info = parseMaps(API)[0];
 const pt = (n: number, v: object = {}): MatchPoint => ({ day: 1, matchNumber: n, path: "試合メモ/Day 1.md", label: `D1-${n}`, values: { custom: {}, map: "アセント", result: "VICTORY", score_ally: 13, score_enemy: 11, ps: 100, rounds: parseRounds("A+ D+ A- D-")!, ...v } as MatchPoint["values"], team: [{ ps: 100 }], enemy: [{ ps: 100 }] } as MatchPoint);
 const POINTS = [pt(1, { score_enemy: 4 }), pt(2)];
 const refs = selectReferences(POINTS, "アセント");
-const scene = () => buildMapScene({ map: "アセント", info, image: "ステージ/画像/アセント-攻撃.png", imageDefense: "ステージ/画像/アセント-防衛.png", spotsPath: "ステージ/アセント/定点.md", tacticsPath: "ステージ/アセント/基本戦術.md", commonPath: "ベストプラクティス/共通.md", refs, refNote: describeMissingReferences(POINTS, "アセント", refs) });
+const statsImages = () => Object.fromEntries(groupReferences(refs).map((g) => [memoKey(g.point), `ステージ/画像/参考/アセント-Day${g.point.day}-${g.point.matchNumber}戦目.svg`]));
+const scene = () => buildMapScene({ map: "アセント", info, statsImages: statsImages(), image: "ステージ/画像/アセント-攻撃.png", imageDefense: "ステージ/画像/アセント-防衛.png", spotsPath: "ステージ/アセント/定点.md", tacticsPath: "ステージ/アセント/基本戦術.md", commonPath: "ベストプラクティス/共通.md", refs, refNote: describeMissingReferences(POINTS, "アセント", refs) });
 
 /** 描画の中身の署名: 要素の id・種類・位置・大きさ・色・文章(乱数の種などは入れない)。 */
 function signature(): string {
@@ -30,6 +32,7 @@ function signature(): string {
 const SIGNATURES: Record<number, string> = {
   4: "561253a8",
   5: "9f520de6",
+  6: "2fb2c9f6",
 };
 
 describe("描画の形式のバージョン(上げ忘れの検知)", () => {

@@ -57,8 +57,9 @@ export function memoLines(memo: string | undefined, maxEm: number): string[] {
 }
 
 /** Excalidraw のカード 1 枚の行: リンク・STATS・条件・メモ(折り返し済み。リンクの行は折り返さない)。 */
-export function cardLines(g: RefGroup, memo?: string): string[] {
-  const lines = [`[[${groupLink(g)}]]`, ...wrapAll(groupStatsLines(g)), "", ...wrapAll(g.entries.map((e) => `・${entryLine(e)}`))];
+export function cardLines(g: RefGroup, memo?: string, statsImage = false): string[] {
+  // STATS の SVG の画像があるときは、文章の STATS は出さない(T-0454)
+  const lines = [`[[${groupLink(g)}]]`, ...(statsImage ? [] : wrapAll(groupStatsLines(g))), "", ...wrapAll(g.entries.map((e) => `・${entryLine(e)}`))];
   const m = memoLines(plainText(memo), CARD_WRAP_EM);
   if (m.length > 0) lines.push("", "メモ", ...m);
   return lines;
@@ -70,15 +71,17 @@ function plainText(memo: string | undefined): string | undefined {
 const wrapAll = (xs: string[]) => xs.flatMap((x) => wrapText(x, CARD_WRAP_EM));
 
 /** Canvas のカード 1 枚の文章(マークダウン): 見出し・リンク・STATS・条件・メモ(引用)。 */
-export function cardMarkdown(g: RefGroup, memo?: string): string {
+export function cardMarkdown(g: RefGroup, memo?: string, statsImage = false): string {
   const stats = groupStatsLines(g);
-  const out = [`### ${stats[0] ?? g.point.label}`, `[[${groupLink(g)}]]`, ...stats.slice(1).map((l) => `- ${l}`), "", ...g.entries.map((e) => `- ${entryLine(e)}`)];
+  const out = statsImage
+    ? [`### ${stats[0] ?? g.point.label}`, `[[${groupLink(g)}]]`, "", ...g.entries.map((e) => `- ${entryLine(e)}`)] // STATS は SVG の画像
+    : [`### ${stats[0] ?? g.point.label}`, `[[${groupLink(g)}]]`, ...stats.slice(1).map((l) => `- ${l}`), "", ...g.entries.map((e) => `- ${entryLine(e)}`)];
   const m = memoLines(memo, 55);
   if (m.length > 0) out.push("", "**メモ**", ...m.map((l) => `> ${l}`));
   return out.join("\n");
 }
 /** Canvas のカードの高さの目安(行数 × 行の高さ + 余白)。マークダウンは幅に合わせて自動で折り返すので、折り返した行数で数える。 */
-export function cardMarkdownHeight(g: RefGroup, memo?: string): number {
-  const lines = cardMarkdown(g, memo).split("\n").flatMap((l) => wrapText(l, 62));
+export function cardMarkdownHeight(g: RefGroup, memo?: string, statsImage = false): number {
+  const lines = cardMarkdown(g, memo, statsImage).split("\n").flatMap((l) => wrapText(l, 62));
   return 60 + 30 * lines.length;
 }
