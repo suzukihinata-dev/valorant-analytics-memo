@@ -30,8 +30,13 @@ export interface MapSceneInput {
   refNote?: string | null;
 }
 
-/** 描画の形式のバージョン。画像の要素の customData.mmFormat に記録する。これより古い(記録がない)描画は、起動時などに自動で更新する(T-0417) */
-export const STAGE_FORMAT = 3;
+/**
+ * 描画の形式のバージョン。画像の要素の customData.mmFormat に記録する。これより古い(記録がない)描画は、起動時に自動で更新する(T-0417)。
+ * 描画の中身(要素・配置・色・文章)を変えたら、必ず 1 つ上げる(上げ忘れると、古い描画が更新されない)。
+ * 上げ忘れは tests/unit/stage-format-guard.test.ts が検知する。
+ * 履歴: 3=カードを試合ごとにまとめた(T-0417) / 4=赤・青の囲み(T-0431)・防衛用の画像の位置・参考試合の説明(T-0422)
+ */
+export const STAGE_FORMAT = 4;
 const IMG = { x: -450, y: -450, size: 900 };
 /** 防衛用の画像は、攻撃用の下に置く */
 const IMG_DEF = { x: -450, y: 650, size: 900 };
