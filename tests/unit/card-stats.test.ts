@@ -141,7 +141,8 @@ describe("ステージの更新でメモを読む", () => {
       readText: async (x) => { if (x === "試合メモ/Day 1.md") throw new Error("not found"); return text[x]; }, writeText: async (x, c) => { text[x] = c; }, writeBinary: async () => {}, ensureFolder: async () => {},
     };
     await ensureStageCanvas(e, S, "アセント", [pt(1)]);
-    expect(text[p.excalidraw]).toContain("VICTORY 13-4");
+    expect(text[p.excalidraw]).toContain("[[試合メモ/Day 1#1戦目]]"); // カードは作る
+    expect(Object.entries(text).some(([k, v]) => k.endsWith(".svg") && v.includes("VICTORY"))).toBe(true); // STATS は SVG の画像(T-0454)
   });
 });
 

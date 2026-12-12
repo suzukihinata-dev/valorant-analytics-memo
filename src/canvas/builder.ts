@@ -1,5 +1,6 @@
 /** ステージのキャンバス(JSON Canvas 形式。.canvas)の組み立て。T-0345 */
 import { cardMarkdown, cardMarkdownHeight, memoKey } from "./card-text";
+import { STATS_SVG } from "./stats-svg";
 import { groupReferences, type RefEntry } from "./reference";
 
 export interface CanvasNode { id: string; type: "text" | "file" | "group"; x: number; y: number; width: number; height: number; text?: string; file?: string; subpath?: string; label?: string; color?: string }
@@ -16,6 +17,8 @@ export interface MapCanvasInput {
   refNote?: string | null;
   /** 参考にする試合のメモ(振り返り)。キーは `ノートのパス#何戦目`。T-0449 で追加 */
   memos?: Record<string, string>;
+  /** 参考にする試合の STATS の SVG の Vault のパス。キーは memoKey。あれば、カードの上にファイルのノードで置く(T-0454 で追加) */
+  statsImages?: Record<string, string>;
 }
 /** 自動で作るノード(参考の戦い・グループ)の id の接頭辞。更新のとき、これだけを置き換える。 */
 export const AUTO_PREFIX = "mm-auto-";
@@ -46,12 +49,17 @@ export function buildMapCanvas(input: MapCanvasInput): CanvasData {
   if (input.commonPath) nodes.push({ id: "mm-note-common", type: "file", file: input.commonPath, x: -1450, y: 650, width: 900, height: 420, color: "6" });
   // 右: 参考になる戦い(試合ごとに1枚。同じ試合が複数の条件で選ばれたら、1枚の中に条件を並べる)
   const groups = groupReferences(input.refs);
-  const heights = groups.map((g) => cardMarkdownHeight(g, input.memos?.[memoKey(g.point)]));
+  const imgOf = (g: (typeof groups)[number]) => input.statsImages?.[memoKey(g.point)];
+  const imgH = (g: (typeof groups)[number]) => (imgOf(g) !== undefined ? STATS_SVG.height + 20 : 0);
+  const heights = groups.map((g) => cardMarkdownHeight(g, input.memos?.[memoKey(g.point)], imgOf(g) !== undefined) + imgH(g));
   const noteHeight = input.refNote ? 60 + 30 * input.refNote.split("\n").length : 0;
   if (groups.length > 0 || input.refNote) nodes.push({ id: `${AUTO_PREFIX}group`, type: "group", label: "参考になる戦い", x: 550, y: -500, width: 1100, height: heights.reduce((a, h) => a + h + 20, 0) + (noteHeight > 0 ? noteHeight + 20 : 0) + 60 });
   let y = -460;
   groups.forEach((g, i) => {
-    nodes.push({ id: `${AUTO_PREFIX}ref-${i}`, type: "text", text: cardMarkdown(g, input.memos?.[memoKey(g.point)]), x: 600, y, width: 1000, height: heights[i], color: colorOf(g.entries[0].category) });
+    // STATS の SVG のファイルのノードを上に、その下にカード(リンク・条件・メモ)を置く
+    const img = imgOf(g);
+    if (img !== undefined) nodes.push({ id: `${AUTO_PREFIX}stat-${i}`, type: "file", file: img, x: 600, y, width: STATS_SVG.width, height: STATS_SVG.height });
+    nodes.push({ id: `${AUTO_PREFIX}ref-${i}`, type: "text", text: cardMarkdown(g, input.memos?.[memoKey(g.point)], img !== undefined), x: 600, y: y + imgH(g), width: 1000, height: heights[i] - imgH(g), color: colorOf(g.entries[0].category) });
     y += heights[i] + 20;
   });
   if (input.refNote) nodes.push({ id: `${AUTO_PREFIX}note`, type: "text", text: input.refNote, x: 600, y, width: 1000, height: noteHeight, color: "2" });
