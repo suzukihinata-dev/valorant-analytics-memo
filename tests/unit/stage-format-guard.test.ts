@@ -29,6 +29,7 @@ function signature(): string {
  */
 const SIGNATURES: Record<number, string> = {
   4: "561253a8",
+  5: "9f520de6",
 };
 
 describe("描画の形式のバージョン(上げ忘れの検知)", () => {

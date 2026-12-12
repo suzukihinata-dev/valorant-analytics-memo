@@ -1,5 +1,6 @@
 /** ステージのキャンバス(JSON Canvas 形式。.canvas)の組み立て。T-0345 */
-import { entryLine, groupLink, groupReferences, groupSummary, type RefEntry, type RefGroup } from "./reference";
+import { cardMarkdown, cardMarkdownHeight, memoKey } from "./card-text";
+import { groupReferences, type RefEntry } from "./reference";
 
 export interface CanvasNode { id: string; type: "text" | "file" | "group"; x: number; y: number; width: number; height: number; text?: string; file?: string; subpath?: string; label?: string; color?: string }
 export interface CanvasEdge { id: string; fromNode: string; toNode: string; label?: string }
@@ -13,14 +14,12 @@ export interface MapCanvasInput {
   refs: RefEntry[];
   /** 参考になる戦いが出ない・足りないときの説明(あれば、カードの下に置く。T-0422 で追加) */
   refNote?: string | null;
+  /** 参考にする試合のメモ(振り返り)。キーは `ノートのパス#何戦目`。T-0449 で追加 */
+  memos?: Record<string, string>;
 }
 /** 自動で作るノード(参考の戦い・グループ)の id の接頭辞。更新のとき、これだけを置き換える。 */
 export const AUTO_PREFIX = "mm-auto-";
 
-/** カード1枚の文章: 結果の要約・リンク・条件(試合ごとにまとめる。T-0417)。 */
-function cardText(g: RefGroup): string {
-  return `### ${groupSummary(g)}\n[[${groupLink(g)}]]\n${g.entries.map((e) => `- ${entryLine(e)}`).join("\n")}`;
-}
 const colorOf = (c: number) => (c === 3 ? "6" : c <= 2 ? "4" : "1");
 
 /** 攻撃(オフェンス)は赤、防衛(ディフェンス)は青の、囲みの色(T-0431)。 */
@@ -47,12 +46,12 @@ export function buildMapCanvas(input: MapCanvasInput): CanvasData {
   if (input.commonPath) nodes.push({ id: "mm-note-common", type: "file", file: input.commonPath, x: -1450, y: 650, width: 900, height: 420, color: "6" });
   // 右: 参考になる戦い(試合ごとに1枚。同じ試合が複数の条件で選ばれたら、1枚の中に条件を並べる)
   const groups = groupReferences(input.refs);
-  const heights = groups.map((g) => 110 + 30 * g.entries.length);
+  const heights = groups.map((g) => cardMarkdownHeight(g, input.memos?.[memoKey(g.point)]));
   const noteHeight = input.refNote ? 60 + 30 * input.refNote.split("\n").length : 0;
   if (groups.length > 0 || input.refNote) nodes.push({ id: `${AUTO_PREFIX}group`, type: "group", label: "参考になる戦い", x: 550, y: -500, width: 1100, height: heights.reduce((a, h) => a + h + 20, 0) + (noteHeight > 0 ? noteHeight + 20 : 0) + 60 });
   let y = -460;
   groups.forEach((g, i) => {
-    nodes.push({ id: `${AUTO_PREFIX}ref-${i}`, type: "text", text: cardText(g), x: 600, y, width: 1000, height: heights[i], color: colorOf(g.entries[0].category) });
+    nodes.push({ id: `${AUTO_PREFIX}ref-${i}`, type: "text", text: cardMarkdown(g, input.memos?.[memoKey(g.point)]), x: 600, y, width: 1000, height: heights[i], color: colorOf(g.entries[0].category) });
     y += heights[i] + 20;
   });
   if (input.refNote) nodes.push({ id: `${AUTO_PREFIX}note`, type: "text", text: input.refNote, x: 600, y, width: 1000, height: noteHeight, color: "2" });
