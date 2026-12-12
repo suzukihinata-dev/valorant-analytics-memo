@@ -2,7 +2,9 @@
 import { buildExcalidrawMd, buildMapScene, isManagedScene, mergeAutoElements, parseExcalidrawMd, STAGE_FORMAT, stageFormatOf } from "../canvas/excalidraw";
 import { buildMapCanvas, mergeAutoNodes, type CanvasData } from "../canvas/builder";
 import { parseMaps } from "../canvas/mapdata";
-import { describeMissingReferences, selectReferences } from "../canvas/reference";
+import { memoKey } from "../canvas/card-text";
+import { describeMissingReferences, selectReferences, type RefEntry } from "../canvas/reference";
+import { getMatchReflections } from "../core/note";
 import { buildSkeletonSvg } from "../canvas/skeleton";
 import type { MatchPoint } from "../graph/types";
 import type { PluginSettings } from "../settings/settings";
@@ -120,9 +122,10 @@ export async function ensureStageCanvas(env: StageEnv, s: PluginSettings, map: s
   if (s.stageFormat === "excalidraw") return { path: await ensureStageExcalidraw(env, s, map, points, warnings), warnings };
   const images = { ...((await env.exists(p.pngAtk)) ? { png: p.pngAtk } : {}), ...((await env.exists(p.pngDef)) ? { pngDef: p.pngDef } : {}), ...((await env.exists(p.svg)) ? { svg: p.svg } : {}) };
   const refs = selectReferences(points, map);
+  const memos = await loadMemos(env, refs);
   const fresh: CanvasData = buildMapCanvas({
     map, images, spotsPath: p.spots, tacticsPath: p.tactics, commonPath: bestPracticePaths(s, map, "").common,
-    refs, refNote: describeMissingReferences(points, map, refs),
+    refs, refNote: describeMissingReferences(points, map, refs), memos,
   });
   let result = fresh;
   if (await env.exists(p.canvas)) {
@@ -159,9 +162,10 @@ async function ensureStageExcalidraw(env: StageEnv, s: PluginSettings, map: stri
     try { info = parseMaps(await env.fetchJson(MAPS_API)).find((m) => m.name === map); } catch { /* 骨組みなしで作る */ }
   }
   const refs = selectReferences(points, map);
+  const memos = await loadMemos(env, refs);
   const fresh = buildMapScene({
     map, info, image, imageDefense, spotsPath: p.spots, tacticsPath: p.tactics, commonPath: bestPracticePaths(s, map, "").common,
-    refs, refNote: describeMissingReferences(points, map, refs),
+    refs, refNote: describeMissingReferences(points, map, refs), memos,
   });
   if (!exists) {
     const i = p.excalidraw.lastIndexOf("/");
@@ -204,4 +208,15 @@ export async function migrateStageFiles(env: StageEnv, s: PluginSettings, points
     }
   }
   return { updated, warnings };
+}
+
+/** 参考にする試合のメモ(振り返り)を、試合のノートから読む。読めないノートは、メモなしにする。 */
+async function loadMemos(env: StageEnv, refs: RefEntry[]): Promise<Record<string, string>> {
+  const memos: Record<string, string> = {};
+  for (const path of new Set(refs.map((r) => r.point.path))) {
+    try {
+      for (const m of getMatchReflections(await env.readText(path))) memos[`${path}#${m.matchNumber}`] = m.text;
+    } catch { /* ノートを読めない(移動・削除など)ときは、メモなし */ }
+  }
+  return memos;
 }
