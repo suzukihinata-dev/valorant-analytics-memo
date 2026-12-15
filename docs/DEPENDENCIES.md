@@ -153,7 +153,7 @@ flowchart LR
 
 ## v0.8.0 ダッシュボードと特徴量
 
-進捗：14 / 15 件完了
+進捗：15 / 15 件完了
 
 ```mermaid
 flowchart LR
@@ -177,7 +177,7 @@ flowchart LR
   i253["✓ T-0253 · IMP<br/>ダッシュボード画面・特徴量の UI・表の色分けの実装"]:::done
   i462["✓ T-0462 · IMP<br/>表示速度テストの一時スキップ"]:::done
   i467["✓ T-0467 · IMP<br/>推移グラフの移動集計・表示方向・指標選択を実装"]:::done
-  i469["T-0469 · IMP<br/>過去の全試合を基準にした成績判定と除外フィルターを実装<br/>@suzukihinata-dev"]:::doing
+  i469["✓ T-0469 · IMP<br/>過去の全試合を基準にした成績判定と除外フィルターを実装"]:::done
   i242 --> i243
   i242 --> i459
   i242 --> i464
@@ -228,3 +228,18 @@ flowchart LR
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
+
+## Backlog（Milestone 未設定）
+
+どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
+
+```mermaid
+flowchart LR
+  classDef done fill:#dafbe1,stroke:#1a7f37,color:#0f3d1c
+  classDef doing fill:#fff8c5,stroke:#9a6700,color:#3d2e00
+  classDef wait fill:#f6f8fa,stroke:#8c959f,stroke-dasharray:4 3,color:#57606a
+  classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
+  classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
+  classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
+  i473["T-0473 · IMP<br/>バージョンを 2.9.0 に上げる<br/>@suzukihinata-dev"]:::doing
+```

@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v2.8.0 より 100 コミット先行（マージした PR 6 件。前回のリリース v2.8.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v2.8.0 より 122 コミット先行（マージした PR 7 件。前回のリリース v2.8.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -70,8 +70,7 @@
 
 ## v0.8.0 ダッシュボードと特徴量
 
-進捗：14 / 15 件完了
-完了見込み：2026-12-16（直近の実績 20.07 人日/日、残り 2 人日）
+進捗：15 / 15 件完了
 
 - [x] T-0242 [REQ] ダッシュボードと特徴量(棒グラフ・相関ヒートマップ・特徴量の追加・色分け) (#242) @suzukihinata-dev
 - [x] T-0243 [BD] ダッシュボードと特徴量(統計・相関・式・重ね合わせ・画面) (#243)
@@ -87,7 +86,7 @@
 - [x] T-0253 [IMP] ダッシュボード画面・特徴量の UI・表の色分けの実装 (#253)
 - [x] T-0462 [IMP] 表示速度テストの一時スキップ (#462) @suzukihinata-dev
 - [x] T-0467 [IMP] 推移グラフの移動集計・表示方向・指標選択を実装 (#467) @suzukihinata-dev
-- [ ] T-0469 [IMP] 過去の全試合を基準にした成績判定と除外フィルターを実装 (#469) @suzukihinata-dev
+- [x] T-0469 [IMP] 過去の全試合を基準にした成績判定と除外フィルターを実装 (#469) @suzukihinata-dev
 
 ## v0.9.0 ダッシュボードの改善とメンバーのスコアボード
 
@@ -106,3 +105,9 @@
 ## 要件を確定させる
 
 Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-plan`）で分解してください。
+
+## Backlog（Milestone 未設定）
+
+どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
+
+- [ ] T-0473 [IMP] バージョンを 2.9.0 に上げる (#473) @suzukihinata-dev
