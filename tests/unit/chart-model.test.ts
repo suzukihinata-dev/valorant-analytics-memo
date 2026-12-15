@@ -75,6 +75,11 @@ describe("buildChartModel の吹き出しの PS(T-0188)", () => {
 });
 
 describe("buildChartModel の棒グラフ(T-0215)", () => {
+  it("小さいほど良い指標の棒は小さい値ほど高く表示する", () => {
+    const points = [2, 10].map((d, i) => ({ day: 1, matchNumber: i + 1, path: "Day.md", label: `D1-${i + 1}`, values: { custom: {}, d } }));
+    const model = buildChartModel(points, "d", { width: 600, movingAverage: false, kind: "bar", windowSize: 1 });
+    expect(model.bars[0].y).toBeLessThan(model.bars[1].y);
+  });
   const bar = (vals: (number | undefined)[], extra: Partial<{ movingAverage: boolean }> = {}) =>
     buildChartModel(vals.map((ps, i) => pt(1, i + 1, { ps })), "ps", { width: 600, movingAverage: false, ...extra, kind: "bar" });
   it("kind: bar で値のある試合の数だけ bars を作り、値のない試合には作らない", () => {

@@ -38,7 +38,7 @@ describe("集計した推移と指標の選択", () => {
     last.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(opened).toEqual([5]);
   });
-  it.fails("小さいほど良いデス数は折れ線で小さい値ほど上に出す [T-0467]", () => {
+  it("小さいほど良いデス数は折れ線で小さい値ほど上に出す", () => {
     const deaths = points.slice(0, 2).map((p, i) => ({ ...p, values: { ...p.values, d: i === 0 ? 2 : 10 } }));
     const model = buildChartModel(deaths, "d", { width: 600, movingAverage: false, kind: "line" });
     expect(model.dots[0].y).toBeLessThan(model.dots[1].y);
