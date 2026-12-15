@@ -30,6 +30,13 @@ describe("renderDashboard(T-0247)", () => {
     expect(m.el.querySelector('input[aria-label="平均する試合数"]')).not.toBeNull();
     expect(m.el.querySelector('button[aria-label="表示する指標"]')).not.toBeNull();
   });
+  it("平均する試合数を変更すると新しい設定を通知する", () => {
+    const m = mount();
+    const input = q<HTMLInputElement>(m.el, 'input[aria-label="平均する試合数"]');
+    input.value = "7";
+    fire(input, "change");
+    expect((m.states.at(-1)?.trend as { windowSize?: number }).windowSize).toBe(7);
+  });
   it("0件では案内と「試合を記録」ボタンだけを出す", () => {
     const m = mount([]);
     expect(m.el.textContent).toContain("まだスコアボードのある試合がありません");
