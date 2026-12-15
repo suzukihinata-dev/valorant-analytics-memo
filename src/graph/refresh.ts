@@ -4,6 +4,8 @@ import { CONFIDENCE_LEVELS } from "./stats";
 import type { KeyValueStore } from "../wizard/types";
 import type { MatchResult } from "../core/types";
 import type { Condition, DashboardState, DashboardView, Filter, GraphViewState, HeatmapSettings, MissingFilter, NamedView, TableFilter, TableSettings, TrendSettings } from "./types";
+import { PERFORMANCE_FILTERS, type PerformanceFilter } from "./types";
+const isPerformanceFilter = (v: unknown): v is PerformanceFilter => typeof v === "string" && (PERFORMANCE_FILTERS as readonly string[]).includes(v);
 
 export interface Debounced { call(): void; cancel(): void }
 /** 最後の呼び出しから ms 待って1回だけ fn を呼ぶ(既定 500ms)。 */
@@ -51,7 +53,7 @@ function parseFilter(v: unknown): Filter | null {
   else return null;
   const filter: Filter = { range, agents: [...f.agents], maps: [...f.maps] };
   if (isStrings(f.modes) && f.modes.length > 0) filter.modes = [...f.modes];
-  if (f.performance === "out" || f.performance === "under") filter.performance = f.performance;
+  if (isPerformanceFilter(f.performance) && f.performance !== "all") filter.performance = f.performance;
   const results = parseResults(f.results);
   if (results) filter.results = results;
   const conditions = parseConditions(f.conditions);
@@ -84,7 +86,7 @@ function parseTableFilter(v: unknown): TableFilter | undefined {
   const f: TableFilter = {};
   const results = parseResults(o.results);
   if (results) f.results = results;
-  if (o.performance === "out" || o.performance === "under") f.performance = o.performance;
+  if (isPerformanceFilter(o.performance) && o.performance !== "all") f.performance = o.performance;
   const conditions = parseConditions(o.conditions);
   if (conditions) f.conditions = conditions;
   const missing = parseMissing(o.missing);
@@ -131,7 +133,7 @@ export function defaultDashboard(): DashboardState {
 const asObj = (v: unknown): Record<string, unknown> | null => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 function parseTrend(v: unknown): TrendSettings | null {
   const t = asObj(v);
-  return t && isStrings(t.metrics) && typeof t.overlay === "boolean" ? { metrics: [...t.metrics], overlay: t.overlay, ...(t.kind === "bar" || t.kind === "line" ? { kind: t.kind } : {}) } : null;
+  return t && isStrings(t.metrics) && typeof t.overlay === "boolean" ? { metrics: [...t.metrics], overlay: t.overlay, ...(t.kind === "bar" || t.kind === "line" ? { kind: t.kind } : {}), ...(typeof t.windowSize === "number" && Number.isInteger(t.windowSize) && t.windowSize > 0 ? { windowSize: t.windowSize } : {}) } : null;
 }
 function parseHeat(v: unknown): HeatmapSettings | null {
   const h = asObj(v);

@@ -17,8 +17,9 @@ export interface MatchPoint {
 }
 
 export type RangeFilter = { kind: "all" } | { kind: "recent"; count: number } | { kind: "day"; day: number } | { kind: "days"; from: number; to: number };
-/** 成績の絞り込み(ダッシュボード。REQ-113): すべて/アウトパフォームのみ/アンダーパフォームのみ。 */
-export type PerformanceFilter = "all" | "out" | "under";
+/** 成績の絞り込み(ダッシュボード。REQ-113): すべて/アウトパフォームのみ/アンダーパフォームのみ/アウトパフォームを除く/アンダーパフォームを除く(除くは T-0469 で追加)。 */
+export type PerformanceFilter = "all" | "out" | "under" | "exclude-out" | "exclude-under";
+export const PERFORMANCE_FILTERS: readonly PerformanceFilter[] = ["all", "out", "under", "exclude-out", "exclude-under"];
 /** 特徴量の条件(どの特徴量でも指定できる。値のない試合は ≠ なら残し、ほかは外す。T-0291 で追加)。 */
 export type ConditionOp = ">=" | "<=" | "=" | "!=";
 export interface Condition { metric: MetricId; op: ConditionOp; value: number }
@@ -102,6 +103,7 @@ export interface ChartBar {
   path: string;
   matchNumber: number;
   outperform?: boolean;
+  range?: { minY: number; maxY: number; medianY: number };
 }
 export interface ChartModel {
   width: number;
@@ -121,7 +123,7 @@ export interface ChartModel {
 }
 
 /** ダッシュボードの設定の一部(推移・ヒートマップ・表)。 */
-export type TrendSettings = { metrics: MetricId[]; overlay: boolean; /** 棒か折れ線か。なければ棒(T-0266 で追加) */ kind?: ChartKind };
+export type TrendSettings = { metrics: MetricId[]; overlay: boolean; windowSize?: number; /** 棒か折れ線か。なければ棒(T-0266 で追加) */ kind?: ChartKind };
 export type HeatmapSettings = { metrics: MetricId[]; /** 信頼区間の水準(%)。なければオフ(T-0289 で追加) */ confidence?: number; /** 非表示にした特徴量の組(pairKey)。なければなし(T-0289 で追加) */ hidden?: string[] };
 export type TableSettings = { metrics: MetricId[]; /** 一覧表だけのフィルター(T-0291 で追加) */ filter?: TableFilter };
 /** ページ全体の設定(絞り込み・推移・ヒートマップ・表)。名前を付けて保存する(REQ-122)。 */

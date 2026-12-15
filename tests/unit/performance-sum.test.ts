@@ -75,7 +75,9 @@ describe("カードの印", () => {
   it("合計の点数を MatchCompare に持ち、バッジの吹き出しに出す。混ざった試合も合計でアンダーになる", () => {
     const day = Array.from({ length: 9 }, (_, i) => pt(i + 1, { ps: 100 + (i % 2) * 10, k: 10, d: 10, dmg_r: 100 + (i % 2) * 2, ability_r: 0.8 + (i % 2) * 0.02, trade_r: 0.2 + (i % 2) * 0.01, assist_r: 0.3 }));
     day.push(pt(10, { ps: 60, k: 5, d: 10, dmg_r: 93, ability_r: 1.0, trade_r: 0.1, assist_r: 0.3 }));
-    const c = buildMatchCompare(day, 10);
+    // 成績はその試合より前の全履歴で判定する(T-0469)。同じ傾向の過去20試合を前に置く
+    const past = Array.from({ length: 20 }, (_, i) => ({ ...pt(i + 1, { ps: 100 + (i % 2) * 10, k: 10, d: 10, dmg_r: 100 + (i % 2) * 2, ability_r: 0.8 + (i % 2) * 0.02, trade_r: 0.2 + (i % 2) * 0.01, assist_r: 0.3 }), day: 0, path: "past.md" }));
+    const c = buildMatchCompare(day, 10, [], day[0].path, [...past, ...day]);
     expect(c.performance).toBe("under");
     expect(c.performanceScore).toBeLessThan(-1);
     const el = document.createElement("div");
@@ -83,5 +85,6 @@ describe("カードの印", () => {
     const badge = el.querySelector(".mm-perf-badge") as HTMLElement;
     expect(badge.className).toContain("mm-perf-under");
     expect(badge.title).toMatch(/合計 -\d+\.\d/);
+    expect(badge.title).toContain("その試合より前の全試合");
   });
 });

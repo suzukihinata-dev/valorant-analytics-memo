@@ -6,6 +6,7 @@ import { parseMaps } from "../../src/canvas/mapdata";
 import { selectReferences } from "../../src/canvas/reference";
 import { parseRounds } from "../../src/core/rounds";
 import type { MatchPoint } from "../../src/graph/types";
+import { pastMatches } from "../history-helper";
 
 const pt = (n: number, v: object, extra: object = {}): MatchPoint => ({ day: 1, matchNumber: n, path: "試合メモ/Day 1.md", label: `D1-${n}`, values: { custom: {}, map: "アセント", ...v } as MatchPoint["values"], ...extra } as MatchPoint);
 const R = (s: string) => parseRounds(s)!;
@@ -47,8 +48,19 @@ describe("条件に合う試合がなければ、最も近い試合を出す", (
     expect(c3.length).toBeGreaterThan(0);
     for (const r of c3) { expect(r.point.matchNumber).toBe(1); expect(r.exact).toBe(false); }
   });
+  it("成績は全マップの、その試合より前の全履歴で判定してからマップで絞り、判定対象外はアウト/アンダーの一致にしない(T-0469)", () => {
+    const star = win(21, { ps: 400, k: 30, d: 3 });
+    const others = pastMatches((i) => ({ map: "ヘイヴン", ps: i % 2 ? 110 : 90, k: 10, d: i % 2 ? 9 : 11, a: 5 }));
+    const judged = of(selectReferences([...others, star], "アセント"), 1);
+    expect(judged.length).toBeGreaterThan(0);
+    for (const r of judged) expect([r.point.matchNumber, r.exact]).toEqual([21, true]); // ほかのマップの過去20試合を基準にアウトパフォーム
+    const alone = of(selectReferences([win(1), star], "アセント"), 1); // 履歴が20試合に満たない: どちらも判定対象外
+    expect(alone.length).toBeGreaterThan(0);
+    for (const r of alone) expect(r.exact).toBe(false);
+  });
   it("1 アウトパフォームして勝った試合: アウトパフォームがなければ、成績が普通の勝ちを、アンダーの勝ちより近いとして出す", () => {
     const refs = selectReferences([
+      ...pastMatches((i) => ({ map: "ヘイヴン", ps: i % 2 ? 110 : 90, k: 10, d: i % 2 ? 9 : 11, a: 5 })), // 成績の基準(T-0469: その試合より前の全マップの全履歴)
       win(1, { ps: 100, k: 10, d: 10 }), win(2, { ps: 100, k: 10, d: 10 }), win(3, { ps: 100, k: 10, d: 10 }), win(4, { ps: 100, k: 10, d: 10 }),
       win(5, { ps: -80, k: 0, d: 30, a: 0, dmg_r: 1 }),
     ], "アセント");

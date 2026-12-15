@@ -153,7 +153,7 @@ flowchart LR
 
 ## v0.8.0 ダッシュボードと特徴量
 
-進捗：8 / 8 件完了
+進捗：15 / 15 件完了
 
 ```mermaid
 flowchart LR
@@ -165,19 +165,33 @@ flowchart LR
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i242["✓ T-0242 · REQ<br/>ダッシュボードと特徴量(棒グラフ・相関ヒートマップ・特…"]:::done
   i243["✓ T-0243 · BD<br/>ダッシュボードと特徴量(統計・相関・式・重ね合わせ・画…"]:::done
+  i459["✓ T-0459 · BD<br/>グラフの試合数ごとの集計と指標選択 UI の設計変更"]:::done
+  i464["✓ T-0464 · BD<br/>過去の試合に基づく成績判定と除外フィルターの設計変更"]:::done
   i245["✓ T-0245 · DD<br/>統計・相関・色分け・式・期間・ダッシュボードの状態"]:::done
   i246["✓ T-0246 · DD<br/>重ね合わせの棒グラフ"]:::done
   i247["✓ T-0247 · DD<br/>ダッシュボード画面・特徴量の UI・表の色分け"]:::done
+  i460["✓ T-0460 · DD<br/>推移グラフの直近 n 試合集計と指標選択の詳細設計"]:::done
+  i465["✓ T-0465 · DD<br/>過去の試合による成績判定と除外フィルターの詳細設計"]:::done
   i249["✓ T-0249 · IMP<br/>統計・相関・色分け・式・期間・ダッシュボードの状態の実装"]:::done
   i251["✓ T-0251 · IMP<br/>重ね合わせの棒グラフの実装"]:::done
   i253["✓ T-0253 · IMP<br/>ダッシュボード画面・特徴量の UI・表の色分けの実装"]:::done
+  i462["✓ T-0462 · IMP<br/>表示速度テストの一時スキップ"]:::done
+  i467["✓ T-0467 · IMP<br/>推移グラフの移動集計・表示方向・指標選択を実装"]:::done
+  i469["✓ T-0469 · IMP<br/>過去の全試合を基準にした成績判定と除外フィルターを実装"]:::done
   i242 --> i243
+  i242 --> i459
+  i242 --> i464
   i243 --> i245
   i243 --> i246
   i243 --> i247
   i245 --> i249
   i246 --> i251
   i247 --> i253
+  i459 --> i460
+  i460 --> i467
+  i464 --> i465
+  i465 --> i469
+  i467 -.-> i469
 ```
 
 ## v0.9.0 ダッシュボードの改善とメンバーのスコアボード
@@ -227,5 +241,5 @@ flowchart LR
   classDef ready fill:#ddf4ff,stroke:#0969da,color:#0a3069
   classDef ext fill:#ffffff,stroke:#8c959f,stroke-dasharray:2 2,color:#57606a
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
-  i456["T-0456 · IMP<br/>バージョンを 2.8.0 に上げる"]:::ready
+  i473["T-0473 · IMP<br/>バージョンを 2.9.0 に上げる<br/>@suzukihinata-dev"]:::doing
 ```

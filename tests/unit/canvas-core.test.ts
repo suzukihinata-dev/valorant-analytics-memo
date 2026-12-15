@@ -6,6 +6,7 @@ import { groupReferences, selectReferences } from "../../src/canvas/reference";
 import { buildSkeletonSvg } from "../../src/canvas/skeleton";
 import { parseRounds } from "../../src/core/rounds";
 import type { MatchPoint } from "../../src/graph/types";
+import { pastMatches } from "../history-helper";
 
 const API = {
   data: [
@@ -64,7 +65,9 @@ describe("selectReferences(参考の戦い)", () => {
   ];
   it("1 アウトパフォームして勝った試合(平均的): 勝ちで、PS などが平均より大きく良く、敵味方の差が小さい", () => {
     const star = pt(20, { result: "VICTORY", score_ally: 13, score_enemy: 11, ps: 400, k: 30, d: 3, a: 9, dmg_r: 200, rounds: R("A+ A+ A+ D+ D+ D-") }, even);
-    const refs = selectReferences([...base, star], "アセント");
+    // 成績は全マップの、その試合より前の全履歴で判定する(T-0469)。基準になる過去20試合は別のマップ(ラウンドの記録なし)
+    const past = pastMatches((i) => ({ map: "ヘイヴン", ps: i % 2 ? 110 : 90, k: 10, d: i % 2 ? 9 : 11, a: 5 }));
+    const refs = selectReferences([...past, ...base, star], "アセント");
     const c1 = refs.filter((r) => r.category === 1);
     expect(c1.map((r) => r.point.matchNumber)).toEqual([20, 20]); // 防衛・攻撃それぞれ(候補が1つならどちらにも使う)
     expect(c1.map((r) => r.side).sort()).toEqual(["A", "D"]);

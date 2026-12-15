@@ -117,11 +117,12 @@ describe("Excalidraw のカードに SVG を置く", () => {
   it("画像がない(作れなかった)ときは、これまでどおり、文章の STATS", () => {
     const sc = build();
     expect(sc.elements.some((e) => e.id.startsWith("mmAimg"))).toBe(false);
-    expect(String(sc.elements.find((e) => e.id === "mmAtxt00")!.text)).toContain("PS 120");
+    expect(String(sc.elements.find((e) => e.id === "mmAtxt00")!.text)).toContain(`PS ${groups[0].point.values.ps}`); // 先頭のカードの試合(並びは成績の判定で変わる。T-0469)
   });
   it("cardLines(statsImage=true) は STATS の行を出さない", () => {
-    expect(cardLines(groups[0], undefined, true).join("\n")).not.toContain("PS 120");
-    expect(cardLines(groups[0], undefined, false).join("\n")).toContain("PS 120");
+    const ps = `PS ${groups[0].point.values.ps}`; // 先頭のカードの試合(並びは成績の判定で変わる。T-0469)
+    expect(cardLines(groups[0], undefined, true).join("\n")).not.toContain(ps);
+    expect(cardLines(groups[0], undefined, false).join("\n")).toContain(ps);
   });
   it("書き出しと読み込みの往復で、埋め込みファイルに SVG が入る", () => {
     const md = buildExcalidrawMd(build(images));

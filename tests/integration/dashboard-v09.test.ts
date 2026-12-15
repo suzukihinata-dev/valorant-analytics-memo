@@ -5,6 +5,8 @@ import * as stats from "../../src/graph/stats";
 import * as note from "../../src/core/note";
 import * as team from "../../src/core/team";
 import type { MatchPoint } from "../../src/graph/types";
+import { historicalPerformance } from "../../src/graph/performance-history";
+import { pastMatches } from "../history-helper";
 
 type Fn = (...a: unknown[]) => unknown;
 const fn = (m: unknown, name: string): Fn => (m as Record<string, Fn>)[name];
@@ -19,11 +21,11 @@ describe("v0.9.0 結合", () => {
     expect((fn(aggregate, "categoryMetrics")(pts) as { id: string }[]).map((m) => m.id)).toEqual(expect.arrayContaining(["agent:セージ", "agent:ジェット"]));
   });
   it("成績の判定と絞り込みがつながる", () => {
-    const pts = [100, 100, 100, 100, 500].map((ps, i) => pt(i + 1, { ps, agent: "セージ" }));
-    const perf = fn(stats, "performanceOf")(pts, ["ps"]) as Map<MatchPoint, string>;
-    expect(perf.get(pts[4])).toBe("out");
+    // 成績はその試合より前の全履歴で判定する(T-0469)
+    const pts = [...pastMatches(), ...[100, 100, 100, 100, 500].map((ps, i) => pt(i + 1, { ps, agent: "セージ" }))];
+    expect(historicalPerformance(pts, ["ps"]).get(pts[24])).toBe("out");
     const kept = fn(stats, "applyDashboardFilter")(pts, { range: { kind: "all" }, agents: [], maps: [], performance: "out" }, ["ps"]) as MatchPoint[];
-    expect(kept).toEqual([pts[4]]);
+    expect(kept).toEqual([pts[24]]);
   });
   it("team ブロックがノートの読み書きでつながる", () => {
     const members = [{ name: "Ann", ps: 80, k: 20, d: 10, a: 5 }];

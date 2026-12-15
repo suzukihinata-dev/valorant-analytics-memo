@@ -4,7 +4,8 @@ import { computeDerived } from "../core/scoreboard";
 import type { MatchResult, ParsedScoreboard, ScoreboardValues } from "../core/types";
 import { allMetrics, metricValue } from "../graph/aggregate";
 import { buildRadarModel, type RadarModel } from "../graph/radar";
-import { LOWER_IS_BETTER, classifyCell, metricStats, performanceClass, performanceScores, type Performance } from "../graph/stats";
+import { LOWER_IS_BETTER, classifyCell, metricStats, performanceClass } from "../graph/stats";
+import { chronological, historicalScores, matchKey, type HistoricalPerformance } from "../graph/performance-history";
 import type { MatchPoint } from "../graph/types";
 
 export interface CardModel {
@@ -73,9 +74,9 @@ export interface CompareRow {
 export interface MatchCompare {
   rows: CompareRow[];
   radar: RadarModel;
-  /** この試合の成績(直近10試合の中で、out=アウトパフォーム、under=アンダーパフォーム、even=どちらでもない)。 */
-  performance?: Performance;
-  /** 成績の点数(各指標の「平均との差を標準偏差で数えた値」の足し引きの合計。+1 超でアウト、-1 未満でアンダー。T-0436) */
+  /** この試合の成績(その試合より前の全履歴と比べて、out=アウトパフォーム、under=アンダーパフォーム、even=どちらでもない、unavailable=判定対象外。T-0469)。 */
+  performance?: HistoricalPerformance;
+  /** 成績の点数(各指標の「その試合より前の平均との差を標準偏差で数えた値」の足し引きの合計。+1 超でアウト、-1 未満でアンダー。T-0436・T-0469) */
   performanceScore?: number;
 }
 const COMPARE_METRICS = ["ps", "kd", "dmg_r", "ability_r", "trade_r", "assist_r"];
@@ -87,8 +88,11 @@ export function recentMatches(points: MatchPoint[], path: string, matchNumber: n
   const i = points.findIndex((p) => p.path === path && p.matchNumber === matchNumber);
   return i < 0 ? [] : points.slice(Math.max(0, i - size + 1), i + 1);
 }
-/** この試合と直近の試合の平均の比較表とレーダーのモデル。dayPoints は比較の基準の試合(recentMatches の結果)。path があれば、同じ試合番号の別の Day と取り違えない。 */
-export function buildMatchCompare(dayPoints: MatchPoint[], matchNumber: number, custom: string[] = [], path?: string): MatchCompare {
+/**
+ * この試合と直近の試合の平均の比較表とレーダーのモデル。dayPoints は比較の基準の試合(recentMatches の結果)。path があれば、同じ試合番号の別の Day と取り違えない。
+ * 成績は history(全履歴)で、その試合より前の試合だけを基準に判定する。history がなければ推測せず unavailable(T-0469)。
+ */
+export function buildMatchCompare(dayPoints: MatchPoint[], matchNumber: number, custom: string[] = [], path?: string, history?: MatchPoint[]): MatchCompare {
   const target = dayPoints.find((p) => p.matchNumber === matchNumber && (path === undefined || p.path === path));
   const defs = allMetrics(custom);
   const unknownOf = (id: string, p: MatchPoint | undefined) => (id === "kd" ? ["k", "d"] : [id]).some((k) => p?.values.unknown?.includes(k));
@@ -102,8 +106,9 @@ export function buildMatchCompare(dayPoints: MatchPoint[], matchNumber: number, 
     const strong = c.tone === "good" ? c.strong : c.tone === "bad" ? classifyCell(value, stats, !lower).strong : false; // 悪いほうは、向きを逆にして強く良いなら強く悪い
     return { id, label: defs.find((m) => m.id === id)?.label ?? id, value, dayAvg, diff: value !== null && dayAvg !== null ? value - dayAvg : null, unknown: value === null && unknownOf(id, target), tone: c.tone, strong };
   });
-  const performanceScore = target ? performanceScores(dayPoints, COMPARE_METRICS).get(target) : undefined;
-  const performance = performanceScore === undefined ? undefined : performanceClass(performanceScore);
+  const scored = target && history ? [...historicalScores(chronological(history), COMPARE_METRICS)].find(([p]) => matchKey(p) === matchKey(target)) : undefined;
+  const performanceScore = scored?.[1] ?? undefined;
+  const performance: HistoricalPerformance | undefined = !target ? undefined : performanceScore === undefined ? "unavailable" : performanceClass(performanceScore);
   const radar = buildRadarModel(dayPoints, { metrics: COMPARE_METRICS, recent: 1, match: target ? `${target.path}#${target.matchNumber}` : null }, custom);
   return { rows, performance, ...(performanceScore === undefined ? {} : { performanceScore }), radar: { ...radar, series: radar.series.filter((s) => s.key !== "recent").map((s) => ({ ...s, label: RADAR_LABELS[s.key] ?? s.label })) } };
 }

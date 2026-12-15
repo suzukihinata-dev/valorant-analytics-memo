@@ -249,9 +249,10 @@ export default class MatchMemoPlugin extends Plugin {
       const info = ctx.getSectionInfo(el);
       const owner = [...splitMatches(await this.store.read(ctx.sourcePath))].reverse().find((s) => s.headingLine <= (info?.lineStart ?? -1));
       if (!owner) return;
-      const recent = recentMatches(await collectPoints(this.store, this.settings.folder), ctx.sourcePath, owner.matchNumber);
+      const points = await collectPoints(this.store, this.settings.folder);
+      const recent = recentMatches(points, ctx.sourcePath, owner.matchNumber);
       if (recent.length < 2) return;
-      renderCard(el, buildCardModel(parsed), onEdit, buildMatchCompare(recent, owner.matchNumber, metricNames(this.settings), ctx.sourcePath));
+      renderCard(el, buildCardModel(parsed), onEdit, buildMatchCompare(recent, owner.matchNumber, metricNames(this.settings), ctx.sourcePath, points));
     });
   }
 }

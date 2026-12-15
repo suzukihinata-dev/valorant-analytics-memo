@@ -47,11 +47,13 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
     const header = node("div", "mm-card-header");
     if (resultText) header.append(node("span", "mm-result", resultText));
     for (const t of [orUnknown(h.score, "score"), orUnknown(h.mode, "mode"), orUnknown(h.agent, "agent"), orUnknown(h.map, "map"), orUnknown(h.rank, "rank")]) if (t !== undefined) header.append(node("span", "mm-header-item", t));
-    // この試合の成績(直近10試合との比較。アウトパフォーム/アンダーパフォーム/どちらでもない。REQ-124)
+    // この試合の成績(その試合より前の全試合との比較。アウトパフォーム/アンダーパフォーム/平均的/判定対象外。REQ-124・T-0469)
     if (perf !== undefined) {
-      const badge = node("span", `mm-perf-badge mm-perf-${perf}`, perf === "out" ? "▲ アウトパフォーム" : perf === "under" ? "▼ アンダーパフォーム" : "－ 平均的");
+      const badge = node("span", `mm-perf-badge mm-perf-${perf}`, perf === "out" ? "▲ アウトパフォーム" : perf === "under" ? "▼ アンダーパフォーム" : perf === "even" ? "－ 平均的" : "判定対象外");
       const score = compare?.performanceScore;
-      badge.title = `この試合までの直近10試合の平均と比べた成績(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)。各指標の「平均との差を標準偏差で数えた値」の合計${score === undefined ? "" : ` ${score >= 0 ? "+" : "-"}${Math.abs(score).toFixed(1)}`}(+1 を超えればアウト、-1 を下回ればアンダー)`;
+      badge.title = perf === "unavailable"
+        ? "判定対象外: 最初の20試合、または判定に使える指標(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)がない試合です"
+        : `その試合より前の全試合の平均と比べた成績(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)。各指標の「平均との差を標準偏差で数えた値」の合計${score === undefined ? "" : ` ${score >= 0 ? "+" : "-"}${Math.abs(score).toFixed(1)}`}(+1 を超えればアウト、-1 を下回ればアンダー)`;
       header.append(badge);
     }
     root.append(header);
@@ -818,8 +820,19 @@ function sectionTitle(title: string, sub: string): HTMLElement {
   return h;
 }
 
+type LegendItem = [swatch: "green" | "red" | "gray" | "strong" | "dot" | "tri" | "none", text: string];
+/** 推移グラフの凡例。棒は直近 n 試合の集計(勝敗色・試合の強調なし)、折れ線は試合ごと(T-0467)。 */
+function trendLegendItems(overlay: boolean, kind: "bar" | "line", windowSize: number): LegendItem[] {
+  if (overlay) return kind === "bar"
+    ? [["none", `棒 = 直近${windowSize}試合の平均(その試合を終わりとする期間)。縦線 = 期間内の最小〜最大、横の印 = 中央値`], ["none", "色は特徴量ごと。高さは特徴量ごとに表示期間の最小〜最大を0〜100%にそろえています(小さいほど良い指標は上下反転)。カーソルを載せると実際の値を表示します"]]
+    : [["dot", "大きい点・枠線の棒 = アウトパフォーム(その特徴量が平均より標準偏差1つ分以上良い試合)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"], ["none", "色は特徴量ごと。高さは期間内の最大値を100%にそろえています"]];
+  return kind === "bar"
+    ? [["gray", `灰の棒 = 直近${windowSize}試合の平均(その試合を終わりとする期間)`], ["none", "縦線 = 期間内の最小〜最大、横の印 = 中央値。カーソルを載せると実際の値を表示します"], ["none", "デスなど小さいほど良い指標は、小さい値ほど上に表示します"]]
+    : [["green", "緑 = 勝ち"], ["red", "赤 = 負け"], ["gray", "灰 = 引き分け・結果なし"], ["dot", "大きい点・枠線の棒 = アウトパフォーム(平均より標準偏差1つ分以上良い試合。デス数は少ないほど良い)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"]];
+}
+
 /** 色の凡例(色見本と意味を並べる)。緑・赤の意味を画面に書く。 */
-function legend(items: [swatch: "green" | "red" | "gray" | "strong" | "dot" | "tri" | "none", text: string][]): HTMLElement {
+function legend(items: LegendItem[]): HTMLElement {
   const box = node("div", "mm-legend");
   for (const [sw, text] of items) {
     const item = node("span", "mm-legend-item");
@@ -1367,6 +1380,10 @@ export interface DashboardHandlers {
   onRecord(): void;
 }
 /** ダッシュボード画面(絞り込み・まとめ・棒グラフ・ヒートマップ・色分けの表)を描く。 */
+/** 成績の絞り込みの選択肢(ダッシュボードと一覧表。除くは T-0469 で追加)。 */
+const PERFORMANCE_CHOICES = [["all", "すべて"], ["out", "アウトパフォームのみ"], ["under", "アンダーパフォームのみ"], ["exclude-out", "アウトパフォームを除く"], ["exclude-under", "アンダーパフォームを除く"]] as const;
+/** 指標リストの開閉・検索語・最後に操作した指標。選ぶたびに描き直しても複数選択を続けられるよう、描画先ごとに保つ(T-0467)。 */
+const metricMenuUi = new WeakMap<HTMLElement, { open: boolean; query: string; focus?: string }>();
 export function renderDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardState, ctx: DashboardContext, handlers: DashboardHandlers): void {
   keepScroll(el, () => drawDashboard(el, points, state, ctx, handlers));
 }
@@ -1490,13 +1507,13 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
     const { missing: _drop, ...rest } = f;
     emit({ filter: { ...rest, performance, ...(next ? { missing: next } : {}) } });
   }));
-  // 成績(選んでいる推移の特徴量で判定する)
+  // 成績(選んでいる推移の特徴量で、その試合より前の全試合を基準に判定する。T-0469)
   const perf = filterRow("perf", "成績");
-  for (const [v, label] of [["all", "すべて"], ["out", "アウトパフォームのみ"], ["under", "アンダーパフォームのみ"]] as const) {
+  for (const [v, label] of PERFORMANCE_CHOICES) {
     filterChip(perf, label, performance === v, ["perf", v], () => emitFilter({ performance: v }));
   }
   const basis = state.trend.metrics.map((id) => metricLabel(id, custom)).join("・");
-  perf.append(node("span", "mm-filter-note", basis === "" ? "判定する特徴量を推移で選んでください" : `判定: ${basis}(各特徴量の平均との差を標準偏差で数えて足し引きし、合計が +1 を超えればアウト、-1 を下回ればアンダー)`));
+  perf.append(node("span", "mm-filter-note", basis === "" ? "判定する特徴量を推移で選んでください" : `判定: ${basis}(その試合より前の全試合の平均との差を標準偏差で数えて足し引きし、合計が +1 を超えればアウト、-1 を下回ればアンダー。最初の20試合は判定対象外で、「除く」では残ります)`));
   filterBox.prepend(sectionTitle("絞り込み", "分析する試合を選びます。まとめ・推移・ヒートマップに効きます"));
 
   // まとめ
@@ -1520,16 +1537,73 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
 
   // 特徴量ごとの棒グラフ(並べる・重ね合わせ)
   const trend = node("div", "mm-dash-trend");
-  trend.append(sectionTitle("特徴量ごとの推移", "試合ごとの値の変化。平均より大きく良かった試合を強調します"));
-  const chips = node("div", "mm-chips");
+  trend.append(sectionTitle("特徴量ごとの推移", (state.trend.kind ?? "bar") === "bar"
+    ? `各試合までの直近${state.trend.windowSize ?? 5}試合の平均と、その期間の最小・最大・中央値`
+    : "試合ごとの値の変化。平均より大きく良かった試合を強調します"));
+  const windowInput = node("input", "mm-trend-window") as HTMLInputElement;
+  windowInput.type = "number";
+  windowInput.setAttribute("aria-label", "平均する試合数");
+  windowInput.value = String(state.trend.windowSize ?? 5);
+  windowInput.min = "1";
+  windowInput.step = "1";
+  const windowError = node("span", "mm-trend-window-error");
+  windowError.setAttribute("role", "status");
+  windowInput.addEventListener("change", () => {
+    const value = Number(windowInput.value);
+    if (Number.isInteger(value) && value > 0) { windowError.textContent = ""; emit({ trend: { ...state.trend, windowSize: value } }); }
+    else windowError.textContent = "1以上の整数を入力してください";
+  });
+  const metricButton = node("button", "mm-trend-metric-button", "表示する指標");
+  metricButton.setAttribute("aria-label", "表示する指標");
+  metricButton.setAttribute("aria-expanded", "false");
+  const windowLabel = node("label", "mm-trend-window-label", "平均する試合数");
+  windowLabel.append(windowInput);
+  const controls = node("div", "mm-trend-controls");
+  controls.append(windowLabel, windowError, metricButton);
+  trend.append(controls);
+  const ui = metricMenuUi.get(el) ?? { open: false, query: "" };
+  metricMenuUi.set(el, ui);
+  const menu = node("div", "mm-trend-metric-menu");
+  menu.hidden = !ui.open;
+  metricButton.setAttribute("aria-expanded", String(ui.open));
+  const search = node("input", "mm-trend-metric-search") as HTMLInputElement;
+  search.type = "search";
+  search.setAttribute("aria-label", "指標を検索");
+  search.value = ui.query;
+  const chips = node("div", "mm-chips mm-trend-metric-list");
   for (const m of defs) {
     const on = state.trend.metrics.includes(m.id);
     const chip = node("button", `mm-chip${on ? " mm-on" : ""}`, m.label);
     chip.dataset.metric = m.id;
-    chip.addEventListener("click", () => emit({ trend: { ...state.trend, metrics: on ? state.trend.metrics.filter((x) => x !== m.id) : [...state.trend.metrics, m.id] } }));
+    chip.setAttribute("aria-pressed", String(on));
+    chip.addEventListener("click", () => { ui.focus = m.id; emit({ trend: { ...state.trend, metrics: on ? state.trend.metrics.filter((x) => x !== m.id) : [...state.trend.metrics, m.id] } }); });
     chips.append(chip);
   }
-  trend.append(chips);
+  const applySearch = () => {
+    const query = search.value.trim().toLocaleLowerCase();
+    chips.querySelectorAll<HTMLButtonElement>("button").forEach((chip) => { chip.hidden = !(chip.textContent ?? "").toLocaleLowerCase().includes(query); });
+  };
+  applySearch();
+  search.addEventListener("input", () => { ui.query = search.value; applySearch(); });
+  const setOpen = (open: boolean) => {
+    ui.open = open;
+    menu.hidden = !open;
+    metricButton.setAttribute("aria-expanded", String(open));
+  };
+  metricButton.addEventListener("click", () => {
+    setOpen(menu.hidden);
+    if (!menu.hidden) search.focus();
+  });
+  menu.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") { setOpen(false); metricButton.focus(); }
+  });
+  if (ui.open) {
+    // 描き直したあとも、最後に選んだ指標(なければ検索欄)にフォーカスを戻す
+    const target = (ui.focus ? chips.querySelector<HTMLButtonElement>(`button[data-metric="${CSS.escape(ui.focus)}"]`) : null) ?? search;
+    queueMicrotask(() => target.focus({ preventScroll: true }));
+  }
+  menu.append(search, chips);
+  trend.append(menu);
   const toggle = node("button", "mm-overlay-toggle", state.trend.overlay ? "並べる" : "重ね合わせ");
   toggle.addEventListener("click", () => emit({ trend: { ...state.trend, overlay: !state.trend.overlay } }));
   const trendKind = state.trend.kind ?? "bar";
@@ -1548,15 +1622,13 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
     remove: (name) => setTemplates("trend", (state.templates?.trend ?? []).filter((x) => x.name !== name) as NamedView<never>[]),
     save: (name) => setTemplates("trend", upsertNamed(state.templates?.trend, name, state.trend) as NamedView<never>[]),
   }));
-  trend.append(legend(state.trend.overlay
-    ? [["dot", "大きい点・枠線の棒 = アウトパフォーム(その特徴量が平均より標準偏差1つ分以上良い試合)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"], ["none", "色は特徴量ごと。高さは期間内の最大値を100%にそろえています"]]
-    : [["green", "緑 = 勝ち"], ["red", "赤 = 負け"], ["gray", "灰 = 引き分け・結果なし"], ["dot", "大きい点・枠線の棒 = アウトパフォーム(平均より標準偏差1つ分以上良い試合。デス数は少ないほど良い)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"]]));
+  trend.append(legend(trendLegendItems(state.trend.overlay, trendKind, state.trend.windowSize ?? 5)));
   const chartWidth = w === 0 ? 600 : Math.max(300, w - 16);
   if (state.trend.metrics.length === 0) {
     trend.append(node("p", "mm-empty", "特徴量を選んでください"));
   } else if (state.trend.overlay) {
     const box = node("div", "mm-overlay");
-    box.innerHTML = renderOverlaySvg(buildOverlayModel(filtered, state.trend.metrics, { width: chartWidth, kind: trendKind, highlight: true }, custom));
+    box.innerHTML = renderOverlaySvg(buildOverlayModel(filtered, state.trend.metrics, { width: chartWidth, kind: trendKind, highlight: true, history: all, ...(trendKind === "bar" ? { windowSize: state.trend.windowSize ?? 5 } : {}) }, custom));
     trend.append(box);
   } else {
     const charts = node("div", "mm-charts");
@@ -1565,7 +1637,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
       card.dataset.metric = id;
       card.append(node("div", "mm-chart-title", defs.find((m) => m.id === id)?.label ?? id));
       const holder = node("div", "mm-chart");
-      holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: trendKind, highlight: true }));
+      holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: trendKind, highlight: true, history: all, ...(trendKind === "bar" ? { windowSize: state.trend.windowSize ?? 5 } : {}) }));
       card.append(holder);
       charts.append(card);
     }
@@ -1586,7 +1658,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
   trend.addEventListener("mouseover", (e) => dim(metricAt(e)));
   trend.addEventListener("mouseout", (e) => { if (metricAt(e) !== null) dim(null); });
   trend.addEventListener("click", (e) => {
-    const c = (e.target as Element).closest?.("rect.mm-bar[data-path], rect.mm-overlay-bar[data-path], circle.mm-dot[data-path], polygon.mm-tri[data-path], polygon.mm-overlay-tri[data-path], circle.mm-dot-ring[data-path], circle.mm-overlay-dot[data-path], circle.mm-overlay-dot-ring[data-path]") as SVGElement | null;
+    const c = (e.target as Element).closest?.("rect.mm-bar[data-path], rect.mm-bar-hit[data-path], rect.mm-overlay-bar[data-path], rect.mm-overlay-hit[data-path], circle.mm-dot[data-path], polygon.mm-tri[data-path], polygon.mm-overlay-tri[data-path], circle.mm-dot-ring[data-path], circle.mm-overlay-dot[data-path], circle.mm-overlay-dot-ring[data-path]") as SVGElement | null;
     if (c) handlers.onOpenMatch(c.getAttribute("data-path") ?? "", Number(c.getAttribute("data-match")));
   });
   root.append(trend);
@@ -1699,7 +1771,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
 
   // 色分けの表
   const tf = state.table.filter;
-  const tableRows = applyTableFilter(filtered, tf, state.table.metrics);
+  const tableRows = applyTableFilter(filtered, tf, state.table.metrics, all);
   const tableBox = node("div", "mm-dash-table");
   tableBox.append(sectionTitle("試合の一覧", "平均との差で色分けします"));
   const tChecks = node("div", "mm-chips");
@@ -1747,13 +1819,13 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
     tfResult.append(chip);
   }
   const tfPerf = tfRow("perf", "成績");
-  for (const [v, label] of [["all", "すべて"], ["out", "アウトパフォームのみ"], ["under", "アンダーパフォームのみ"]] as const) {
+  for (const [v, label] of PERFORMANCE_CHOICES) {
     const chip = node("button", `mm-chip${(tf?.performance ?? "all") === v ? " mm-on" : ""}`, label);
     chip.dataset.perf = v;
     chip.addEventListener("click", () => setTf({ performance: v }));
     tfPerf.append(chip);
   }
-  tfPerf.append(node("span", "mm-filter-note", "表の特徴量で判定"));
+  tfPerf.append(node("span", "mm-filter-note", "表の特徴量で、その試合より前の全試合を基準に判定(最初の20試合は判定対象外)"));
   tfRow("missing", "欠損値").append(missingEditor(tf?.missing, condDefs, (next) => setTf({ missing: next })));
   tfRow("cond", "条件").append(conditionEditor(tf?.conditions ?? [], condDefs, (next) => setTf({ conditions: next })));
   tableBox.append(tfBox);
