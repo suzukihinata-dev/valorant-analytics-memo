@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chronological, historicalPerformance, performanceOfMatch } from "../../src/graph/performance-history";
+import { chronological, filterHistoricalPerformance, historicalPerformance, performanceOfMatch, type HistoricalPerformance } from "../../src/graph/performance-history";
 import type { MatchPoint } from "../../src/graph/types";
 import type { ScoreboardValues } from "../../src/core/types";
 
@@ -65,5 +65,17 @@ describe("historicalPerformance(T-0469)", () => {
     expect(performanceOfMatch(perf, copy(bad))).toBe("under");
     expect(performanceOfMatch(perf, copy(day2[0]))).toBe("unavailable"); // Day 1 の1戦目(同じ試合番号の Day 2 とは別)
     expect(performanceOfMatch(perf, pt(9, { ps: 100 }, 5))).toBe("unavailable");
+  });
+  it("成績の絞り込み: 除くは指定した成績だけ除いて対象外と平均的を残し、のみは指定した成績だけ残す", () => {
+    const [u, o, d, e] = [pt(1, {}), pt(2, {}), pt(3, {}), pt(4, {})];
+    const perf = new Map<MatchPoint, HistoricalPerformance>([[u, "unavailable"], [o, "out"], [d, "under"], [e, "even"]]);
+    const list = [u, o, d, e];
+    expect(filterHistoricalPerformance(list, perf, "all")).toEqual(list);
+    expect(filterHistoricalPerformance(list, perf, "out")).toEqual([o]);
+    expect(filterHistoricalPerformance(list, perf, "under")).toEqual([d]);
+    expect(filterHistoricalPerformance(list, perf, "exclude-out")).toEqual([u, d, e]);
+    expect(filterHistoricalPerformance(list, perf, "exclude-under")).toEqual([u, o, e]);
+    const copies = list.map((p) => ({ ...p })); // 表示対象が別のオブジェクトでも対応付ける
+    expect(filterHistoricalPerformance(copies, perf, "out")).toEqual([copies[1]]);
   });
 });
