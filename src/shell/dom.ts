@@ -1527,14 +1527,17 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
   windowInput.value = String(state.trend.windowSize ?? 5);
   windowInput.min = "1";
   windowInput.step = "1";
+  const windowError = node("span", "mm-trend-window-error");
+  windowError.setAttribute("role", "status");
   windowInput.addEventListener("change", () => {
     const value = Number(windowInput.value);
-    if (Number.isInteger(value) && value > 0) emit({ trend: { ...state.trend, windowSize: value } });
+    if (Number.isInteger(value) && value > 0) { windowError.textContent = ""; emit({ trend: { ...state.trend, windowSize: value } }); }
+    else windowError.textContent = "1以上の整数を入力してください";
   });
   const metricButton = node("button", "mm-trend-metric-button", "表示する指標");
   metricButton.setAttribute("aria-label", "表示する指標");
   metricButton.setAttribute("aria-expanded", "false");
-  trend.append(windowInput, metricButton);
+  trend.append(windowInput, windowError, metricButton);
   const menu = node("div", "mm-trend-metric-menu");
   menu.hidden = true;
   const search = node("input", "mm-trend-metric-search") as HTMLInputElement;
