@@ -165,7 +165,7 @@ flowchart LR
   classDef split fill:#fff1e5,stroke:#bc4c00,stroke-dasharray:4 3,color:#762c00
   i242["✓ T-0242 · REQ<br/>ダッシュボードと特徴量(棒グラフ・相関ヒートマップ・特…"]:::done
   i243["✓ T-0243 · BD<br/>ダッシュボードと特徴量(統計・相関・式・重ね合わせ・画…"]:::done
-  i459["T-0459 · BD<br/>グラフの試合数ごとの集計と指標選択 UI の設計変更"]:::ready
+  i459["T-0459 · BD<br/>グラフの試合数ごとの集計と指標選択 UI の設計変更<br/>@suzukihinata-dev"]:::doing
   i245["✓ T-0245 · DD<br/>統計・相関・色分け・式・期間・ダッシュボードの状態"]:::done
   i246["✓ T-0246 · DD<br/>重ね合わせの棒グラフ"]:::done
   i247["✓ T-0247 · DD<br/>ダッシュボード画面・特徴量の UI・表の色分け"]:::done
