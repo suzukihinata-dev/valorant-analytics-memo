@@ -1650,7 +1650,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
   trend.addEventListener("mouseover", (e) => dim(metricAt(e)));
   trend.addEventListener("mouseout", (e) => { if (metricAt(e) !== null) dim(null); });
   trend.addEventListener("click", (e) => {
-    const c = (e.target as Element).closest?.("rect.mm-bar[data-path], rect.mm-overlay-bar[data-path], rect.mm-overlay-hit[data-path], circle.mm-dot[data-path], polygon.mm-tri[data-path], polygon.mm-overlay-tri[data-path], circle.mm-dot-ring[data-path], circle.mm-overlay-dot[data-path], circle.mm-overlay-dot-ring[data-path]") as SVGElement | null;
+    const c = (e.target as Element).closest?.("rect.mm-bar[data-path], rect.mm-bar-hit[data-path], rect.mm-overlay-bar[data-path], rect.mm-overlay-hit[data-path], circle.mm-dot[data-path], polygon.mm-tri[data-path], polygon.mm-overlay-tri[data-path], circle.mm-dot-ring[data-path], circle.mm-overlay-dot[data-path], circle.mm-overlay-dot-ring[data-path]") as SVGElement | null;
     if (c) handlers.onOpenMatch(c.getAttribute("data-path") ?? "", Number(c.getAttribute("data-match")));
   });
   root.append(trend);
