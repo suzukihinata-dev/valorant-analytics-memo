@@ -1589,7 +1589,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
     trend.append(node("p", "mm-empty", "特徴量を選んでください"));
   } else if (state.trend.overlay) {
     const box = node("div", "mm-overlay");
-    box.innerHTML = renderOverlaySvg(buildOverlayModel(filtered, state.trend.metrics, { width: chartWidth, kind: trendKind, highlight: true }, custom));
+    box.innerHTML = renderOverlaySvg(buildOverlayModel(filtered, state.trend.metrics, { width: chartWidth, kind: trendKind, highlight: true, ...(trendKind === "bar" ? { windowSize: state.trend.windowSize ?? 5 } : {}) }, custom));
     trend.append(box);
   } else {
     const charts = node("div", "mm-charts");

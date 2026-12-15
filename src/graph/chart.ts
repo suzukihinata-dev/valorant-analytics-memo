@@ -244,6 +244,7 @@ export interface OverlayBar {
   outperform?: boolean;
   /** アンダーパフォーム(折れ線で逆三角に描く)。 */
   underperform?: boolean;
+  range?: { minY: number; maxY: number; medianY: number };
 }
 export interface OverlayModel {
   width: number;
@@ -259,10 +260,10 @@ export interface OverlayModel {
 const OVERLAY_COLORS = ["var(--color-blue)", "var(--color-orange)", "var(--color-green)", "var(--color-purple)", "var(--color-red)", "var(--color-cyan)", "var(--color-yellow)", "var(--color-pink)"];
 
 /** 重ね合わせの棒グラフのモデル。各特徴量は、期間内の自分の最大値を100%にする。 */
-export function buildOverlayModel(points: MatchPoint[], metrics: MetricId[], options: { width: number; kind?: "bar" | "line"; highlight?: boolean }, custom: string[] = []): OverlayModel {
+export function buildOverlayModel(points: MatchPoint[], metrics: MetricId[], options: { width: number; kind?: "bar" | "line"; highlight?: boolean; windowSize?: number }, custom: string[] = []): OverlayModel {
   const { width } = options;
-  const flags = options.highlight ? metrics.map((id) => outperformFlags(points, id)) : null;
-  const uflags = options.highlight ? metrics.map((id) => underperformFlags(points, id)) : null;
+  const flags = options.highlight && options.windowSize === undefined ? metrics.map((id) => outperformFlags(points, id)) : null;
+  const uflags = options.highlight && options.windowSize === undefined ? metrics.map((id) => underperformFlags(points, id)) : null;
   const { height, padL, padR, padT, padB } = CHART_LAYOUT;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
@@ -270,6 +271,11 @@ export function buildOverlayModel(points: MatchPoint[], metrics: MetricId[], opt
   const series = metrics.map((id, i) => ({ id, label: defs.find((m) => m.id === id)?.label ?? id, color: OVERLAY_COLORS[i % OVERLAY_COLORS.length] }));
   const n = points.length;
   const maxOf = metrics.map((id) => Math.max(0, ...points.map((p) => metricValue(p, id) ?? 0)));
+  const windows = options.windowSize === undefined ? null : metrics.map((id) => buildTrendWindows(points, id, options.windowSize!));
+  const bounds = windows?.map((ws) => {
+    const values = ws.flatMap((w) => w.min === null || w.max === null ? [] : [w.min, w.max]);
+    return values.length ? { min: Math.min(...values), max: Math.max(...values) } : null;
+  });
   const slot = n <= 1 ? plotW : plotW / n;
   const groupW = Math.max(6, Math.min(60, slot * 0.8));
   const barW = Math.max(2, groupW / Math.max(metrics.length, 1));
@@ -278,10 +284,19 @@ export function buildOverlayModel(points: MatchPoint[], metrics: MetricId[], opt
     const cx = n <= 1 ? padL + plotW / 2 : padL + slot * (i + 0.5);
     const left = cx - (barW * metrics.length) / 2;
     metrics.forEach((id, j) => {
-      const v = metricValue(p, id);
-      if (v === null || maxOf[j] <= 0) return;
-      const h = (Math.max(0, v) / maxOf[j]) * plotH;
-      bars.push({ x: left + barW * j, y: padT + plotH - h, width: barW, height: h, metric: id, label: p.label, value: v, tooltip: `${p.label} / ${series[j].label} ${Math.round(v * 100) / 100}`, path: p.path, matchNumber: p.matchNumber, color: series[j].color, index: i, cx, ...(flags ? { outperform: flags[j][i] } : {}), ...(uflags ? { underperform: uflags[j][i] } : {}) });
+      const win = windows?.[j][i];
+      const v = win ? win.mean : metricValue(p, id);
+      if (v === null || (!windows && maxOf[j] <= 0)) return;
+      const bound = bounds?.[j];
+      const fraction = (value: number) => {
+        if (!bound) return Math.max(0, value) / maxOf[j];
+        const f = bound.max === bound.min ? 0.5 : (value - bound.min) / (bound.max - bound.min);
+        return LOWER_IS_BETTER.includes(id) ? 1 - f : f;
+      };
+      const at = (value: number) => padT + plotH * (1 - fraction(value));
+      const h = fraction(v) * plotH;
+      const tooltip = win && win.min !== null && win.max !== null && win.median !== null ? `${points[Math.max(0, i - options.windowSize! + 1)].label}〜${p.label} / ${series[j].label} / ${win.count}試合 / 平均 ${formatTick(v)} / 最小 ${formatTick(win.min)} / 最大 ${formatTick(win.max)} / 中央値 ${formatTick(win.median)}` : `${p.label} / ${series[j].label} ${Math.round(v * 100) / 100}`;
+      bars.push({ x: left + barW * j, y: padT + plotH - h, width: barW, height: h, metric: id, label: p.label, value: v, tooltip, path: p.path, matchNumber: p.matchNumber, color: series[j].color, index: i, cx, ...(flags ? { outperform: flags[j][i] } : {}), ...(uflags ? { underperform: uflags[j][i] } : {}), ...(win && win.min !== null && win.max !== null && win.median !== null ? { range: { minY: at(win.min), maxY: at(win.max), medianY: at(win.median) } } : {}) });
     });
   });
   const yAt = (f: number) => padT + plotH * (1 - f);
@@ -334,6 +349,11 @@ export function renderOverlaySvg(model: OverlayModel): string {
       }
     } else for (const b of model.bars) {
       out.push(`<rect class="mm-overlay-bar${b.outperform ? " mm-overlay-bar-out" : ""}"${b.outperform ? ' stroke="var(--text-normal)" stroke-width="2"' : ""} x="${num(b.x)}" y="${num(b.y)}" width="${num(b.width)}" height="${num(b.height)}" fill="${b.color}" data-metric="${esc(b.metric)}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></rect>`);
+      if (b.range) {
+        const x = b.x + b.width / 2;
+        out.push(`<line class="mm-window-range" x1="${num(x)}" x2="${num(x)}" y1="${num(b.range.minY)}" y2="${num(b.range.maxY)}" stroke="var(--text-normal)" pointer-events="none"/>`);
+        out.push(`<line class="mm-window-median" x1="${num(x - 4)}" x2="${num(x + 4)}" y1="${num(b.range.medianY)}" y2="${num(b.range.medianY)}" stroke="var(--text-normal)" stroke-width="2" pointer-events="none"/>`);
+      }
     }
   }
   out.push('<g class="mm-overlay-legend">');
