@@ -1,7 +1,7 @@
 /** キャンバスに置く「参考になる戦い」(防衛5・攻撃5)の選び方。T-0345。合致する試合がなければ、最も条件の近い試合を出す(T-0415) */
 import { summarizeRounds } from "../core/rounds";
 import { strengthOf } from "../graph/aggregate";
-import { performanceOf } from "../graph/stats";
+import { chronological, historicalPerformance } from "../graph/performance-history";
 import type { MatchPoint } from "../graph/types";
 
 export type RefSide = "D" | "A";
@@ -36,7 +36,7 @@ const PERF_METRICS = ["ps", "kd", "dmg_r", "ability_r"];
 export function selectReferences(points: MatchPoint[], map: string, options: RefOptions = {}): RefEntry[] {
   const balance = options.balancePct ?? 10;
   const bigDiff = options.bigDiff ?? 6;
-  const perf = performanceOf(points, PERF_METRICS); // 全マップの試合を基準にした成績
+  const perf = historicalPerformance(chronological(points), PERF_METRICS); // 全マップの、その試合より前の全試合を基準にした成績(T-0469)
   // AFK(サイド別。実装側が管理する項目)。昔の手入力の特徴量 AFK(サイド不明)は、平均的からは外すが、不利とも言わない
   const afkNet = (p: MatchPoint) => (p.values.afk_enemy ?? 0) - (p.values.afk_ally ?? 0); // 正なら自軍に有利
   const legacyAfk = (p: MatchPoint) => p.values.afk_ally === undefined && p.values.afk_enemy === undefined && (p.values.custom.AFK ?? 0) > 0;
@@ -54,7 +54,8 @@ export function selectReferences(points: MatchPoint[], map: string, options: Ref
     const byAfk = afkNet(p) < 0 ? 0 : 1 + afkNet(p);
     return Math.min(byPs, byAfk);
   };
-  const perfGap = (p: MatchPoint, want: "out" | "under") => { const x = perf.get(p); return x === want ? 0 : x === "even" || x === undefined ? 1 : 2; };
+  // 判定対象外(先頭20試合など)は平均的と同じく一致にしない(逆の成績よりは近い)
+  const perfGap = (p: MatchPoint, want: "out" | "under") => { const x = perf.get(p); return x === want ? 0 : x === "out" || x === "under" ? 2 : 1; };
   const winDiffGap = (p: MatchPoint) => Math.max(0, bigDiff - diff(p)) / bigDiff;
   const loseDiffGap = (p: MatchPoint) => Math.max(0, diff(p) + bigDiff) / bigDiff;
   const gap: Record<RefCategory, (p: MatchPoint) => number> = {
