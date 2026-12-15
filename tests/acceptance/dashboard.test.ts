@@ -50,10 +50,11 @@ describe("F8 ダッシュボード", () => {
     const over = mount(pts, state({ trend: { metrics: ["ps", "dmg_r"], overlay: true } }));
     expect(over.querySelectorAll(".mm-dash-trend .mm-chart-card")).toHaveLength(0);
     const bars = Array.from(over.querySelectorAll(".mm-dash-trend .mm-overlay rect.mm-overlay-bar"));
-    expect(bars).toHaveLength(5);
+    expect(bars).toHaveLength(6); // 欠損の試合も窓に有効値があれば描く
     const h = (m: string) => bars.filter((b) => b.getAttribute("data-metric") === m).map((b) => Number(b.getAttribute("height")));
-    expect(Math.max(...h("ps"))).toBeCloseTo(Math.max(...h("dmg_r")), 5); // 各特徴量の最大が100%
-    expect(h("ps")[0] / h("ps")[1]).toBeCloseTo(0.5, 2);
+    expect(Math.max(...h("ps"))).toBeCloseTo(Math.max(...h("dmg_r")), 5);
+    expect(h("ps")[0]).toBe(0); // 各指標の最小値を0%に正規化
+    expect(h("ps")[1]).toBeGreaterThan(0);
     expect(bars[0].querySelector("title")?.textContent).toContain("PS");
     // 切り替えの操作は onState に渡る
     const states: unknown[] = [];
