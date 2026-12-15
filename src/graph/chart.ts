@@ -1,6 +1,6 @@
 /** 指標ごとの SVG 折れ線グラフ(REQ-055, 060)。 */
 import { allMetrics, metricValue } from "./aggregate";
-import { LOWER_IS_BETTER, classifyCell, metricStats } from "./stats";
+import { LOWER_IS_BETTER } from "./stats";
 import { buildTrendWindows } from "./trend-windows";
 import { chronological, historicalMetricMarks, matchKey, type MetricMark } from "./performance-history";
 import type { ChartModel, MatchPoint, MetricId } from "./types";
