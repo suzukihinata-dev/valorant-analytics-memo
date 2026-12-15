@@ -30,6 +30,14 @@ describe("renderDashboard(T-0247)", () => {
     expect(m.el.querySelector('input[aria-label="平均する試合数"]')).not.toBeNull();
     expect(m.el.querySelector('button[aria-label="表示する指標"]')).not.toBeNull();
   });
+  it("試合数の入力欄は見えるラベル付きで、指標リストのボタンと1つの操作行にまとまる(T-0467)", () => {
+    const row = q<HTMLElement>(mount().el, ".mm-dash-trend .mm-trend-controls");
+    const label = row.querySelector("label");
+    expect(label?.textContent).toContain("平均する試合数");
+    expect(label?.querySelector('input[aria-label="平均する試合数"]')).not.toBeNull();
+    expect(row.querySelector('button[aria-label="表示する指標"]')).not.toBeNull();
+    expect(row.querySelector(".mm-trend-window-error")).not.toBeNull();
+  });
   it("試合数が未指定(旧設定)なら入力欄に初期値5を出す(T-0467)", () => {
     expect(q<HTMLInputElement>(mount().el, 'input[aria-label="平均する試合数"]').value).toBe("5");
     expect(q<HTMLInputElement>(mount(P, ST({ trend: { metrics: ["ps"], overlay: false, windowSize: 9 } })).el, 'input[aria-label="平均する試合数"]').value).toBe("9");
