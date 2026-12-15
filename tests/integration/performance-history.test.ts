@@ -20,7 +20,7 @@ describe("過去の試合を基準にした成績判定", () => {
     expect(a.get(points[20])).toBe("out");
     expect(b.get(points[20])).toBe(a.get(points[20]));
   });
-  it.fails("除外では未判定を残し、指定した成績だけを除く [T-0469]", () => {
+  it("除外では未判定を残し、指定した成績だけを除く", () => {
     const result = new Map([[points[0], "unavailable"], [points[20], "out"], [points[21], "under"]] as const);
     expect(filterHistoricalPerformance([points[0], points[20], points[21]], result, "exclude-out")).toEqual([points[0], points[21]]);
     expect(filterHistoricalPerformance([points[0], points[20], points[21]], result, "exclude-under")).toEqual([points[0], points[20]]);

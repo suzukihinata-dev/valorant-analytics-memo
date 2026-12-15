@@ -67,7 +67,11 @@ export function performanceOfMatch(performance: ReadonlyMap<MatchPoint, Historic
   return index.get(matchKey(target)) ?? "unavailable";
 }
 
-/** 算出済みの成績により表示候補を絞る。 */
-export function filterHistoricalPerformance(_points: MatchPoint[], _performance: ReadonlyMap<MatchPoint, HistoricalPerformance>, _filter: HistoricalPerformanceFilter): MatchPoint[] {
-  throw new Error("Not implemented: T-0464");
+/** 算出済みの成績により表示候補を絞る。除く(exclude-*)は指定した成績だけ除き、対象外と平均的を残す。のみ(out・under)は指定した成績だけ残す。 */
+export function filterHistoricalPerformance(points: MatchPoint[], performance: ReadonlyMap<MatchPoint, HistoricalPerformance>, filter: HistoricalPerformanceFilter): MatchPoint[] {
+  if (filter === "all") return points;
+  const of = (p: MatchPoint) => performance.get(p) ?? performanceOfMatch(performance, p);
+  if (filter === "exclude-out") return points.filter((p) => of(p) !== "out");
+  if (filter === "exclude-under") return points.filter((p) => of(p) !== "under");
+  return points.filter((p) => of(p) === filter);
 }
