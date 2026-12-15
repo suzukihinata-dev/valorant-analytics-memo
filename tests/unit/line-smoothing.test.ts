@@ -74,6 +74,7 @@ describe("均した折れ線", () => {
     expect(svg).toMatch(/<polygon class="mm-window-band" data-metric="ps"[^>]*pointer-events="none"/);
     expect(svg).toMatch(/<polygon class="mm-window-band" data-metric="dmg_r"/);
     expect(svg.match(/<line class="mm-window-median"/g)).toHaveLength(10);
+    expect(svg).toMatch(/<line class="mm-window-median" data-metric="dmg_r"[^>]*stroke="var\(--color-orange\)"/); // どの指標の中央値か色で分かる
     expect(svg).not.toContain("mm-overlay-dot-ring");
   });
 });
