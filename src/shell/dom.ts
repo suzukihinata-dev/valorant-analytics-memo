@@ -1524,7 +1524,13 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
   const windowInput = node("input", "mm-trend-window") as HTMLInputElement;
   windowInput.type = "number";
   windowInput.setAttribute("aria-label", "平均する試合数");
-  windowInput.value = "5";
+  windowInput.value = String(state.trend.windowSize ?? 5);
+  windowInput.min = "1";
+  windowInput.step = "1";
+  windowInput.addEventListener("change", () => {
+    const value = Number(windowInput.value);
+    if (Number.isInteger(value) && value > 0) emit({ trend: { ...state.trend, windowSize: value } });
+  });
   const metricButton = node("button", "mm-trend-metric-button", "表示する指標");
   metricButton.setAttribute("aria-label", "表示する指標");
   trend.append(windowInput, metricButton);

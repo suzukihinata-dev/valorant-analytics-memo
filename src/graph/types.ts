@@ -121,7 +121,7 @@ export interface ChartModel {
 }
 
 /** ダッシュボードの設定の一部(推移・ヒートマップ・表)。 */
-export type TrendSettings = { metrics: MetricId[]; overlay: boolean; /** 棒か折れ線か。なければ棒(T-0266 で追加) */ kind?: ChartKind };
+export type TrendSettings = { metrics: MetricId[]; overlay: boolean; windowSize?: number; /** 棒か折れ線か。なければ棒(T-0266 で追加) */ kind?: ChartKind };
 export type HeatmapSettings = { metrics: MetricId[]; /** 信頼区間の水準(%)。なければオフ(T-0289 で追加) */ confidence?: number; /** 非表示にした特徴量の組(pairKey)。なければなし(T-0289 で追加) */ hidden?: string[] };
 export type TableSettings = { metrics: MetricId[]; /** 一覧表だけのフィルター(T-0291 で追加) */ filter?: TableFilter };
 /** ページ全体の設定(絞り込み・推移・ヒートマップ・表)。名前を付けて保存する(REQ-122)。 */
