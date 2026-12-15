@@ -25,6 +25,19 @@ const q = <E extends Element>(el: Element, sel: string) => el.querySelector(sel)
 const fire = (e: Element, type: string) => e.dispatchEvent(new Event(type, { bubbles: true }));
 
 describe("renderDashboard(T-0247)", () => {
+  it("「均す」ボタンを折れ線のときだけ出し、押下状態を示し、押すと smooth を反転して通知する(T-0480)", () => {
+    const toggle = (el: Element) => el.querySelector<HTMLButtonElement>('.mm-dash-trend button.mm-smooth-toggle[aria-label="均す"]');
+    expect(toggle(mount().el)).toBeNull(); // 棒(既定)では出さない
+    const off = mount(P, ST({ trend: { metrics: ["ps"], overlay: false, kind: "line" } }));
+    expect(toggle(off.el)?.getAttribute("aria-pressed")).toBe("false");
+    toggle(off.el)!.click();
+    expect(off.states.at(-1)?.trend.smooth).toBe(true);
+    const on = mount(P, ST({ trend: { metrics: ["ps"], overlay: true, kind: "line", smooth: true } }));
+    expect(toggle(on.el)?.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle(on.el)!.classList.contains("mm-on")).toBe(true);
+    toggle(on.el)!.click();
+    expect(on.states.at(-1)?.trend.smooth).toBe(false);
+  });
   it("推移の試合数と指標リストを開く操作を表示する", () => {
     const m = mount();
     expect(m.el.querySelector('input[aria-label="平均する試合数"]')).not.toBeNull();
