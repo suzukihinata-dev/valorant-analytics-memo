@@ -57,6 +57,18 @@ describe("renderChartSvg の棒グラフ(T-0215)", () => {
     }
     expect(renderChartSvg(model).match(/mm-window-range/g)).toHaveLength(2);
   });
+  it("集計棒: 高さ0の棒(平均が0など)も描画域の高さの当たり判定で終点の試合を示す(T-0467)", () => {
+    const points = [0, 10].map((ps, i) => ({ day: 1, matchNumber: i + 1, path: "Day 1.md", label: `D1-${i + 1}`, values: { custom: {}, ps } }));
+    const model = buildChartModel(points, "ps", { width: 600, movingAverage: false, kind: "bar", windowSize: 1 });
+    expect(model.bars[0].height).toBe(0);
+    const s = renderChartSvg(model);
+    const hits = s.match(/<rect class="mm-bar-hit"[^>]*>/g) ?? [];
+    expect(hits).toHaveLength(2);
+    expect(hits[0]).toContain('data-match="1"');
+    expect(hits[0]).toContain('data-path="Day 1.md"');
+    expect(hits[0]).toContain(`height="${CHART_LAYOUT.height - CHART_LAYOUT.padT - CHART_LAYOUT.padB}"`);
+    expect(s.match(/<rect class="mm-bar /g)).toHaveLength(2);
+  });
   const bars = (vals: [number, "VICTORY" | "DEFEAT" | "DRAW" | undefined][]) =>
     renderChartSvg(buildChartModel(vals.map(([acs, r], i) => pt(i + 1, acs, r)), "acs", { width: 600, movingAverage: false, kind: "bar" }));
   it("棒を rect.mm-bar で描き、結果のクラス・data-path・data-match・title が付く。点は描かない", () => {
