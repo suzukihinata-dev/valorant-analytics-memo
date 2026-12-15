@@ -16,4 +16,37 @@ describe("historicalPerformance(T-0469)", () => {
     expect(r.get(p21)).toBe("out");
     expect(r.get(p22)).toBe("even");
   });
+  it("未来の試合を足しても、過去の試合の判定は変わらない", () => {
+    const p21 = pt(21, { ps: 100 });
+    const before = historicalPerformance([...base, p21], ["ps"]).get(p21);
+    expect(historicalPerformance([...base, p21, pt(22, { ps: 1000 }), pt(23, { ps: -1000 })], ["ps"]).get(p21)).toBe(before);
+  });
+  it("対象の値がない・過去の有効値が2つ未満・標準偏差0の指標は合計に加えず、使える指標だけで判定する", () => {
+    const hist = base.map((p, i) => ({ ...p, values: { ...p.values, k: 7, a: i === 0 ? 3 : undefined } })); // k は全部同じ(標準偏差0)、a は有効値1つ
+    const target = pt(21, { ps: 25, k: 100, a: 100 }); // ps だけ使う: (25-15)/5=2 → アウト
+    expect(historicalPerformance([...hist, target], ["ps", "k", "a", "dmg_r"]).get(target)).toBe("out");
+    const noPs = pt(21, { k: 100, a: 100 });
+    expect(historicalPerformance([...hist, noPs], ["ps", "k", "a", "dmg_r"]).get(noPs)).toBe("unavailable");
+  });
+  it("指標がなければ対象外、空の履歴は空", () => {
+    const p21 = pt(21, { ps: 100 });
+    expect(historicalPerformance([...base, p21], []).get(p21)).toBe("unavailable");
+    expect(historicalPerformance([], ["ps"]).size).toBe(0);
+  });
+  it("複数の指標は標準化した差の合計で判定し、+1 ちょうど・-1 ちょうどは平均的", () => {
+    const hist = base.map((p, i) => ({ ...p, values: { ...p.values, k: i % 2 ? 10 : 20 } })); // k も平均15・標準偏差5
+    const judge = (v: Partial<ScoreboardValues>) => { const t = pt(21, v); return historicalPerformance([...hist, t], ["ps", "k"]).get(t); };
+    expect(judge({ ps: 22.5, k: 15 })).toBe("out"); // +1.5
+    expect(judge({ ps: 20, k: 15 })).toBe("even"); // +1 ちょうど
+    expect(judge({ ps: 10, k: 15 })).toBe("even"); // -1 ちょうど
+    expect(judge({ ps: 10, k: 12.5 })).toBe("under"); // -1.5
+    expect(judge({ ps: 25, k: 5 })).toBe("even"); // +2 と -2 で打ち消す
+  });
+  it("小さいほど良い指標(デス)は小さい値を良い向きとして数える", () => {
+    const hist = base.map((p, i) => ({ ...p, values: { custom: {}, d: i % 2 ? 10 : 20 } }));
+    const few = pt(21, { d: 5 });
+    const many = pt(21, { d: 25 });
+    expect(historicalPerformance([...hist, few], ["d"]).get(few)).toBe("out");
+    expect(historicalPerformance([...hist, many], ["d"]).get(many)).toBe("under");
+  });
 });
