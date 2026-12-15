@@ -14,3 +14,7 @@ it("欠損を除いて集計し、有効値がない窓は null を返す", () =
   expect(result[0]).toMatchObject({ count: 0, mean: null, min: null, max: null, median: null });
   expect(result[3]).toMatchObject({ count: 2, mean: 20, min: 10, max: 30, median: 20 });
 });
+
+it("試合数が正の整数でなければ拒否する", () => {
+  for (const count of [0, -1, 1.5, NaN, Infinity]) expect(() => buildTrendWindows(points, "ps", count)).toThrow();
+});
