@@ -1378,6 +1378,8 @@ export interface DashboardHandlers {
   onRecord(): void;
 }
 /** ダッシュボード画面(絞り込み・まとめ・棒グラフ・ヒートマップ・色分けの表)を描く。 */
+/** 指標リストの開閉・検索語・最後に操作した指標。選ぶたびに描き直しても複数選択を続けられるよう、描画先ごとに保つ(T-0467)。 */
+const metricMenuUi = new WeakMap<HTMLElement, { open: boolean; query: string; focus?: string }>();
 export function renderDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardState, ctx: DashboardContext, handlers: DashboardHandlers): void {
   keepScroll(el, () => drawDashboard(el, points, state, ctx, handlers));
 }
@@ -1551,32 +1553,47 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
   metricButton.setAttribute("aria-label", "表示する指標");
   metricButton.setAttribute("aria-expanded", "false");
   trend.append(windowInput, windowError, metricButton);
+  const ui = metricMenuUi.get(el) ?? { open: false, query: "" };
+  metricMenuUi.set(el, ui);
   const menu = node("div", "mm-trend-metric-menu");
-  menu.hidden = true;
+  menu.hidden = !ui.open;
+  metricButton.setAttribute("aria-expanded", String(ui.open));
   const search = node("input", "mm-trend-metric-search") as HTMLInputElement;
   search.type = "search";
   search.setAttribute("aria-label", "指標を検索");
+  search.value = ui.query;
   const chips = node("div", "mm-chips mm-trend-metric-list");
   for (const m of defs) {
     const on = state.trend.metrics.includes(m.id);
     const chip = node("button", `mm-chip${on ? " mm-on" : ""}`, m.label);
     chip.dataset.metric = m.id;
     chip.setAttribute("aria-pressed", String(on));
-    chip.addEventListener("click", () => emit({ trend: { ...state.trend, metrics: on ? state.trend.metrics.filter((x) => x !== m.id) : [...state.trend.metrics, m.id] } }));
+    chip.addEventListener("click", () => { ui.focus = m.id; emit({ trend: { ...state.trend, metrics: on ? state.trend.metrics.filter((x) => x !== m.id) : [...state.trend.metrics, m.id] } }); });
     chips.append(chip);
   }
-  search.addEventListener("input", () => {
+  const applySearch = () => {
     const query = search.value.trim().toLocaleLowerCase();
     chips.querySelectorAll<HTMLButtonElement>("button").forEach((chip) => { chip.hidden = !(chip.textContent ?? "").toLocaleLowerCase().includes(query); });
-  });
+  };
+  applySearch();
+  search.addEventListener("input", () => { ui.query = search.value; applySearch(); });
+  const setOpen = (open: boolean) => {
+    ui.open = open;
+    menu.hidden = !open;
+    metricButton.setAttribute("aria-expanded", String(open));
+  };
   metricButton.addEventListener("click", () => {
-    menu.hidden = !menu.hidden;
-    metricButton.setAttribute("aria-expanded", String(!menu.hidden));
+    setOpen(menu.hidden);
     if (!menu.hidden) search.focus();
   });
   menu.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") { menu.hidden = true; metricButton.setAttribute("aria-expanded", "false"); metricButton.focus(); }
+    if (event.key === "Escape") { setOpen(false); metricButton.focus(); }
   });
+  if (ui.open) {
+    // 描き直したあとも、最後に選んだ指標(なければ検索欄)にフォーカスを戻す
+    const target = (ui.focus ? chips.querySelector<HTMLButtonElement>(`button[data-metric="${CSS.escape(ui.focus)}"]`) : null) ?? search;
+    queueMicrotask(() => target.focus({ preventScroll: true }));
+  }
   menu.append(search, chips);
   trend.append(menu);
   const toggle = node("button", "mm-overlay-toggle", state.trend.overlay ? "並べる" : "重ね合わせ");
