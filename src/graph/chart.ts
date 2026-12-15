@@ -1,7 +1,7 @@
 /** 指標ごとの SVG 折れ線グラフ(REQ-055, 060)。 */
 import { allMetrics, metricValue } from "./aggregate";
 import { LOWER_IS_BETTER } from "./stats";
-import { buildTrendWindows } from "./trend-windows";
+import { buildTrendWindows, type TrendWindow } from "./trend-windows";
 import { chronological, historicalMetricMarks, matchKey, type MetricMark } from "./performance-history";
 import type { ChartModel, MatchPoint, MetricId } from "./types";
 
@@ -97,6 +97,10 @@ function computeBarAxis(values: number[]): { min: number; max: number; ticks: nu
   return { min, max, ticks: [min, (min + max) / 2, max] };
 }
 
+/** 集計した窓の吹き出し(期間・有効件数・平均・最小・最大・中央値)。 */
+function windowTooltip(points: MatchPoint[], i: number, windowSize: number, win: TrendWindow, mean: number): string {
+  return `${points[Math.max(0, i - windowSize + 1)].label}〜${points[i].label} / ${win.count}試合 / 平均 ${formatTick(mean)} / 最小 ${formatTick(win.min!)} / 最大 ${formatTick(win.max!)} / 中央値 ${formatTick(win.median!)}`;
+}
 function buildBarModel(points: MatchPoint[], metric: MetricId, width: number, highlight = false, windowSize?: number, history?: MatchPoint[]): ChartModel {
   const { height, padL, padR, padT, padB } = CHART_LAYOUT;
   const plotW = width - padL - padR;
@@ -139,7 +143,9 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
   const n = points.length;
-  const vals = points.map((p) => metricValue(p, metric));
+  // 均す(windowSize あり)ときは、各試合を終点とする直近 windowSize 試合の平均を点にする(T-0480)
+  const windows = options.windowSize === undefined ? null : buildTrendWindows(points, metric, options.windowSize);
+  const vals = windows ? windows.map((w) => w.mean) : points.map((p) => metricValue(p, metric));
   const present = vals.filter((v): v is number => v !== null);
   const axis = computeAxis(present);
   const xAt = (i: number) => (n <= 1 ? padL + plotW / 2 : padL + (i * plotW) / (n - 1));
@@ -161,13 +167,18 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
     const x = xAt(i);
     const y = yAt(v);
     run.push({ x, y });
+    const win = windows?.[i];
+    if (win) {
+      dots.push({ x, y, label: p.label, tooltip: windowTooltip(points, i, options.windowSize!, win, v), path: p.path, matchNumber: p.matchNumber });
+      return;
+    }
     dots.push({ x, y, result: p.values.result, label: p.label, tooltip: tooltipOf(p), path: p.path, matchNumber: p.matchNumber, ...(flags ? { outperform: flags[i] } : {}), ...(uflags ? { underperform: uflags[i] } : {}) });
   });
   if (run.length > 0) segments.push(run);
 
   const avg = present.length > 0 ? present.reduce((a, b) => a + b, 0) / present.length : null;
   let movingAverage: ChartModel["movingAverage"] = null;
-  if (options.movingAverage && n >= 5) {
+  if (options.movingAverage && !windows && n >= 5) {
     movingAverage = [];
     for (let i = 4; i < n; i++) {
       const win = vals.slice(i - 4, i + 1).filter((v): v is number => v !== null);

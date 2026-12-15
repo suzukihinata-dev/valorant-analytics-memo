@@ -11,8 +11,8 @@ describe("均した折れ線", () => {
   it("各窓の平均を点にし、吹き出しに期間・有効件数・平均・最小・最大・中央値を出し、終点の試合を指す", () => {
     const m = buildChartModel(points, "ps", { ...LINE, windowSize: 3 });
     expect(m.dots).toHaveLength(5);
-    expect(m.dots[4].tooltip).toBe("D1-3〜D1-5 / 3試合 / 平均 190 / 最小 30 / 最大 500 / 中央値 40");
-    expect(m.dots[1].tooltip).toBe("D1-1〜D1-2 / 2試合 / 平均 15 / 最小 10 / 最大 20 / 中央値 15");
+    expect(m.dots[4].tooltip).toBe("D1-3〜D1-5 / 3試合 / 平均 190.0 / 最小 30.0 / 最大 500.0 / 中央値 40.0");
+    expect(m.dots[1].tooltip).toBe("D1-1〜D1-2 / 2試合 / 平均 15.0 / 最小 10.0 / 最大 20.0 / 中央値 15.0");
     expect([m.dots[4].path, m.dots[4].matchNumber, m.dots[4].result]).toEqual(["Day 1.md", 5, undefined]);
     expect(m.dots[4].y).toBeLessThan(m.dots[0].y); // 平均 190 は 平均 10 より上
     expect(m.movingAverage).toBeNull();
