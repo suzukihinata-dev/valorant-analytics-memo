@@ -5,6 +5,7 @@ import { applyDashboardFilter, performanceOf } from "../../src/graph/stats";
 import { loadDashboardState } from "../../src/graph/refresh";
 import { renderDashboard } from "../../src/shell/dom";
 import type { DashboardState, MatchPoint } from "../../src/graph/types";
+import { pastMatches } from "../history-helper";
 
 const pt = (day: number, n: number, v: object): MatchPoint => ({ day, matchNumber: n, path: `試合メモ/Day ${day}.md`, label: `D${day}-${n}`, values: { custom: {}, ...v } as MatchPoint["values"] });
 // セージ: PS 100×4 と 500(突出)。ジェット1試合。
@@ -12,6 +13,8 @@ const pts = [
   ...[100, 100, 100, 100, 500].map((ps, i) => pt(1, i + 1, { ps, d: ps === 500 ? 2 : 10, agent: "セージ", map: "アセント", result: "VICTORY" })),
   pt(2, 1, { ps: 100, d: 10, agent: "ジェット", map: "ヘイヴン", result: "DEFEAT" }),
 ];
+// 判定の基準になる過去20試合(T-0469。別のエージェント・マップ)
+const history = pastMatches((i) => ({ ps: i % 2 ? 110 : 90, d: i % 2 ? 11 : 9, agent: "レイズ", map: "バインド" }));
 const ST = (over: Partial<DashboardState> = {}): DashboardState => ({
   filter: { range: { kind: "all" }, agents: [], maps: [], performance: "all" },
   trend: { metrics: ["ps"], overlay: false }, heatmap: { metrics: ["ps", "d"] }, table: { metrics: ["ps"] }, ...over,
@@ -37,17 +40,17 @@ describe("performanceOf", () => {
   });
 });
 describe("applyDashboardFilter", () => {
-  it("期間・ピック・ステージで絞った試合で平均を出し、そのうえで成績で絞る", () => {
+  it("成績は絞り込む前の全履歴(その試合より前)で判定し、期間・ピック・ステージで絞ったうえで成績で絞る(T-0469)", () => {
     const f = (performance: "all" | "out" | "under", agents: string[] = [], maps: string[] = []) =>
-      applyDashboardFilter(pts, { range: { kind: "all" }, agents, maps, performance }, ["ps"]).map((p) => p.label);
-    expect(f("all")).toHaveLength(6);
+      applyDashboardFilter([...history, ...pts], { range: { kind: "all" }, agents, maps, performance }, ["ps"]).map((p) => p.label);
+    expect(f("all")).toHaveLength(26);
     expect(f("out", ["セージ"])).toEqual(["D1-5"]);
     expect(f("under", ["セージ"])).toEqual([]);
     expect(f("all", ["ジェット"])).toEqual(["D2-1"]);
     expect(f("all", [], ["アセント"])).toHaveLength(5);
   });
   it("performance がなければ all と同じ", () => {
-    expect(applyDashboardFilter(pts, { range: { kind: "all" }, agents: [], maps: [] }, ["ps"])).toHaveLength(6);
+    expect(applyDashboardFilter([...history, ...pts], { range: { kind: "all" }, agents: [], maps: [] }, ["ps"])).toHaveLength(26);
   });
 });
 describe("保存した絞り込みの読み込み", () => {
@@ -60,10 +63,10 @@ describe("保存した絞り込みの読み込み", () => {
   });
 });
 describe("絞り込みの画面", () => {
-  const mount = (st = ST()) => {
+  const mount = (st = ST(), points = pts) => {
     const states: DashboardState[] = [];
     const el = document.createElement("div");
-    renderDashboard(el, pts, st, { customMetrics: [], derived: [] }, { onState: (s) => states.push(s), onOpenMatch() {}, onRecord() {} });
+    renderDashboard(el, points, st, { customMetrics: [], derived: [] }, { onState: (s) => states.push(s), onOpenMatch() {}, onRecord() {} });
     return { el, states };
   };
   const row = (el: Element, r: string) => el.querySelector(`.mm-filter-row[data-row="${r}"]`) as HTMLElement;
@@ -105,7 +108,7 @@ describe("絞り込みの画面", () => {
     expect(r.states.at(-1)?.filter.range).toEqual({ kind: "recent", count: 2 });
   });
   it("成績の絞り込みは、選んでいる推移の特徴量で判定し、その旨を書く", () => {
-    const { el } = mount(ST({ filter: { range: { kind: "all" }, agents: ["セージ"], maps: [], performance: "out" } }));
+    const { el } = mount(ST({ filter: { range: { kind: "all" }, agents: ["セージ"], maps: [], performance: "out" } }), [...history, ...pts]);
     expect(el.querySelectorAll(".mm-dash-table tbody tr")).toHaveLength(1);
     expect(row(el, "perf").textContent).toContain("PS"); // 判定に使う特徴量
   });

@@ -6,6 +6,7 @@ import { applyTableFilter } from "../../src/graph/stats";
 import { defaultDashboard, loadDashboardState, saveDashboardState } from "../../src/graph/refresh";
 import { renderDashboard } from "../../src/shell/dom";
 import type { DashboardState, MatchPoint } from "../../src/graph/types";
+import { pastMatches } from "../history-helper";
 
 const pt = (n: number, v: object, custom: Record<string, number> = {}): MatchPoint => ({ day: 1, matchNumber: n, path: "p.md", label: `D1-${n}`, values: { custom, ...v } as MatchPoint["values"] });
 const pts = [
@@ -50,16 +51,18 @@ describe("applyTableFilter", () => {
   it("結果・条件・成績で絞る(成績は表の特徴量で判定)", () => {
     expect(labels(applyTableFilter(pts, { results: ["VICTORY"] }, ["ps"]))).toEqual(["D1-1", "D1-4", "D1-5"]);
     expect(labels(applyTableFilter(pts, { conditions: [{ metric: "ps", op: "<=", value: 90 }] }, ["ps"]))).toEqual(["D1-2", "D1-3", "D1-5"]);
-    expect(labels(applyTableFilter(pts, { performance: "out" }, ["ps"]))).toEqual(["D1-4"]);
+    const history = pastMatches(); // 成績は表に出す試合より前の全履歴で判定する(T-0469)
+    expect(labels(applyTableFilter(pts, { performance: "out" }, ["ps"], [...history, ...pts]))).toEqual(["D1-4"]);
+    expect(labels(applyTableFilter(pts, { performance: "out" }, ["ps"]))).toEqual([]); // 履歴が20試合に満たなければ判定対象外
     expect(applyTableFilter(pts, undefined, ["ps"])).toHaveLength(6);
   });
 });
 
 const ST = (over: Partial<DashboardState> = {}): DashboardState => ({ ...defaultDashboard(), table: { metrics: ["ps"] }, ...over });
-function mount(st: DashboardState, ctx = { customMetrics: ["AFK"], derived: [] as { name: string; formula: string }[] }) {
+function mount(st: DashboardState, ctx = { customMetrics: ["AFK"], derived: [] as { name: string; formula: string }[] }, points = pts) {
   const states: DashboardState[] = [];
   const el = document.createElement("div");
-  renderDashboard(el, pts, st, ctx, { onState: (s) => states.push(s), onOpenMatch() {}, onRecord() {} });
+  renderDashboard(el, points, st, ctx, { onState: (s) => states.push(s), onOpenMatch() {}, onRecord() {} });
   return { el, states };
 }
 const row = (el: Element, scope: string, r: string) => el.querySelector(`${scope} .mm-filter-row[data-row="${r}"]`) as HTMLElement;
@@ -133,7 +136,7 @@ describe("試合の一覧表のフィルター", () => {
     expect(states.at(-1)?.table.filter?.conditions).toHaveLength(1);
   });
   it("成績の絞り込みは、表の特徴量で判定する", () => {
-    expect(rowsCount(mount(ST({ table: { metrics: ["ps"], filter: { performance: "out" } } })).el)).toBe(1);
+    expect(rowsCount(mount(ST({ table: { metrics: ["ps"], filter: { performance: "out" } } }), undefined, [...pastMatches(), ...pts]).el)).toBe(1);
   });
 });
 describe("保存", () => {
