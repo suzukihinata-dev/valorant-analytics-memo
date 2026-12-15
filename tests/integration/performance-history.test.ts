@@ -29,7 +29,7 @@ describe("過去の試合を基準にした成績判定", () => {
     const flat = points.map((p, i) => ({ ...p, values: { ...p.values, ps: i < 20 ? 10 : 100 } }));
     expect(historicalPerformance(flat, ["ps"]).get(flat[20])).toBe("unavailable");
   });
-  it.fails("グラフも先頭20試合は強調せず21試合目を過去との比較で強調する [T-0469]", () => {
+  it("グラフも先頭20試合は強調せず21試合目を過去との比較で強調する", () => {
     const dots = buildChartModel(points, "ps", { width: 600, movingAverage: false, kind: "line", highlight: true }).dots;
     expect(dots.slice(0, 20).every((d) => !d.outperform && !d.underperform)).toBe(true);
     expect(dots[20].outperform).toBe(true);

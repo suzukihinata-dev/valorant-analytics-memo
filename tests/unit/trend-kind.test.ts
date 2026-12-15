@@ -5,19 +5,29 @@ import { buildChartModel, buildOverlayModel, renderChartSvg, renderOverlaySvg } 
 import { loadDashboardState, saveDashboardState } from "../../src/graph/refresh";
 import { renderDashboard } from "../../src/shell/dom";
 import type { DashboardState, MatchPoint } from "../../src/graph/types";
+import { pastMatches } from "../history-helper";
 
 const pt = (n: number, v: object): MatchPoint => ({ day: 1, matchNumber: n, path: "試合メモ/Day 1.md", label: `D1-${n}`, values: { custom: {}, ...v } as MatchPoint["values"] });
 // PS は最後だけ突出、デスは最後だけ極端に少ない(小さいほうが良い)
 const pts = [100, 100, 100, 100, 500].map((ps, i) => pt(i + 1, { ps, d: i === 4 ? 2 : 10, dmg_r: ps / 2, result: "VICTORY", agent: "セージ" }));
+// 強調はその試合より前の全履歴の同じ指標で判定し、先頭20試合は判定対象外(T-0469)。基準になる過去20試合を履歴の前に置く
+const past = pastMatches((i) => ({ ps: i % 2 ? 110 : 90, d: i % 2 ? 11 : 9, dmg_r: i % 2 ? 55 : 45, result: "VICTORY", agent: "セージ" }));
+const history = [...past, ...pts];
 const W = { width: 600, movingAverage: false };
 
 describe("buildChartModel の highlight", () => {
   it("折れ線: 平均より標準偏差1つ分以上良い点だけ outperform", () => {
-    expect(buildChartModel(pts, "ps", { ...W, kind: "line", highlight: true }).dots.map((d) => d.outperform)).toEqual([false, false, false, false, true]);
+    expect(buildChartModel(pts, "ps", { ...W, kind: "line", highlight: true, history }).dots.map((d) => d.outperform)).toEqual([false, false, false, false, true]);
   });
   it("棒: 同じ判定。デス数は小さいほうが良いので、少ない試合が outperform", () => {
-    expect(buildChartModel(pts, "ps", { ...W, kind: "bar", highlight: true }).bars.map((b) => b.outperform)).toEqual([false, false, false, false, true]);
-    expect(buildChartModel(pts, "d", { ...W, kind: "bar", highlight: true }).bars.map((b) => b.outperform)).toEqual([false, false, false, false, true]);
+    expect(buildChartModel(pts, "ps", { ...W, kind: "bar", highlight: true, history }).bars.map((b) => b.outperform)).toEqual([false, false, false, false, true]);
+    expect(buildChartModel(pts, "d", { ...W, kind: "bar", highlight: true, history }).bars.map((b) => b.outperform)).toEqual([false, false, false, false, true]);
+  });
+  it("表示する試合が履歴の一部でも、履歴の過去の値で判定する。履歴がなければ表示する試合を履歴とし、20試合に満たなければ強調しない(T-0469)", () => {
+    expect(buildChartModel(pts.slice(3), "ps", { ...W, kind: "line", highlight: true, history }).dots.map((d) => d.outperform)).toEqual([false, true]);
+    expect(buildChartModel(pts, "ps", { ...W, kind: "line", highlight: true }).dots.some((d) => d.outperform || d.underperform)).toBe(false);
+    const flat = [...pastMatches((i) => ({ ps: 100 + 0 * i })), ...pts]; // 過去の値がすべて同じ(標準偏差0)
+    expect(buildChartModel(pts, "ps", { ...W, kind: "line", highlight: true, history: flat }).dots.some((d) => d.outperform || d.underperform)).toBe(false);
   });
   it("highlight なし(スコアの推移の画面)では印を付けない", () => {
     expect(buildChartModel(pts, "ps", { ...W, kind: "line" }).dots.every((d) => !d.outperform)).toBe(true);
@@ -31,7 +41,7 @@ describe("buildChartModel の highlight", () => {
 describe("renderChartSvg の強調", () => {
   const svg = (kind: "line" | "bar") => {
     const el = document.createElement("div");
-    el.innerHTML = renderChartSvg(buildChartModel(pts, "ps", { ...W, kind, highlight: true }));
+    el.innerHTML = renderChartSvg(buildChartModel(pts, "ps", { ...W, kind, highlight: true, history }));
     return el;
   };
   it("折れ線の点は半径5、アウトパフォームは8で mm-dot-out", () => {
@@ -47,7 +57,7 @@ describe("renderChartSvg の強調", () => {
   });
 });
 describe("重ね合わせ", () => {
-  const model = (kind?: "bar" | "line") => buildOverlayModel(pts, ["ps", "dmg_r"], { width: 600, kind, highlight: true });
+  const model = (kind?: "bar" | "line") => buildOverlayModel(pts, ["ps", "dmg_r"], { width: 600, kind, highlight: true, history });
   it("バー: 棒に outperform が付く(特徴量ごとの判定)", () => {
     const m = model();
     expect(m.kind).toBe("bar");
@@ -72,14 +82,14 @@ describe("重ね合わせ", () => {
 });
 describe("ダッシュボード", () => {
   const ST = (kind?: "bar" | "line", overlay = false): DashboardState => ({
-    filter: { range: { kind: "all" }, agents: [], maps: [], performance: "all" },
+    filter: { range: { kind: "day", day: 1 }, agents: [], maps: [], performance: "all" }, // 過去20試合(Day 0)は表示しないが、判定の基準にする
     trend: { metrics: ["ps"], overlay, ...(kind ? { kind } : {}) }, heatmap: { metrics: ["ps", "k"] }, table: { metrics: ["ps"] },
   });
   const mount = (st: DashboardState) => {
     const states: DashboardState[] = [];
     const opened: [string, number][] = [];
     const el = document.createElement("div");
-    renderDashboard(el, pts, st, { customMetrics: [], derived: [] }, { onState: (s) => states.push(s), onOpenMatch: (p, n) => opened.push([p, n]), onRecord() {} });
+    renderDashboard(el, history, st, { customMetrics: [], derived: [] }, { onState: (s) => states.push(s), onOpenMatch: (p, n) => opened.push([p, n]), onRecord() {} });
     return { el, states, opened };
   };
   it("初期は棒。切り替えボタン(棒グラフ・折れ線グラフ)で kind を変える", () => {

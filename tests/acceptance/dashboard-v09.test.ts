@@ -57,7 +57,9 @@ describe("v0.9.0 ダッシュボードの改善", () => {
   });
 
   it("REQ-112 棒と折れ線を切り替えられ、アウトパフォームの点が大きい", () => {
-    const line = mount(five, state({ trend: { metrics: ["ps"], overlay: false, kind: "line" } }));
+    // 強調はその試合より前の全履歴で判定する(T-0469)。基準になる過去20試合(Day 0)は表示しない
+    const past = pastMatches((i) => ({ ps: i % 2 ? 110 : 90, result: "VICTORY", agent: "セージ", map: "アセント" }));
+    const line = mount([...past, ...five], state({ filter: { range: { kind: "day", day: 1 }, agents: [], maps: [] }, trend: { metrics: ["ps"], overlay: false, kind: "line" } }));
     const radii = Array.from(line.querySelectorAll(".mm-chart-card circle.mm-dot")).map((c) => Number(c.getAttribute("r")));
     expect(radii).toHaveLength(5);
     expect(radii.slice(0, 4).every((x) => x === 5)).toBe(true);
