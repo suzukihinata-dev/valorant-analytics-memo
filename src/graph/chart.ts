@@ -205,6 +205,8 @@ export function renderChartSvg(model: ChartModel): string {
       const kind = b.result === "VICTORY" ? "win" : b.result === "DEFEAT" ? "loss" : "draw";
       const color = kind === "win" ? "var(--color-green)" : kind === "loss" ? "var(--color-red)" : "var(--text-muted)";
       const outline = b.outperform ? ' stroke="var(--text-normal)" stroke-width="2"' : "";
+      // 集計棒は高さ0もありうるので、描画域の高さの透明な当たり判定を下に敷く(終点の試合へ移動できるように)
+      if (b.range) out.push(`<rect class="mm-bar-hit" x="${num(b.x)}" y="${num(CHART_LAYOUT.padT)}" width="${num(b.width)}" height="${num(height - CHART_LAYOUT.padT - CHART_LAYOUT.padB)}" fill="transparent" pointer-events="all" data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></rect>`);
       out.push(`<rect class="mm-bar mm-bar-${kind}${b.outperform ? " mm-bar-out" : ""}" x="${num(b.x)}" y="${num(b.y)}" width="${num(b.width)}" height="${num(b.height)}" fill="${color}"${outline} data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></rect>`);
       if (b.range) {
         const cx = b.x + b.width / 2;
