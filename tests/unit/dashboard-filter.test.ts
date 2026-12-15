@@ -49,6 +49,13 @@ describe("applyDashboardFilter", () => {
     expect(f("all", ["ジェット"])).toEqual(["D2-1"]);
     expect(f("all", [], ["アセント"])).toHaveLength(5);
   });
+  it("除くは指定した成績だけを除き、判定対象外(先頭20試合)と平均的を残す(T-0469)", () => {
+    const f = (performance: "exclude-out" | "exclude-under") => applyDashboardFilter([...history, ...pts], { range: { kind: "all" }, agents: [], maps: [], performance }, ["ps"]).map((p) => p.label);
+    expect(f("exclude-out")).toHaveLength(25);
+    expect(f("exclude-out")).not.toContain("D1-5");
+    expect(f("exclude-out")).toContain("D0-1");
+    expect(f("exclude-under")).toHaveLength(26);
+  });
   it("performance がなければ all と同じ", () => {
     expect(applyDashboardFilter([...history, ...pts], { range: { kind: "all" }, agents: [], maps: [] }, ["ps"])).toHaveLength(26);
   });
@@ -58,6 +65,8 @@ describe("保存した絞り込みの読み込み", () => {
   it("performance を保つ。壊れた値は all にする", async () => {
     const f = { range: { kind: "all" }, agents: [], maps: [] };
     expect((await load({ ...f, performance: "out" })).filter.performance).toBe("out");
+    expect((await load({ ...f, performance: "exclude-out" })).filter.performance).toBe("exclude-out");
+    expect((await load({ ...f, performance: "exclude-under" })).filter.performance).toBe("exclude-under");
     expect((await load({ ...f, performance: "zzz" })).filter.performance).toBe("all");
     expect((await load(f)).filter.performance).toBe("all");
   });
@@ -76,7 +85,7 @@ describe("絞り込みの画面", () => {
     expect(["period", "pick", "stage", "perf"].map((r) => row(el, r).querySelector(".mm-filter-label")?.textContent)).toEqual(["期間", "ピック", "ステージ", "成績"]);
     expect(Array.from(row(el, "pick").querySelectorAll("button.mm-chip")).map((b) => b.textContent)).toEqual(["セージ", "ジェット"]);
     expect(Array.from(row(el, "stage").querySelectorAll("button.mm-chip")).map((b) => b.textContent)).toEqual(["アセント", "ヘイヴン"]);
-    expect(Array.from(row(el, "perf").querySelectorAll("button.mm-chip")).map((b) => b.textContent)).toEqual(["すべて", "アウトパフォームのみ", "アンダーパフォームのみ"]);
+    expect(Array.from(row(el, "perf").querySelectorAll("button.mm-chip")).map((b) => b.textContent)).toEqual(["すべて", "アウトパフォームのみ", "アンダーパフォームのみ", "アウトパフォームを除く", "アンダーパフォームを除く"]);
     expect(chip(row(el, "perf"), '[data-perf="all"]').classList.contains("mm-on")).toBe(true);
   });
   it("チップを押すと onState に新しい filter が渡り、選択中のチップは mm-on", () => {
@@ -87,6 +96,8 @@ describe("絞り込みの画面", () => {
     expect(m.states.at(-1)?.filter.maps).toEqual(["ヘイヴン"]);
     chip(row(m.el, "perf"), '[data-perf="out"]').click();
     expect(m.states.at(-1)?.filter.performance).toBe("out");
+    chip(row(m.el, "perf"), '[data-perf="exclude-under"]').click();
+    expect(m.states.at(-1)?.filter.performance).toBe("exclude-under");
     const on = mount(ST({ filter: { range: { kind: "all" }, agents: ["セージ"], maps: [], performance: "all" } }));
     expect(chip(row(on.el, "pick"), '[data-value="セージ"]').classList.contains("mm-on")).toBe(true);
     chip(row(on.el, "pick"), '[data-value="セージ"]').click(); // もう一度押すと外れる
@@ -111,6 +122,8 @@ describe("絞り込みの画面", () => {
     const { el } = mount(ST({ filter: { range: { kind: "all" }, agents: ["セージ"], maps: [], performance: "out" } }), [...history, ...pts]);
     expect(el.querySelectorAll(".mm-dash-table tbody tr")).toHaveLength(1);
     expect(row(el, "perf").textContent).toContain("PS"); // 判定に使う特徴量
+    expect(row(el, "perf").textContent).toContain("その試合より前"); // 過去の試合だけを基準にする(T-0469)
+    expect(row(el, "perf").textContent).toContain("最初の20試合は判定対象外");
   });
   it("試合数(N / 全M試合)と、条件をリセットのボタン", () => {
     const { el, states } = mount(ST({ filter: { range: { kind: "recent", count: 3 }, agents: ["セージ"], maps: ["アセント"], performance: "out" } }));

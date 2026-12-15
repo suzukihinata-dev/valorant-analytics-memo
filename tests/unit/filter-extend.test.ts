@@ -132,11 +132,24 @@ describe("試合の一覧表のフィルター", () => {
     expect(states.at(-1)?.table.filter).toEqual({ results: ["DEFEAT"] });
     (row(el, tf, "perf").querySelector('button[data-perf="out"]') as HTMLElement).click();
     expect(states.at(-1)?.table.filter?.performance).toBe("out");
+    (row(el, tf, "perf").querySelector('button[data-perf="exclude-out"]') as HTMLElement).click(); // T-0469
+    expect(states.at(-1)?.table.filter?.performance).toBe("exclude-out");
+    expect(row(el, tf, "perf").textContent).toContain("アンダーパフォームを除く");
+    expect(row(el, tf, "perf").textContent).toContain("その試合より前");
     (row(el, tf, "cond").querySelector("button.mm-cond-add") as HTMLElement).click();
     expect(states.at(-1)?.table.filter?.conditions).toHaveLength(1);
   });
   it("成績の絞り込みは、表の特徴量で判定する", () => {
     expect(rowsCount(mount(ST({ table: { metrics: ["ps"], filter: { performance: "out" } } }), undefined, [...pastMatches(), ...pts]).el)).toBe(1);
+  });
+});
+describe("保存(成績の除く。T-0469)", () => {
+  it("表と絞り込みの「除く」を保存・復元する", async () => {
+    let data: Record<string, unknown> = {};
+    const s = { load: async () => data, save: async (d: Record<string, unknown>) => { data = d; } };
+    const saved = ST({ filter: { ...F, performance: "exclude-under" }, table: { metrics: ["ps"], filter: { performance: "exclude-out" } } });
+    await saveDashboardState(s, saved);
+    expect(await loadDashboardState(s)).toEqual(saved);
   });
 });
 describe("保存", () => {
