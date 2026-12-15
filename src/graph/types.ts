@@ -17,8 +17,9 @@ export interface MatchPoint {
 }
 
 export type RangeFilter = { kind: "all" } | { kind: "recent"; count: number } | { kind: "day"; day: number } | { kind: "days"; from: number; to: number };
-/** 成績の絞り込み(ダッシュボード。REQ-113): すべて/アウトパフォームのみ/アンダーパフォームのみ。 */
-export type PerformanceFilter = "all" | "out" | "under";
+/** 成績の絞り込み(ダッシュボード。REQ-113): すべて/アウトパフォームのみ/アンダーパフォームのみ/アウトパフォームを除く/アンダーパフォームを除く(除くは T-0469 で追加)。 */
+export type PerformanceFilter = "all" | "out" | "under" | "exclude-out" | "exclude-under";
+export const PERFORMANCE_FILTERS: readonly PerformanceFilter[] = ["all", "out", "under", "exclude-out", "exclude-under"];
 /** 特徴量の条件(どの特徴量でも指定できる。値のない試合は ≠ なら残し、ほかは外す。T-0291 で追加)。 */
 export type ConditionOp = ">=" | "<=" | "=" | "!=";
 export interface Condition { metric: MetricId; op: ConditionOp; value: number }

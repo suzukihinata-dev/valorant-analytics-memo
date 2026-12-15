@@ -34,7 +34,7 @@ describe("過去の試合を基準にした成績判定", () => {
     expect(dots.slice(0, 20).every((d) => !d.outperform && !d.underperform)).toBe(true);
     expect(dots[20].outperform).toBe(true);
   });
-  it.fails("成績の除外をダッシュボードと一覧表から選べる [T-0469]", () => {
+  it("成績の除外をダッシュボードと一覧表から選べる", () => {
     const el = document.createElement("div");
     renderDashboard(el, points, state, { customMetrics: [], derived: [] }, { onState: () => {}, onOpenMatch: () => {}, onRecord: () => {} });
     expect(el.textContent?.match(/アウトパフォームを除く/g)).toHaveLength(2);
