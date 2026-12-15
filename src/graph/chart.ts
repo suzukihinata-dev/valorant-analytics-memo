@@ -354,6 +354,23 @@ export function renderOverlaySvg(model: OverlayModel): string {
     out.push(`<text class="mm-empty" x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="var(--text-muted)">記録なし</text>`);
   } else {
     if (model.kind === "line") {
+      // 均した折れ線の帯(指標ごとの最小〜最大)を線の背後に描く。値のない試合で切る(T-0480)
+      for (const s of model.series) {
+        const mine = model.bars.filter((b) => b.metric === s.id && b.range);
+        let run: OverlayBar[] = [];
+        const flushBand = () => {
+          if (run.length > 0) {
+            const pts = [...run.map((b) => `${num(b.cx)},${num(b.range!.maxY)}`), ...[...run].reverse().map((b) => `${num(b.cx)},${num(b.range!.minY)}`)];
+            out.push(`<polygon class="mm-window-band" data-metric="${esc(s.id)}" points="${pts.join(" ")}" fill="${s.color}" fill-opacity="0.15" stroke="none" pointer-events="none"/>`);
+          }
+          run = [];
+        };
+        for (const b of mine) {
+          if (run.length > 0 && b.index !== run[run.length - 1].index + 1) flushBand();
+          run.push(b);
+        }
+        flushBand();
+      }
       for (const s of model.series) {
         const mine = model.bars.filter((b) => b.metric === s.id);
         let run: OverlayBar[] = [];
@@ -379,6 +396,7 @@ export function renderOverlaySvg(model: OverlayModel): string {
           continue;
         }
         out.push(`<circle class="mm-overlay-dot${b.outperform ? " mm-overlay-dot-out" : ""}" cx="${num(b.cx)}" cy="${num(b.y)}" r="${b.outperform ? 7 : 4}" fill="${b.color}" data-metric="${esc(b.metric)}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></circle>`);
+        if (b.range) out.push(`<line class="mm-window-median" data-metric="${esc(b.metric)}" x1="${num(b.cx - 4)}" x2="${num(b.cx + 4)}" y1="${num(b.range.medianY)}" y2="${num(b.range.medianY)}" stroke="var(--text-normal)" stroke-width="2" pointer-events="none"/>`);
       }
     } else for (const b of model.bars) {
       // 集計棒は高さ0%もありうるので、描画域の高さの透明な当たり判定を下に敷く(終点の試合へ移動できるように)
