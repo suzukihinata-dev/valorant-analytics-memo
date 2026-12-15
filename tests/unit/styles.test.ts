@@ -38,6 +38,9 @@ describe("styles.css", () => {
     expect(css).toMatch(/\.mm-trend-window-error\s*\{[^}]*color:\s*var\(--text-error\)/);
     expect(css).toMatch(/\.mm-trend-controls\s*\{[^}]*display:\s*flex[^}]*flex-wrap:\s*wrap/);
   });
+  it("均すボタンの押下状態は、標準のボタンのスタイルに負けない詳細度でアクセントの色にする(T-0480)", () => {
+    expect(css).toMatch(/\.mm-trend-tools button\.mm-smooth-toggle\.mm-on[^{]*\{[^}]*background(?:-color)?:\s*var\(--interactive-accent\)/);
+  });
   it("styles.css に .mm-radar・.mm-kind があり、棒グラフ用の指定で固定の色を書かない", () => {
     expect(css).toMatch(/\.mm-radar\s*\{/);
     expect(css).toMatch(/\.mm-kind\s*\{/);
