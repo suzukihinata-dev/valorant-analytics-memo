@@ -1,6 +1,6 @@
 // 折れ線の均し(T-0480)。詳細設計: docs/design/detail/trend-aggregation.md「折れ線の均し」
 import { describe, expect, it } from "vitest";
-import { buildChartModel } from "../../src/graph/chart";
+import { CHART_LAYOUT, buildChartModel, renderChartSvg } from "../../src/graph/chart";
 import type { MatchPoint } from "../../src/graph/types";
 
 const pt = (n: number, v: object): MatchPoint => ({ day: 1, matchNumber: n, path: "Day 1.md", label: `D1-${n}`, values: { custom: {}, result: "VICTORY", ...v } as MatchPoint["values"] });
@@ -22,5 +22,29 @@ describe("均した折れ線", () => {
     const m = buildChartModel(gap, "ps", { ...LINE, windowSize: 2 });
     expect(m.dots.map((d) => d.matchNumber)).toEqual([3, 4, 7]);
     expect(m.segments.map((seg) => seg.length)).toEqual([2, 1]);
+  });
+  it("帯(最小〜最大)と中央値の y を持ち、縦軸に収まり、SVG に帯と中央値の印を描く", () => {
+    const m = buildChartModel(points, "ps", { ...LINE, windowSize: 3 });
+    expect(m.yAxis.min).toBeLessThanOrEqual(10);
+    expect(m.yAxis.max).toBeGreaterThanOrEqual(500);
+    expect(m.band).toHaveLength(1);
+    expect(m.band![0]).toHaveLength(5);
+    const top = CHART_LAYOUT.padT, bottom = CHART_LAYOUT.height - CHART_LAYOUT.padB;
+    for (const b of m.band![0]) {
+      expect(b.maxY).toBeLessThanOrEqual(b.minY); // 最大のほうが上
+      expect(b.maxY).toBeGreaterThanOrEqual(top - 1e-9);
+      expect(b.minY).toBeLessThanOrEqual(bottom + 1e-9);
+    }
+    const d = m.dots[4];
+    expect(d.medianY).toBeGreaterThan(d.y); // 中央値 40 は平均 190 より下
+    const svg = renderChartSvg(m);
+    expect(svg).toMatch(/<polygon class="mm-window-band"[^>]*pointer-events="none"/);
+    expect(svg.match(/<line class="mm-window-median"/g)).toHaveLength(5);
+    expect(svg.indexOf("mm-window-band")).toBeLessThan(svg.indexOf('class="mm-line"')); // 帯は線の背後
+  });
+  it("均さない折れ線には帯も中央値もない", () => {
+    const m = buildChartModel(points, "ps", LINE);
+    expect(m.band ?? null).toBeNull();
+    expect(renderChartSvg(m)).not.toContain("mm-window-band");
   });
 });
