@@ -63,6 +63,24 @@ describe("renderDashboard(T-0247)", () => {
     expect(document.activeElement).toBe(open);
     m.el.remove();
   });
+  it("指標を選んで描き直しても、リストは開いたままで検索語と絞り込みを保つ(複数選択を続けられる。T-0467)", () => {
+    const el = document.createElement("div");
+    document.body.append(el);
+    const ctx = { customMetrics: [] as string[], derived: [] as { name: string; formula: string }[] };
+    const handlers = { onState: (next: DashboardState) => renderDashboard(el, P, next, ctx, handlers), onOpenMatch: () => {}, onRecord: () => {} };
+    renderDashboard(el, P, ST(), ctx, handlers);
+    q<HTMLButtonElement>(el, 'button[aria-label="表示する指標"]').click();
+    const search = q<HTMLInputElement>(el, 'input[aria-label="指標を検索"]');
+    search.value = "デス";
+    fire(search, "input");
+    q<HTMLButtonElement>(el, '.mm-trend-metric-list button[data-metric="d"]').click();
+    expect(q<HTMLElement>(el, ".mm-trend-metric-menu").hidden).toBe(false);
+    expect(q<HTMLButtonElement>(el, 'button[aria-label="表示する指標"]').getAttribute("aria-expanded")).toBe("true");
+    expect(q<HTMLInputElement>(el, 'input[aria-label="指標を検索"]').value).toBe("デス");
+    expect(q<HTMLButtonElement>(el, '.mm-trend-metric-list button[data-metric="ps"]').hidden).toBe(true);
+    expect(q<HTMLButtonElement>(el, '.mm-trend-metric-list button[data-metric="d"]').getAttribute("aria-pressed")).toBe("true");
+    el.remove();
+  });
   it("不正な試合数は保存せず入力理由を表示する", () => {
     const m = mount();
     const input = q<HTMLInputElement>(m.el, 'input[aria-label="平均する試合数"]');
