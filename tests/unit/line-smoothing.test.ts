@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { CHART_LAYOUT, buildChartModel, renderChartSvg } from "../../src/graph/chart";
 import type { MatchPoint } from "../../src/graph/types";
+import { pastMatches } from "../history-helper";
 
 const pt = (n: number, v: object): MatchPoint => ({ day: 1, matchNumber: n, path: "Day 1.md", label: `D1-${n}`, values: { custom: {}, result: "VICTORY", ...v } as MatchPoint["values"] });
 const points = [10, 20, 30, 40, 500].map((ps, i) => pt(i + 1, { ps }));
@@ -46,5 +47,17 @@ describe("均した折れ線", () => {
     const m = buildChartModel(points, "ps", LINE);
     expect(m.band ?? null).toBeNull();
     expect(renderChartSvg(m)).not.toContain("mm-window-band");
+  });
+  it("小さいほど良い指標(デス)は小さい平均ほど上に描く", () => {
+    const deaths = [20, 20, 5, 5].map((d, i) => pt(i + 1, { d }));
+    const m = buildChartModel(deaths, "d", { ...LINE, windowSize: 2 });
+    expect(m.dots[3].y).toBeLessThan(m.dots[0].y); // 平均 5 は 平均 20 より上
+  });
+  it("highlight と履歴があっても試合ごとの印を付けず、均さない折れ線は従来どおり印を付ける", () => {
+    const history = [...pastMatches((i) => ({ ps: i % 2 ? 110 : 90 })), ...points];
+    const smooth = buildChartModel(points, "ps", { ...LINE, windowSize: 3, highlight: true, history });
+    expect(smooth.dots.some((d) => d.outperform || d.underperform)).toBe(false);
+    const raw = buildChartModel(points, "ps", { ...LINE, highlight: true, history });
+    expect(raw.dots[4].outperform).toBe(true);
   });
 });
