@@ -9,7 +9,7 @@ const points = [10, 20, 30, 40, 50].map((ps, i): MatchPoint => ({ day: 1, matchN
 const state: DashboardState = { filter: { range: { kind: "all" }, agents: [], maps: [] }, trend: { metrics: ["ps"], overlay: false }, heatmap: { metrics: [] }, table: { metrics: [] } };
 
 describe("集計した推移と指標の選択", () => {
-  it.fails("直近 n 試合の平均・最大・最小・中央値を試合ごとに出す [T-0467]", () => {
+  it("直近 n 試合の平均・最大・最小・中央値を試合ごとに出す", () => {
     const windows = buildTrendWindows(points, "ps", 3);
     expect(windows[4]).toMatchObject({ mean: 40, min: 30, max: 50, median: 40, count: 3 });
     expect(windows[1]).toMatchObject({ mean: 15, min: 10, max: 20, median: 15, count: 2 });
