@@ -46,7 +46,7 @@ describe("F8 ダッシュボード", () => {
     const pts = [pt(1, 1, { ps: 100, dmg_r: 50, result: "VICTORY" }), pt(1, 2, { ps: 200, dmg_r: 100 }), pt(1, 3, { ps: 150 })];
     const split = mount(pts, state({ trend: { metrics: ["ps", "dmg_r"], overlay: false } }));
     expect(split.querySelectorAll(".mm-dash-trend .mm-chart-card")).toHaveLength(2);
-    expect(split.querySelectorAll(".mm-dash-trend .mm-chart-card rect.mm-bar")).toHaveLength(3 + 2); // 値のない試合の棒はない
+    expect(split.querySelectorAll(".mm-dash-trend .mm-chart-card rect.mm-bar")).toHaveLength(3 + 3); // 欠損していても窓に値があれば平均を描く
     const over = mount(pts, state({ trend: { metrics: ["ps", "dmg_r"], overlay: true } }));
     expect(over.querySelectorAll(".mm-dash-trend .mm-chart-card")).toHaveLength(0);
     const bars = Array.from(over.querySelectorAll(".mm-dash-trend .mm-overlay rect.mm-overlay-bar"));
@@ -120,7 +120,7 @@ describe("F8 ダッシュボード", () => {
     expect(cells[0]).toContain("2");
     expect(cells[1]).toBe("−"); // d が 0
     expect(cells[2]).toBe("−"); // d がない
-    expect(el.querySelectorAll(".mm-dash-trend .mm-chart-card rect.mm-bar")).toHaveLength(1);
+    expect(el.querySelectorAll(".mm-dash-trend .mm-chart-card rect.mm-bar")).toHaveLength(3); // 直近の有効値から平均する
     // 設定: 式の検査
     const changes: { derivedMetrics?: { name: string; formula: string }[] }[] = [];
     const host = document.createElement("div");
