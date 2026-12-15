@@ -50,6 +50,19 @@ describe("renderDashboard(T-0247)", () => {
     death.click();
     expect(m.states.at(-1)?.trend.metrics).toContain("d");
   });
+  it("指標リストは Escape で閉じ、開くボタンにフォーカスを戻す(T-0467)", () => {
+    const m = mount();
+    document.body.append(m.el);
+    const open = q<HTMLButtonElement>(m.el, 'button[aria-label="表示する指標"]');
+    open.click();
+    const search = q<HTMLInputElement>(m.el, 'input[aria-label="指標を検索"]');
+    expect(document.activeElement).toBe(search);
+    search.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(q<HTMLElement>(m.el, ".mm-trend-metric-menu").hidden).toBe(true);
+    expect(open.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(open);
+    m.el.remove();
+  });
   it("不正な試合数は保存せず入力理由を表示する", () => {
     const m = mount();
     const input = q<HTMLInputElement>(m.el, 'input[aria-label="平均する試合数"]');
