@@ -1,11 +1,53 @@
+/** 過去の試合だけを基準にした成績判定(T-0469)。詳細設計: docs/design/detail/performance-history.md */
+import { metricValue } from "./aggregate";
+import { LOWER_IS_BETTER, performanceClass } from "./stats";
 import type { MatchPoint, MetricId } from "./types";
 
 export type HistoricalPerformance = "out" | "under" | "even" | "unavailable";
 export type HistoricalPerformanceFilter = "all" | "out" | "under" | "exclude-out" | "exclude-under";
 
-/** 全履歴を時系列順に受け取り、各試合の直前までで成績を判定する。 */
-export function historicalPerformance(_points: MatchPoint[], _metrics: MetricId[]): Map<MatchPoint, HistoricalPerformance> {
-  throw new Error("Not implemented: T-0464");
+/** 判定に必要な過去の試合数。これより前の試合(先頭20試合)は判定対象外。 */
+export const HISTORY_MIN_MATCHES = 20;
+
+/** 過去の値の平均・母分散を1試合ずつ足していく(Welford 法。同じ値だけなら分散はちょうど0)。 */
+class RunningStats {
+  n = 0;
+  mean = 0;
+  private m2 = 0;
+  add(v: number): void {
+    this.n++;
+    const d = v - this.mean;
+    this.mean += d / this.n;
+    this.m2 += d * (v - this.mean);
+  }
+  get std(): number { return this.n === 0 ? 0 : Math.sqrt(this.m2 / this.n); }
+}
+
+/**
+ * 全履歴を時系列順に受け取り、各試合をその試合より前の試合だけで判定する。
+ * 先頭20試合は unavailable。各指標は、対象の値・過去の有効値2つ以上・標準偏差が0でないときだけ合計に加える。加えた指標がなければ unavailable。
+ */
+export function historicalPerformance(points: MatchPoint[], metrics: MetricId[]): Map<MatchPoint, HistoricalPerformance> {
+  const out = new Map<MatchPoint, HistoricalPerformance>();
+  const stats = metrics.map(() => new RunningStats());
+  points.forEach((p, i) => {
+    const values = metrics.map((id) => metricValue(p, id));
+    if (i < HISTORY_MIN_MATCHES) out.set(p, "unavailable");
+    else {
+      let sum = 0;
+      let used = 0;
+      metrics.forEach((id, j) => {
+        const v = values[j];
+        const s = stats[j];
+        if (v === null || s.n < 2 || s.std === 0) return;
+        sum += (LOWER_IS_BETTER.includes(id) ? s.mean - v : v - s.mean) / s.std;
+        used++;
+      });
+      out.set(p, used === 0 ? "unavailable" : performanceClass(sum));
+    }
+    values.forEach((v, j) => { if (v !== null) stats[j].add(v); });
+  });
+  return out;
 }
 
 /** 算出済みの成績により表示候補を絞る。 */
