@@ -1767,7 +1767,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
 
   // 色分けの表
   const tf = state.table.filter;
-  const tableRows = applyTableFilter(filtered, tf, state.table.metrics);
+  const tableRows = applyTableFilter(filtered, tf, state.table.metrics, all);
   const tableBox = node("div", "mm-dash-table");
   tableBox.append(sectionTitle("試合の一覧", "平均との差で色分けします"));
   const tChecks = node("div", "mm-chips");
