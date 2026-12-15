@@ -1552,7 +1552,11 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
   const metricButton = node("button", "mm-trend-metric-button", "表示する指標");
   metricButton.setAttribute("aria-label", "表示する指標");
   metricButton.setAttribute("aria-expanded", "false");
-  trend.append(windowInput, windowError, metricButton);
+  const windowLabel = node("label", "mm-trend-window-label", "平均する試合数");
+  windowLabel.append(windowInput);
+  const controls = node("div", "mm-trend-controls");
+  controls.append(windowLabel, windowError, metricButton);
+  trend.append(controls);
   const ui = metricMenuUi.get(el) ?? { open: false, query: "" };
   metricMenuUi.set(el, ui);
   const menu = node("div", "mm-trend-metric-menu");

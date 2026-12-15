@@ -164,8 +164,10 @@
 .mm-filter-note { color: var(--text-faint); font-size: var(--font-ui-smaller); }
 .mm-trend-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
 /* 推移の試合数と指標リスト(T-0467)。hidden はテーマや flex の指定に負けないようにする */
-.mm-trend-window { width: 4.5em; margin-right: 8px; }
-.mm-trend-window-error { color: var(--text-error); font-size: var(--font-ui-small); margin-right: 8px; }
+.mm-trend-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.mm-trend-window-label { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); font-size: var(--font-ui-small); }
+.mm-trend-window { width: 4.5em; }
+.mm-trend-window-error { color: var(--text-error); font-size: var(--font-ui-small); }
 .mm-trend-metric-menu { margin: 6px 0; padding: 8px; max-width: 420px; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m, 8px); background: var(--background-primary); box-shadow: var(--shadow-s); }
 .mm-trend-metric-menu[hidden], .mm-trend-metric-list button[hidden] { display: none !important; }
 .mm-trend-metric-search { width: 100%; margin-bottom: 6px; }
