@@ -1598,7 +1598,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
       card.dataset.metric = id;
       card.append(node("div", "mm-chart-title", defs.find((m) => m.id === id)?.label ?? id));
       const holder = node("div", "mm-chart");
-      holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: trendKind, highlight: true }));
+      holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: trendKind, highlight: true, ...(trendKind === "bar" ? { windowSize: state.trend.windowSize ?? 5 } : {}) }));
       card.append(holder);
       charts.append(card);
     }

@@ -1,6 +1,7 @@
 /** 指標ごとの SVG 折れ線グラフ(REQ-055, 060)。 */
 import { allMetrics, metricValue } from "./aggregate";
 import { LOWER_IS_BETTER, classifyCell, metricStats } from "./stats";
+import { buildTrendWindows } from "./trend-windows";
 import type { ChartModel, MatchPoint, MetricId } from "./types";
 
 /** グラフの余白と高さ(px)。 */
@@ -13,6 +14,7 @@ export interface ChartOptions {
   kind?: "line" | "bar";
   /** 真のとき、アウトパフォームの点・棒に印を付ける(ダッシュボード。T-0266 で追加) */
   highlight?: boolean;
+  windowSize?: number;
 }
 
 /** 指標ごとの、アンダーパフォーム(平均より標準偏差1つ分以上悪い)の判定。 */
@@ -91,25 +93,28 @@ function computeBarAxis(values: number[]): { min: number; max: number; ticks: nu
   return { min, max, ticks: [min, (min + max) / 2, max] };
 }
 
-function buildBarModel(points: MatchPoint[], metric: MetricId, width: number, highlight = false): ChartModel {
+function buildBarModel(points: MatchPoint[], metric: MetricId, width: number, highlight = false, windowSize?: number): ChartModel {
   const { height, padL, padR, padT, padB } = CHART_LAYOUT;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
   const n = points.length;
-  const vals = points.map((p) => metricValue(p, metric));
+  const windows = windowSize === undefined ? null : buildTrendWindows(points, metric, windowSize);
+  const vals = windows ? windows.map((w) => w.mean) : points.map((p) => metricValue(p, metric));
   const present = vals.filter((v): v is number => v !== null);
-  const axis = computeBarAxis(present);
+  const axis = computeBarAxis(windows ? windows.flatMap((w) => w.min === null || w.max === null ? [] : [w.min, w.max]) : present);
   const xAt = (i: number) => (n <= 1 ? padL + plotW / 2 : padL + (i * plotW) / (n - 1));
   const yAt = (v: number) => padT + plotH * (1 - (v - axis.min) / (axis.max - axis.min));
   const barW = Math.max(4, Math.min(28, (plotW / Math.max(n, 1)) * 0.6));
   const y0 = yAt(0);
-  const flags = highlight ? outperformFlags(points, metric) : null;
+  const flags = highlight && !windows ? outperformFlags(points, metric) : null;
   const bars: ChartModel["bars"] = [];
   points.forEach((p, i) => {
     const v = vals[i];
     if (v === null) return;
     const y = yAt(v);
-    bars.push({ x: xAt(i) - barW / 2, y: Math.min(y, y0), width: barW, height: Math.abs(y0 - y), result: p.values.result, label: p.label, tooltip: tooltipOf(p), path: p.path, matchNumber: p.matchNumber, ...(flags ? { outperform: flags[i] } : {}) });
+    const win = windows?.[i];
+    const tooltip = win && win.min !== null && win.max !== null && win.median !== null ? `${points[Math.max(0, i - windowSize! + 1)].label}〜${p.label} / ${win.count}試合 / 平均 ${formatTick(v)} / 最小 ${formatTick(win.min)} / 最大 ${formatTick(win.max)} / 中央値 ${formatTick(win.median)}` : tooltipOf(p);
+    bars.push({ x: xAt(i) - barW / 2, y: Math.min(y, y0), width: barW, height: Math.abs(y0 - y), ...(windows ? {} : { result: p.values.result }), label: p.label, tooltip, path: p.path, matchNumber: p.matchNumber, ...(flags ? { outperform: flags[i] } : {}), ...(win && win.min !== null && win.max !== null && win.median !== null ? { range: { minY: yAt(win.min), maxY: yAt(win.max), medianY: yAt(win.median) } } : {}) });
   });
   const avg = present.length > 0 ? present.reduce((a, b) => a + b, 0) / present.length : null;
   return {
@@ -124,7 +129,7 @@ function buildBarModel(points: MatchPoint[], metric: MetricId, width: number, hi
 
 export function buildChartModel(points: MatchPoint[], metric: MetricId, options: ChartOptions): ChartModel {
   const { width } = options;
-  if (options.kind === "bar") return buildBarModel(points, metric, width, options.highlight);
+  if (options.kind === "bar") return buildBarModel(points, metric, width, options.highlight, options.windowSize);
   const { height, padL, padR, padT, padB } = CHART_LAYOUT;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
@@ -199,6 +204,11 @@ export function renderChartSvg(model: ChartModel): string {
       const color = kind === "win" ? "var(--color-green)" : kind === "loss" ? "var(--color-red)" : "var(--text-muted)";
       const outline = b.outperform ? ' stroke="var(--text-normal)" stroke-width="2"' : "";
       out.push(`<rect class="mm-bar mm-bar-${kind}${b.outperform ? " mm-bar-out" : ""}" x="${num(b.x)}" y="${num(b.y)}" width="${num(b.width)}" height="${num(b.height)}" fill="${color}"${outline} data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></rect>`);
+      if (b.range) {
+        const cx = b.x + b.width / 2;
+        out.push(`<line class="mm-window-range" x1="${num(cx)}" x2="${num(cx)}" y1="${num(b.range.minY)}" y2="${num(b.range.maxY)}" stroke="var(--text-normal)" pointer-events="none"/>`);
+        out.push(`<line class="mm-window-median" x1="${num(cx - 5)}" x2="${num(cx + 5)}" y1="${num(b.range.medianY)}" y2="${num(b.range.medianY)}" stroke="var(--text-normal)" stroke-width="2" pointer-events="none"/>`);
+      }
     }
     for (const seg of model.segments) {
       if (seg.length >= 2) out.push(`<polyline class="mm-line" fill="none" stroke="var(--text-accent)" stroke-width="1.5" points="${seg.map((p) => `${num(p.x)},${num(p.y)}`).join(" ")}"/>`);

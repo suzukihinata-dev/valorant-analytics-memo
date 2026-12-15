@@ -102,6 +102,7 @@ export interface ChartBar {
   path: string;
   matchNumber: number;
   outperform?: boolean;
+  range?: { minY: number; maxY: number; medianY: number };
 }
 export interface ChartModel {
   width: number;
