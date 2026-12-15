@@ -50,6 +50,23 @@ export function historicalPerformance(points: MatchPoint[], metrics: MetricId[])
   return out;
 }
 
+/** 履歴の時系列順(Day → 試合番号 → パス)にそろえた新しい配列。元の配列は変えない。 */
+export function chronological(points: readonly MatchPoint[]): MatchPoint[] {
+  return [...points].sort((a, b) => a.day - b.day || a.matchNumber - b.matchNumber || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+}
+
+const matchKey = (p: Pick<MatchPoint, "path" | "matchNumber">) => `${p.path}\u0000${p.matchNumber}`;
+const keyIndex = new WeakMap<ReadonlyMap<MatchPoint, HistoricalPerformance>, Map<string, HistoricalPerformance>>();
+/** 表示対象の試合の成績。履歴とは別のオブジェクトでも path と試合番号で対応付ける。履歴にない試合は unavailable。 */
+export function performanceOfMatch(performance: ReadonlyMap<MatchPoint, HistoricalPerformance>, target: Pick<MatchPoint, "path" | "matchNumber">): HistoricalPerformance {
+  let index = keyIndex.get(performance);
+  if (!index) {
+    index = new Map([...performance].map(([p, v]) => [matchKey(p), v]));
+    keyIndex.set(performance, index);
+  }
+  return index.get(matchKey(target)) ?? "unavailable";
+}
+
 /** 算出済みの成績により表示候補を絞る。 */
 export function filterHistoricalPerformance(_points: MatchPoint[], _performance: ReadonlyMap<MatchPoint, HistoricalPerformance>, _filter: HistoricalPerformanceFilter): MatchPoint[] {
   throw new Error("Not implemented: T-0464");
