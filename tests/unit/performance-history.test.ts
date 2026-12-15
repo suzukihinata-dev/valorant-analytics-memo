@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { historicalPerformance } from "../../src/graph/performance-history";
+import { chronological, historicalPerformance, performanceOfMatch } from "../../src/graph/performance-history";
 import type { MatchPoint } from "../../src/graph/types";
 import type { ScoreboardValues } from "../../src/core/types";
 
@@ -48,5 +48,22 @@ describe("historicalPerformance(T-0469)", () => {
     const many = pt(21, { d: 25 });
     expect(historicalPerformance([...hist, few], ["d"]).get(few)).toBe("out");
     expect(historicalPerformance([...hist, many], ["d"]).get(many)).toBe("under");
+  });
+  it("履歴を Day・試合番号・パスの順にそろえ、元の配列は変えない", () => {
+    const a = pt(2, {}, 1), b = pt(1, {}, 2), c = pt(1, {}, 1);
+    const input = [b, a, c];
+    expect(chronological(input)).toEqual([c, a, b]);
+    expect(input).toEqual([b, a, c]);
+  });
+  it("表示対象を path と試合番号で履歴に対応付け、同じ試合番号の別 Day を区別し、履歴にない試合は対象外", () => {
+    const day2 = Array.from({ length: 20 }, (_, i) => pt(i + 1, { ps: i % 2 ? 20 : 10 }, 1));
+    const good = pt(1, { ps: 100 }, 2);
+    const bad = pt(2, { ps: -100 }, 2);
+    const perf = historicalPerformance([...day2, good, bad], ["ps"]);
+    const copy = (p: MatchPoint): MatchPoint => ({ ...p, values: { ...p.values } }); // 別の配列・別のオブジェクト
+    expect(performanceOfMatch(perf, copy(good))).toBe("out");
+    expect(performanceOfMatch(perf, copy(bad))).toBe("under");
+    expect(performanceOfMatch(perf, copy(day2[0]))).toBe("unavailable"); // Day 1 の1戦目(同じ試合番号の Day 2 とは別)
+    expect(performanceOfMatch(perf, pt(9, { ps: 100 }, 5))).toBe("unavailable");
   });
 });
