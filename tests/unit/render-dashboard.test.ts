@@ -37,6 +37,19 @@ describe("renderDashboard(T-0247)", () => {
     fire(input, "change");
     expect((m.states.at(-1)?.trend as { windowSize?: number }).windowSize).toBe(7);
   });
+  it("指標選択を開いて検索し、候補を選べる", () => {
+    const m = mount();
+    const open = q<HTMLButtonElement>(m.el, 'button[aria-label="表示する指標"]');
+    open.click();
+    const search = q<HTMLInputElement>(m.el, 'input[aria-label="指標を検索"]');
+    expect(open.getAttribute("aria-expanded")).toBe("true");
+    search.value = "デス";
+    fire(search, "input");
+    const death = q<HTMLButtonElement>(m.el, '.mm-trend-metric-list button[data-metric="d"]');
+    expect(death.hidden).toBe(false);
+    death.click();
+    expect(m.states.at(-1)?.trend.metrics).toContain("d");
+  });
   it("0件では案内と「試合を記録」ボタンだけを出す", () => {
     const m = mount([]);
     expect(m.el.textContent).toContain("まだスコアボードのある試合がありません");
