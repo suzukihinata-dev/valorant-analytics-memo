@@ -17,6 +17,31 @@ describe("buildOverlayModel(T-0246)", () => {
     expect(svg).toContain("mm-window-range");
     expect(svg).toContain("中央値");
   });
+  describe("集計棒の正規化(T-0467)", () => {
+    const plotH = CHART_LAYOUT.height - CHART_LAYOUT.padT - CHART_LAYOUT.padB;
+    const top = CHART_LAYOUT.padT;
+    it("全値が同じ指標は50%の高さにする", () => {
+      const m = buildOverlayModel([pt(1, { ps: 100 }), pt(2, { ps: 100 })], ["ps"], { width: 600, windowSize: 2 });
+      for (const b of m.bars) expect(b.height).toBeCloseTo(plotH / 2, 5);
+    });
+    it("負値を含む指標も表示期間の最小〜最大で0〜100%に変換し、欠損の試合は棒を作らず、説明は実値にする", () => {
+      const m = buildOverlayModel([pt(1, { ps: -10 }), pt(2, {}), pt(3, { ps: 10 }), pt(4, { ps: 0 })], ["ps"], { width: 600, windowSize: 1 });
+      expect(m.bars.map((b) => b.matchNumber)).toEqual([1, 3, 4]);
+      expect(m.bars[1].height).toBeCloseTo(plotH, 5);
+      expect(m.bars[2].height).toBeCloseTo(plotH / 2, 5);
+      expect(m.bars[0].tooltip).toContain("平均 -10");
+      for (const b of m.bars) {
+        expect(b.range!.minY).toBeGreaterThanOrEqual(top - 1e-9);
+        expect(b.range!.maxY).toBeLessThanOrEqual(top + plotH + 1e-9);
+      }
+    });
+    it("小さいほど良い指標は集計棒でも小さい値ほど高く、説明は元の値にする", () => {
+      const m = buildOverlayModel([pt(1, { d: 2 }), pt(2, { d: 10 }), pt(3, { d: 6 })], ["d"], { width: 600, windowSize: 1 });
+      expect(m.bars[0].height).toBeGreaterThan(m.bars[2].height);
+      expect(m.bars[2].height).toBeGreaterThan(m.bars[1].height);
+      expect(m.bars[0].tooltip).toContain("平均 2");
+    });
+  });
   it("重ね合わせの折れ線ではデスが少ないほど上に出る", () => {
     const model = buildOverlayModel([pt(1, { d: 2 }), pt(2, { d: 10 })], ["d"], { width: 600, kind: "line" });
     expect(model.bars[0].y).toBeLessThan(model.bars[1].y);

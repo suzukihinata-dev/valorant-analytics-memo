@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildChartModel, renderChartSvg } from "../../src/graph/chart";
+import { CHART_LAYOUT, buildChartModel, renderChartSvg } from "../../src/graph/chart";
 import type { MatchPoint } from "../../src/graph/types";
 
 const pt = (n: number, acs: number | undefined, result?: "VICTORY" | "DEFEAT" | "DRAW"): MatchPoint => ({ day: 1, matchNumber: n, path: "p", label: `D1-${n}`, values: { custom: {}, acs, result } });
@@ -46,6 +46,16 @@ describe("renderChartSvg の棒グラフ(T-0215)", () => {
     const svg = renderChartSvg(buildChartModel(points, "ps", options));
     expect(svg).toContain("mm-window-range");
     expect(svg).toContain("中央値");
+  });
+  it("集計棒: 値のない窓は棒も範囲も描かず、範囲は描画域に収まる(T-0467)", () => {
+    const points = [undefined, undefined, 10, -5].map((ps, i) => ({ day: 1, matchNumber: i + 1, path: "Day 1.md", label: `D1-${i + 1}`, values: { custom: {}, ps } }));
+    const model = buildChartModel(points, "ps", { width: 600, movingAverage: false, kind: "bar", windowSize: 2 });
+    expect(model.bars.map((b) => b.matchNumber)).toEqual([3, 4]);
+    for (const b of model.bars) {
+      expect(Math.min(b.range!.minY, b.range!.maxY)).toBeGreaterThanOrEqual(CHART_LAYOUT.padT - 1e-9);
+      expect(Math.max(b.range!.minY, b.range!.maxY)).toBeLessThanOrEqual(CHART_LAYOUT.height - CHART_LAYOUT.padB + 1e-9);
+    }
+    expect(renderChartSvg(model).match(/mm-window-range/g)).toHaveLength(2);
   });
   const bars = (vals: [number, "VICTORY" | "DEFEAT" | "DRAW" | undefined][]) =>
     renderChartSvg(buildChartModel(vals.map(([acs, r], i) => pt(i + 1, acs, r)), "acs", { width: 600, movingAverage: false, kind: "bar" }));
