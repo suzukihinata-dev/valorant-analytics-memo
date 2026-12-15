@@ -1616,6 +1616,16 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
   }
   const trendTools = node("div", "mm-trend-tools");
   trendTools.append(kindBox, toggle);
+  // 折れ線の均し(直近 n 試合の平均。T-0480)。折れ線のときだけ出す
+  if (trendKind === "line") {
+    const smooth = state.trend.smooth === true;
+    const smoothBtn = node("button", `mm-smooth-toggle${smooth ? " mm-on" : ""}`, "均す");
+    smoothBtn.setAttribute("aria-label", "均す");
+    smoothBtn.setAttribute("aria-pressed", String(smooth));
+    smoothBtn.title = "直近の試合数の平均で線を均します(最小〜最大の帯と中央値つき)";
+    smoothBtn.addEventListener("click", () => emit({ trend: { ...state.trend, smooth: !smooth } }));
+    trendTools.append(smoothBtn);
+  }
   trend.append(trendTools);
   trend.append(templateBar("trend", "テンプレート", (state.templates?.trend ?? []).map((t) => t.name), {
     apply: (name) => { const t = state.templates?.trend?.find((x) => x.name === name); if (t) emit({ trend: cloneJson(t.value) }); },

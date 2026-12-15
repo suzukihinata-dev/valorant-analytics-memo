@@ -45,7 +45,7 @@ describe("折れ線の均し", () => {
     const el = mount(state({ smooth: true, overlay: true, metrics: ["ps", "dmg_r"] }));
     expect(el.querySelectorAll(".mm-dash-trend .mm-overlay .mm-window-band").length).toBeGreaterThan(0);
   });
-  it.fails("均すの切り替えは折れ線のときだけ出し、操作を通知し、保存・復元する(旧設定・不正値はオフ) [T-0480]", async () => {
+  it("均すの切り替えは折れ線のときだけ出し、操作を通知し、保存・復元する(旧設定・不正値はオフ)", async () => {
     const states: DashboardState[] = [];
     const el = mount(state({}), undefined, (s) => states.push(s));
     const toggle = el.querySelector<HTMLButtonElement>('.mm-dash-trend button[aria-label="均す"]')!;
