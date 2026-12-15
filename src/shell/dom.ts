@@ -1531,7 +1531,9 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
 
   // 特徴量ごとの棒グラフ(並べる・重ね合わせ)
   const trend = node("div", "mm-dash-trend");
-  trend.append(sectionTitle("特徴量ごとの推移", "試合ごとの値の変化。平均より大きく良かった試合を強調します"));
+  trend.append(sectionTitle("特徴量ごとの推移", (state.trend.kind ?? "bar") === "bar"
+    ? `各試合までの直近${state.trend.windowSize ?? 5}試合の平均と、その期間の最小・最大・中央値`
+    : "試合ごとの値の変化。平均より大きく良かった試合を強調します"));
   const windowInput = node("input", "mm-trend-window") as HTMLInputElement;
   windowInput.type = "number";
   windowInput.setAttribute("aria-label", "平均する試合数");
