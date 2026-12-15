@@ -37,6 +37,17 @@ describe("色の凡例", () => {
     expect(line).toContain("試合ごとの値");
     expect(line).toContain("強調");
   });
+  it("推移グラフ(均した折れ線): 直近n試合の平均の線・最小〜最大の帯・中央値を説明し、試合ごとの印は書かない。重ね合わせは0〜100%も書く(T-0480)", () => {
+    const t = trendLegend({ kind: "line", smooth: true, windowSize: 4 });
+    for (const w of ["直近4試合", "平均", "帯", "最小", "最大", "中央値"]) expect(t).toContain(w);
+    for (const w of ["勝ち", "アウトパフォーム"]) expect(t).not.toContain(w);
+    const o = trendLegend({ kind: "line", smooth: true, overlay: true, windowSize: 4 });
+    for (const w of ["直近4試合", "帯", "中央値", "0〜100%"]) expect(o).toContain(w);
+    expect(o).not.toContain("アウトパフォーム");
+    const sub = trendSub({ kind: "line", smooth: true, windowSize: 4 });
+    expect(sub).toContain("直近4試合");
+    expect(sub).not.toContain("強調");
+  });
   it("推移グラフ(折れ線): 点の色(勝ち・負け・引き分け)とアウトパフォームの印", () => {
     const t = trendLegend({ kind: "line" });
     for (const w of ["緑", "勝ち", "赤", "負け", "灰", "アウトパフォーム"]) expect(t).toContain(w);
