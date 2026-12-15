@@ -147,7 +147,7 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
   const windows = options.windowSize === undefined ? null : buildTrendWindows(points, metric, options.windowSize);
   const vals = windows ? windows.map((w) => w.mean) : points.map((p) => metricValue(p, metric));
   const present = vals.filter((v): v is number => v !== null);
-  const axis = computeAxis(present);
+  const axis = computeAxis(windows ? windows.flatMap((w) => (w.min === null || w.max === null ? [] : [w.min, w.max])) : present);
   const xAt = (i: number) => (n <= 1 ? padL + plotW / 2 : padL + (i * plotW) / (n - 1));
   const reverse = LOWER_IS_BETTER.includes(metric);
   const yAt = (v: number) => padT + plotH * (reverse ? (v - axis.min) / (axis.max - axis.min) : 1 - (v - axis.min) / (axis.max - axis.min));
@@ -157,11 +157,15 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
   const dots: ChartModel["dots"] = [];
   const segments: ChartModel["segments"] = [];
   let run: { x: number; y: number }[] = [];
+  const band: NonNullable<ChartModel["band"]> = [];
+  let bandRun: NonNullable<ChartModel["band"]>[number] = [];
   points.forEach((p, i) => {
     const v = vals[i];
     if (v === null) {
       if (run.length > 0) segments.push(run);
       run = [];
+      if (bandRun.length > 0) band.push(bandRun);
+      bandRun = [];
       return;
     }
     const x = xAt(i);
@@ -169,12 +173,14 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
     run.push({ x, y });
     const win = windows?.[i];
     if (win) {
-      dots.push({ x, y, label: p.label, tooltip: windowTooltip(points, i, options.windowSize!, win, v), path: p.path, matchNumber: p.matchNumber });
+      bandRun.push({ x, minY: yAt(win.min!), maxY: yAt(win.max!) });
+      dots.push({ x, y, label: p.label, tooltip: windowTooltip(points, i, options.windowSize!, win, v), path: p.path, matchNumber: p.matchNumber, medianY: yAt(win.median!) });
       return;
     }
     dots.push({ x, y, result: p.values.result, label: p.label, tooltip: tooltipOf(p), path: p.path, matchNumber: p.matchNumber, ...(flags ? { outperform: flags[i] } : {}), ...(uflags ? { underperform: uflags[i] } : {}) });
   });
   if (run.length > 0) segments.push(run);
+  if (bandRun.length > 0) band.push(bandRun);
 
   const avg = present.length > 0 ? present.reduce((a, b) => a + b, 0) / present.length : null;
   let movingAverage: ChartModel["movingAverage"] = null;
@@ -191,6 +197,7 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
     xTicks: xTickLabels(points, width).flatMap((label, i) => (label === null ? [] : [{ x: xAt(i), label }])),
     average: avg === null ? null : { y: yAt(avg), label: `平均 ${formatTick(avg)}` },
     movingAverage,
+    ...(windows ? { band } : {}),
     empty: present.length === 0,
   };
 }
@@ -229,6 +236,11 @@ export function renderChartSvg(model: ChartModel): string {
         out.push(`<line class="mm-window-median" x1="${num(cx - 5)}" x2="${num(cx + 5)}" y1="${num(b.range.medianY)}" y2="${num(b.range.medianY)}" stroke="var(--text-normal)" stroke-width="2" pointer-events="none"/>`);
       }
     }
+    // 均した折れ線の帯(最小〜最大)は線の背後に描く(T-0480)
+    for (const seg of model.band ?? []) {
+      const pts = [...seg.map((b) => `${num(b.x)},${num(b.maxY)}`), ...[...seg].reverse().map((b) => `${num(b.x)},${num(b.minY)}`)];
+      out.push(`<polygon class="mm-window-band" points="${pts.join(" ")}" fill="var(--text-faint)" fill-opacity="0.25" stroke="none" pointer-events="none"/>`);
+    }
     for (const seg of model.segments) {
       if (seg.length >= 2) out.push(`<polyline class="mm-line" fill="none" stroke="var(--text-accent)" stroke-width="1.5" points="${seg.map((p) => `${num(p.x)},${num(p.y)}`).join(" ")}"/>`);
     }
@@ -246,6 +258,7 @@ export function renderChartSvg(model: ChartModel): string {
         continue;
       }
       out.push(`<circle class="mm-dot mm-dot-${kind}${d.outperform ? " mm-dot-out" : ""}" cx="${num(d.x)}" cy="${num(d.y)}" r="${d.outperform ? 8 : 5}" ${paint} data-path="${esc(d.path)}" data-match="${d.matchNumber}"><title>${esc(d.tooltip)}</title></circle>`);
+      if (d.medianY !== undefined) out.push(`<line class="mm-window-median" x1="${num(d.x - 5)}" x2="${num(d.x + 5)}" y1="${num(d.medianY)}" y2="${num(d.medianY)}" stroke="var(--text-normal)" stroke-width="2" pointer-events="none"/>`);
     }
   }
   out.push("</svg>");
