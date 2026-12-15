@@ -822,7 +822,11 @@ function sectionTitle(title: string, sub: string): HTMLElement {
 
 type LegendItem = [swatch: "green" | "red" | "gray" | "strong" | "dot" | "tri" | "none", text: string];
 /** 推移グラフの凡例。棒は直近 n 試合の集計(勝敗色・試合の強調なし)、折れ線は試合ごと(T-0467)。 */
-function trendLegendItems(overlay: boolean, kind: "bar" | "line", windowSize: number): LegendItem[] {
+function trendLegendItems(overlay: boolean, kind: "bar" | "line", windowSize: number, smooth = false): LegendItem[] {
+  // 均した折れ線(T-0480)
+  if (kind === "line" && smooth) return overlay
+    ? [["none", `線 = 直近${windowSize}試合の平均(その試合を終わりとする期間)。薄い帯 = 期間内の最小〜最大、横の印 = 中央値`], ["none", "色は特徴量ごと。高さは特徴量ごとに表示期間の最小〜最大を0〜100%にそろえています(小さいほど良い指標は上下反転)。試合ごとの印は付けません"]]
+    : [["none", `線 = 直近${windowSize}試合の平均(その試合を終わりとする期間)。薄い帯 = 期間内の最小〜最大、横の印 = 中央値`], ["none", "点にカーソルを載せると実際の値を表示し、押すと期間の最後の試合を開きます。試合ごとの印は付けません。デスなど小さいほど良い指標は、小さい値ほど上に表示します"]];
   if (overlay) return kind === "bar"
     ? [["none", `棒 = 直近${windowSize}試合の平均(その試合を終わりとする期間)。縦線 = 期間内の最小〜最大、横の印 = 中央値`], ["none", "色は特徴量ごと。高さは特徴量ごとに表示期間の最小〜最大を0〜100%にそろえています(小さいほど良い指標は上下反転)。カーソルを載せると実際の値を表示します"]]
     : [["dot", "大きい点・枠線の棒 = アウトパフォーム(その特徴量が平均より標準偏差1つ分以上良い試合)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"], ["none", "色は特徴量ごと。高さは期間内の最大値を100%にそろえています"]];
@@ -1539,7 +1543,9 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
   const trend = node("div", "mm-dash-trend");
   trend.append(sectionTitle("特徴量ごとの推移", (state.trend.kind ?? "bar") === "bar"
     ? `各試合までの直近${state.trend.windowSize ?? 5}試合の平均と、その期間の最小・最大・中央値`
-    : "試合ごとの値の変化。平均より大きく良かった試合を強調します"));
+    : state.trend.smooth === true
+      ? `各試合までの直近${state.trend.windowSize ?? 5}試合の平均の線と、その期間の最小〜最大の帯・中央値`
+      : "試合ごとの値の変化。平均より大きく良かった試合を強調します"));
   const windowInput = node("input", "mm-trend-window") as HTMLInputElement;
   windowInput.type = "number";
   windowInput.setAttribute("aria-label", "平均する試合数");
@@ -1632,13 +1638,15 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
     remove: (name) => setTemplates("trend", (state.templates?.trend ?? []).filter((x) => x.name !== name) as NamedView<never>[]),
     save: (name) => setTemplates("trend", upsertNamed(state.templates?.trend, name, state.trend) as NamedView<never>[]),
   }));
-  trend.append(legend(trendLegendItems(state.trend.overlay, trendKind, state.trend.windowSize ?? 5)));
+  trend.append(legend(trendLegendItems(state.trend.overlay, trendKind, state.trend.windowSize ?? 5, state.trend.smooth === true)));
   const chartWidth = w === 0 ? 600 : Math.max(300, w - 16);
+  // 棒は常に、折れ線は均すときだけ、直近 n 試合で集計する(T-0480)
+  const aggregated = trendKind === "bar" || state.trend.smooth === true;
   if (state.trend.metrics.length === 0) {
     trend.append(node("p", "mm-empty", "特徴量を選んでください"));
   } else if (state.trend.overlay) {
     const box = node("div", "mm-overlay");
-    box.innerHTML = renderOverlaySvg(buildOverlayModel(filtered, state.trend.metrics, { width: chartWidth, kind: trendKind, highlight: true, history: all, ...(trendKind === "bar" ? { windowSize: state.trend.windowSize ?? 5 } : {}) }, custom));
+    box.innerHTML = renderOverlaySvg(buildOverlayModel(filtered, state.trend.metrics, { width: chartWidth, kind: trendKind, highlight: true, history: all, ...(aggregated ? { windowSize: state.trend.windowSize ?? 5 } : {}) }, custom));
     trend.append(box);
   } else {
     const charts = node("div", "mm-charts");
@@ -1647,7 +1655,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
       card.dataset.metric = id;
       card.append(node("div", "mm-chart-title", defs.find((m) => m.id === id)?.label ?? id));
       const holder = node("div", "mm-chart");
-      holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: trendKind, highlight: true, history: all, ...(trendKind === "bar" ? { windowSize: state.trend.windowSize ?? 5 } : {}) }));
+      holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: trendKind, highlight: true, history: all, ...(aggregated ? { windowSize: state.trend.windowSize ?? 5 } : {}) }));
       card.append(holder);
       charts.append(card);
     }
