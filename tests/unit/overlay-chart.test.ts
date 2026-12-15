@@ -9,6 +9,14 @@ const P = [pt(1, { ps: 100, dmg_r: 50 }), pt(2, { ps: 200, dmg_r: 100 }), pt(3, 
 const heights = (m: ReturnType<typeof buildOverlayModel>, id: string) => m.bars.filter((b) => b.metric === id).map((b) => b.height);
 
 describe("buildOverlayModel(T-0246)", () => {
+  it("重ね合わせは直近試合の平均・範囲・中央値を描く", () => {
+    const options = { width: 600, windowSize: 2 };
+    const model = buildOverlayModel(P, ["ps", "dmg_r"], options);
+    expect(model.bars.find((b) => b.matchNumber === 3 && b.metric === "dmg_r")?.value).toBe(100);
+    const svg = renderOverlaySvg(model);
+    expect(svg).toContain("mm-window-range");
+    expect(svg).toContain("中央値");
+  });
   it("series が metrics の順で、表示名と色(パレットを順に。9つ目は先頭に戻る)を持つ", () => {
     const m = buildOverlayModel(P, ["ps", "dmg_r"], OPT);
     expect(m.series.map((s) => [s.id, s.label])).toEqual([["ps", "PS"], ["dmg_r", "ダメージ/R"]]);
