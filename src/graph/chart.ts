@@ -103,9 +103,10 @@ function buildBarModel(points: MatchPoint[], metric: MetricId, width: number, hi
   const present = vals.filter((v): v is number => v !== null);
   const axis = computeBarAxis(windows ? windows.flatMap((w) => w.min === null || w.max === null ? [] : [w.min, w.max]) : present);
   const xAt = (i: number) => (n <= 1 ? padL + plotW / 2 : padL + (i * plotW) / (n - 1));
-  const yAt = (v: number) => padT + plotH * (1 - (v - axis.min) / (axis.max - axis.min));
+  const reverse = LOWER_IS_BETTER.includes(metric);
+  const yAt = (v: number) => padT + plotH * (reverse ? (v - axis.min) / (axis.max - axis.min) : 1 - (v - axis.min) / (axis.max - axis.min));
   const barW = Math.max(4, Math.min(28, (plotW / Math.max(n, 1)) * 0.6));
-  const y0 = yAt(0);
+  const y0 = yAt(reverse ? axis.max : 0);
   const flags = highlight && !windows ? outperformFlags(points, metric) : null;
   const bars: ChartModel["bars"] = [];
   points.forEach((p, i) => {
@@ -138,7 +139,8 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
   const present = vals.filter((v): v is number => v !== null);
   const axis = computeAxis(present);
   const xAt = (i: number) => (n <= 1 ? padL + plotW / 2 : padL + (i * plotW) / (n - 1));
-  const yAt = (v: number) => padT + plotH * (1 - (v - axis.min) / (axis.max - axis.min));
+  const reverse = LOWER_IS_BETTER.includes(metric);
+  const yAt = (v: number) => padT + plotH * (reverse ? (v - axis.min) / (axis.max - axis.min) : 1 - (v - axis.min) / (axis.max - axis.min));
 
   const flags = options.highlight ? outperformFlags(points, metric) : null;
   const uflags = options.highlight ? underperformFlags(points, metric) : null;
