@@ -50,12 +50,36 @@ export function historicalPerformance(points: MatchPoint[], metrics: MetricId[])
   return out;
 }
 
+/** グラフの指標ごとの強調。out=良い向きに標準偏差1つ分以上、under=悪い向きに標準偏差1つ分以上、null=どちらでもない・判定できない。 */
+export type MetricMark = "out" | "under" | null;
+/**
+ * 全履歴を時系列順に受け取り、各試合のある指標を、その試合より前の同じ指標の値(平均・母標準偏差)で判定する(グラフの強調)。
+ * 先頭20試合・値がない・過去の有効値2つ未満・標準偏差0は null。小さいほど良い指標は向きを逆にする。キーは path と試合番号。
+ */
+export function historicalMetricMarks(points: MatchPoint[], metric: MetricId): Map<string, MetricMark> {
+  const out = new Map<string, MetricMark>();
+  const s = new RunningStats();
+  const lower = LOWER_IS_BETTER.includes(metric);
+  points.forEach((p, i) => {
+    const v = metricValue(p, metric);
+    let mark: MetricMark = null;
+    if (i >= HISTORY_MIN_MATCHES && v !== null && s.n >= 2 && s.std > 0) {
+      const d = lower ? s.mean - v : v - s.mean;
+      mark = d > 0 && d >= s.std ? "out" : d < 0 && -d >= s.std ? "under" : null;
+    }
+    out.set(matchKey(p), mark);
+    if (v !== null) s.add(v);
+  });
+  return out;
+}
+
 /** 履歴の時系列順(Day → 試合番号 → パス)にそろえた新しい配列。元の配列は変えない。 */
 export function chronological(points: readonly MatchPoint[]): MatchPoint[] {
   return [...points].sort((a, b) => a.day - b.day || a.matchNumber - b.matchNumber || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 }
 
-const matchKey = (p: Pick<MatchPoint, "path" | "matchNumber">) => `${p.path}\u0000${p.matchNumber}`;
+/** 履歴と表示対象を対応付けるキー(path と試合番号。同じ試合番号の別 Day を区別する)。 */
+export const matchKey = (p: Pick<MatchPoint, "path" | "matchNumber">) => `${p.path}\u0000${p.matchNumber}`;
 const keyIndex = new WeakMap<ReadonlyMap<MatchPoint, HistoricalPerformance>, Map<string, HistoricalPerformance>>();
 /** 表示対象の試合の成績。履歴とは別のオブジェクトでも path と試合番号で対応付ける。履歴にない試合は unavailable。 */
 export function performanceOfMatch(performance: ReadonlyMap<MatchPoint, HistoricalPerformance>, target: Pick<MatchPoint, "path" | "matchNumber">): HistoricalPerformance {

@@ -1626,7 +1626,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
     trend.append(node("p", "mm-empty", "特徴量を選んでください"));
   } else if (state.trend.overlay) {
     const box = node("div", "mm-overlay");
-    box.innerHTML = renderOverlaySvg(buildOverlayModel(filtered, state.trend.metrics, { width: chartWidth, kind: trendKind, highlight: true, ...(trendKind === "bar" ? { windowSize: state.trend.windowSize ?? 5 } : {}) }, custom));
+    box.innerHTML = renderOverlaySvg(buildOverlayModel(filtered, state.trend.metrics, { width: chartWidth, kind: trendKind, highlight: true, history: all, ...(trendKind === "bar" ? { windowSize: state.trend.windowSize ?? 5 } : {}) }, custom));
     trend.append(box);
   } else {
     const charts = node("div", "mm-charts");
@@ -1635,7 +1635,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
       card.dataset.metric = id;
       card.append(node("div", "mm-chart-title", defs.find((m) => m.id === id)?.label ?? id));
       const holder = node("div", "mm-chart");
-      holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: trendKind, highlight: true, ...(trendKind === "bar" ? { windowSize: state.trend.windowSize ?? 5 } : {}) }));
+      holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: trendKind, highlight: true, history: all, ...(trendKind === "bar" ? { windowSize: state.trend.windowSize ?? 5 } : {}) }));
       card.append(holder);
       charts.append(card);
     }

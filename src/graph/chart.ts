@@ -2,6 +2,7 @@
 import { allMetrics, metricValue } from "./aggregate";
 import { LOWER_IS_BETTER, classifyCell, metricStats } from "./stats";
 import { buildTrendWindows } from "./trend-windows";
+import { chronological, historicalMetricMarks, matchKey, type MetricMark } from "./performance-history";
 import type { ChartModel, MatchPoint, MetricId } from "./types";
 
 /** グラフの余白と高さ(px)。 */
@@ -15,19 +16,22 @@ export interface ChartOptions {
   /** 真のとき、アウトパフォームの点・棒に印を付ける(ダッシュボード。T-0266 で追加) */
   highlight?: boolean;
   windowSize?: number;
+  /** 強調の判定に使う全履歴(絞り込む前。なければ表示する試合。T-0469 で追加) */
+  history?: MatchPoint[];
 }
 
-/** 指標ごとの、アンダーパフォーム(平均より標準偏差1つ分以上悪い)の判定。 */
-function underperformFlags(points: MatchPoint[], metric: MetricId): boolean[] {
-  const stats = metricStats(points, metric);
-  const lower = LOWER_IS_BETTER.includes(metric);
-  return points.map((p) => { const v = metricValue(p, metric); const c = classifyCell(v, stats, lower); return c.tone === "bad" && classifyCell(v, stats, !lower).strong; });
+/** 指標ごとの強調。表示する試合を、全履歴(history。なければ表示する試合)のその試合より前の同じ指標の値で判定する(T-0469)。履歴にない試合は強調しない。 */
+function metricMarks(points: MatchPoint[], metric: MetricId, history: MatchPoint[] = points): MetricMark[] {
+  const marks = historicalMetricMarks(chronological(history), metric);
+  return points.map((p) => marks.get(matchKey(p)) ?? null);
 }
-/** 指標ごとの、アウトパフォーム(平均より標準偏差1つ分以上良い。デス数などは小さいほうが良い)の判定。 */
-function outperformFlags(points: MatchPoint[], metric: MetricId): boolean[] {
-  const stats = metricStats(points, metric);
-  const lower = LOWER_IS_BETTER.includes(metric);
-  return points.map((p) => { const c = classifyCell(metricValue(p, metric), stats, lower); return c.tone === "good" && c.strong; });
+/** 指標ごとの、アンダーパフォーム(その試合より前の平均より標準偏差1つ分以上悪い)の判定。 */
+function underperformFlags(points: MatchPoint[], metric: MetricId, history?: MatchPoint[]): boolean[] {
+  return metricMarks(points, metric, history).map((m) => m === "under");
+}
+/** 指標ごとの、アウトパフォーム(その試合より前の平均より標準偏差1つ分以上良い。デス数などは小さいほうが良い)の判定。 */
+function outperformFlags(points: MatchPoint[], metric: MetricId, history?: MatchPoint[]): boolean[] {
+  return metricMarks(points, metric, history).map((m) => m === "out");
 }
 
 /** 縦軸の範囲(最小・最大に幅の10%、下端は0未満にしない、全部同じ値なら±1)と3本の目盛り。 */
@@ -93,7 +97,7 @@ function computeBarAxis(values: number[]): { min: number; max: number; ticks: nu
   return { min, max, ticks: [min, (min + max) / 2, max] };
 }
 
-function buildBarModel(points: MatchPoint[], metric: MetricId, width: number, highlight = false, windowSize?: number): ChartModel {
+function buildBarModel(points: MatchPoint[], metric: MetricId, width: number, highlight = false, windowSize?: number, history?: MatchPoint[]): ChartModel {
   const { height, padL, padR, padT, padB } = CHART_LAYOUT;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
@@ -107,7 +111,7 @@ function buildBarModel(points: MatchPoint[], metric: MetricId, width: number, hi
   const yAt = (v: number) => padT + plotH * (reverse ? (v - axis.min) / (axis.max - axis.min) : 1 - (v - axis.min) / (axis.max - axis.min));
   const barW = Math.max(4, Math.min(28, (plotW / Math.max(n, 1)) * 0.6));
   const y0 = yAt(reverse ? axis.max : 0);
-  const flags = highlight && !windows ? outperformFlags(points, metric) : null;
+  const flags = highlight && !windows ? outperformFlags(points, metric, history) : null;
   const bars: ChartModel["bars"] = [];
   points.forEach((p, i) => {
     const v = vals[i];
@@ -130,7 +134,7 @@ function buildBarModel(points: MatchPoint[], metric: MetricId, width: number, hi
 
 export function buildChartModel(points: MatchPoint[], metric: MetricId, options: ChartOptions): ChartModel {
   const { width } = options;
-  if (options.kind === "bar") return buildBarModel(points, metric, width, options.highlight, options.windowSize);
+  if (options.kind === "bar") return buildBarModel(points, metric, width, options.highlight, options.windowSize, options.history);
   const { height, padL, padR, padT, padB } = CHART_LAYOUT;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
@@ -142,8 +146,8 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
   const reverse = LOWER_IS_BETTER.includes(metric);
   const yAt = (v: number) => padT + plotH * (reverse ? (v - axis.min) / (axis.max - axis.min) : 1 - (v - axis.min) / (axis.max - axis.min));
 
-  const flags = options.highlight ? outperformFlags(points, metric) : null;
-  const uflags = options.highlight ? underperformFlags(points, metric) : null;
+  const flags = options.highlight ? outperformFlags(points, metric, options.history) : null;
+  const uflags = options.highlight ? underperformFlags(points, metric, options.history) : null;
   const dots: ChartModel["dots"] = [];
   const segments: ChartModel["segments"] = [];
   let run: { x: number; y: number }[] = [];
@@ -262,10 +266,10 @@ export interface OverlayModel {
 const OVERLAY_COLORS = ["var(--color-blue)", "var(--color-orange)", "var(--color-green)", "var(--color-purple)", "var(--color-red)", "var(--color-cyan)", "var(--color-yellow)", "var(--color-pink)"];
 
 /** 重ね合わせの棒グラフのモデル。各特徴量は、期間内の自分の最大値を100%にする。 */
-export function buildOverlayModel(points: MatchPoint[], metrics: MetricId[], options: { width: number; kind?: "bar" | "line"; highlight?: boolean; windowSize?: number }, custom: string[] = []): OverlayModel {
+export function buildOverlayModel(points: MatchPoint[], metrics: MetricId[], options: { width: number; kind?: "bar" | "line"; highlight?: boolean; windowSize?: number; history?: MatchPoint[] }, custom: string[] = []): OverlayModel {
   const { width } = options;
-  const flags = options.highlight && options.windowSize === undefined ? metrics.map((id) => outperformFlags(points, id)) : null;
-  const uflags = options.highlight && options.windowSize === undefined ? metrics.map((id) => underperformFlags(points, id)) : null;
+  const flags = options.highlight && options.windowSize === undefined ? metrics.map((id) => outperformFlags(points, id, options.history)) : null;
+  const uflags = options.highlight && options.windowSize === undefined ? metrics.map((id) => underperformFlags(points, id, options.history)) : null;
   const { height, padL, padR, padT, padB } = CHART_LAYOUT;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
