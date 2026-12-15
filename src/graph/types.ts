@@ -90,6 +90,8 @@ export interface ChartDot {
   outperform?: boolean;
   /** アンダーパフォーム(平均より標準偏差1つ分以上悪い)。折れ線では逆三角で描く。highlight 指定のときだけ。 */
   underperform?: boolean;
+  /** 均した折れ線で、窓の中央値の y(T-0480 で追加)。 */
+  medianY?: number;
 }
 /** 棒グラフの1本(値のある試合だけ。y は棒の上端、height は 0 の線までの長さ)。 */
 export interface ChartBar {
@@ -118,6 +120,8 @@ export interface ChartModel {
   xTicks: { x: number; label: string }[];
   average: { y: number; label: string } | null;
   movingAverage: { x: number; y: number }[] | null;
+  /** 均した折れ線の帯(窓の最小〜最大の y)。値のない窓で切った区間の配列。均さないときはない(T-0480 で追加)。 */
+  band?: { x: number; minY: number; maxY: number }[][];
   /** 値が1つもないとき true(「記録なし」を中央に出す)。 */
   empty: boolean;
 }

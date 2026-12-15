@@ -1,7 +1,7 @@
 /** 指標ごとの SVG 折れ線グラフ(REQ-055, 060)。 */
 import { allMetrics, metricValue } from "./aggregate";
 import { LOWER_IS_BETTER } from "./stats";
-import { buildTrendWindows } from "./trend-windows";
+import { buildTrendWindows, type TrendWindow } from "./trend-windows";
 import { chronological, historicalMetricMarks, matchKey, type MetricMark } from "./performance-history";
 import type { ChartModel, MatchPoint, MetricId } from "./types";
 
@@ -97,6 +97,10 @@ function computeBarAxis(values: number[]): { min: number; max: number; ticks: nu
   return { min, max, ticks: [min, (min + max) / 2, max] };
 }
 
+/** 集計した窓の吹き出し(期間・有効件数・平均・最小・最大・中央値)。 */
+function windowTooltip(points: MatchPoint[], i: number, windowSize: number, win: TrendWindow, mean: number): string {
+  return `${points[Math.max(0, i - windowSize + 1)].label}〜${points[i].label} / ${win.count}試合 / 平均 ${formatTick(mean)} / 最小 ${formatTick(win.min!)} / 最大 ${formatTick(win.max!)} / 中央値 ${formatTick(win.median!)}`;
+}
 function buildBarModel(points: MatchPoint[], metric: MetricId, width: number, highlight = false, windowSize?: number, history?: MatchPoint[]): ChartModel {
   const { height, padL, padR, padT, padB } = CHART_LAYOUT;
   const plotW = width - padL - padR;
@@ -118,7 +122,7 @@ function buildBarModel(points: MatchPoint[], metric: MetricId, width: number, hi
     if (v === null) return;
     const y = yAt(v);
     const win = windows?.[i];
-    const tooltip = win && win.min !== null && win.max !== null && win.median !== null ? `${points[Math.max(0, i - windowSize! + 1)].label}〜${p.label} / ${win.count}試合 / 平均 ${formatTick(v)} / 最小 ${formatTick(win.min)} / 最大 ${formatTick(win.max)} / 中央値 ${formatTick(win.median)}` : tooltipOf(p);
+    const tooltip = win && win.min !== null ? windowTooltip(points, i, windowSize!, win, v) : tooltipOf(p);
     bars.push({ x: xAt(i) - barW / 2, y: Math.min(y, y0), width: barW, height: Math.abs(y0 - y), ...(windows ? {} : { result: p.values.result }), label: p.label, tooltip, path: p.path, matchNumber: p.matchNumber, ...(flags ? { outperform: flags[i] } : {}), ...(win && win.min !== null && win.max !== null && win.median !== null ? { range: { minY: yAt(win.min), maxY: yAt(win.max), medianY: yAt(win.median) } } : {}) });
   });
   const avg = present.length > 0 ? present.reduce((a, b) => a + b, 0) / present.length : null;
@@ -139,9 +143,11 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
   const n = points.length;
-  const vals = points.map((p) => metricValue(p, metric));
+  // 均す(windowSize あり)ときは、各試合を終点とする直近 windowSize 試合の平均を点にする(T-0480)
+  const windows = options.windowSize === undefined ? null : buildTrendWindows(points, metric, options.windowSize);
+  const vals = windows ? windows.map((w) => w.mean) : points.map((p) => metricValue(p, metric));
   const present = vals.filter((v): v is number => v !== null);
-  const axis = computeAxis(present);
+  const axis = computeAxis(windows ? windows.flatMap((w) => (w.min === null || w.max === null ? [] : [w.min, w.max])) : present);
   const xAt = (i: number) => (n <= 1 ? padL + plotW / 2 : padL + (i * plotW) / (n - 1));
   const reverse = LOWER_IS_BETTER.includes(metric);
   const yAt = (v: number) => padT + plotH * (reverse ? (v - axis.min) / (axis.max - axis.min) : 1 - (v - axis.min) / (axis.max - axis.min));
@@ -151,23 +157,34 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
   const dots: ChartModel["dots"] = [];
   const segments: ChartModel["segments"] = [];
   let run: { x: number; y: number }[] = [];
+  const band: NonNullable<ChartModel["band"]> = [];
+  let bandRun: NonNullable<ChartModel["band"]>[number] = [];
   points.forEach((p, i) => {
     const v = vals[i];
     if (v === null) {
       if (run.length > 0) segments.push(run);
       run = [];
+      if (bandRun.length > 0) band.push(bandRun);
+      bandRun = [];
       return;
     }
     const x = xAt(i);
     const y = yAt(v);
     run.push({ x, y });
+    const win = windows?.[i];
+    if (win) {
+      bandRun.push({ x, minY: yAt(win.min!), maxY: yAt(win.max!) });
+      dots.push({ x, y, label: p.label, tooltip: windowTooltip(points, i, options.windowSize!, win, v), path: p.path, matchNumber: p.matchNumber, medianY: yAt(win.median!) });
+      return;
+    }
     dots.push({ x, y, result: p.values.result, label: p.label, tooltip: tooltipOf(p), path: p.path, matchNumber: p.matchNumber, ...(flags ? { outperform: flags[i] } : {}), ...(uflags ? { underperform: uflags[i] } : {}) });
   });
   if (run.length > 0) segments.push(run);
+  if (bandRun.length > 0) band.push(bandRun);
 
   const avg = present.length > 0 ? present.reduce((a, b) => a + b, 0) / present.length : null;
   let movingAverage: ChartModel["movingAverage"] = null;
-  if (options.movingAverage && n >= 5) {
+  if (options.movingAverage && !windows && n >= 5) {
     movingAverage = [];
     for (let i = 4; i < n; i++) {
       const win = vals.slice(i - 4, i + 1).filter((v): v is number => v !== null);
@@ -180,6 +197,7 @@ export function buildChartModel(points: MatchPoint[], metric: MetricId, options:
     xTicks: xTickLabels(points, width).flatMap((label, i) => (label === null ? [] : [{ x: xAt(i), label }])),
     average: avg === null ? null : { y: yAt(avg), label: `平均 ${formatTick(avg)}` },
     movingAverage,
+    ...(windows ? { band } : {}),
     empty: present.length === 0,
   };
 }
@@ -218,6 +236,11 @@ export function renderChartSvg(model: ChartModel): string {
         out.push(`<line class="mm-window-median" x1="${num(cx - 5)}" x2="${num(cx + 5)}" y1="${num(b.range.medianY)}" y2="${num(b.range.medianY)}" stroke="var(--text-normal)" stroke-width="2" pointer-events="none"/>`);
       }
     }
+    // 均した折れ線の帯(最小〜最大)は線の背後に描く(T-0480)
+    for (const seg of model.band ?? []) {
+      const pts = [...seg.map((b) => `${num(b.x)},${num(b.maxY)}`), ...[...seg].reverse().map((b) => `${num(b.x)},${num(b.minY)}`)];
+      out.push(`<polygon class="mm-window-band" points="${pts.join(" ")}" fill="var(--text-faint)" fill-opacity="0.25" stroke="none" pointer-events="none"/>`);
+    }
     for (const seg of model.segments) {
       if (seg.length >= 2) out.push(`<polyline class="mm-line" fill="none" stroke="var(--text-accent)" stroke-width="1.5" points="${seg.map((p) => `${num(p.x)},${num(p.y)}`).join(" ")}"/>`);
     }
@@ -235,6 +258,7 @@ export function renderChartSvg(model: ChartModel): string {
         continue;
       }
       out.push(`<circle class="mm-dot mm-dot-${kind}${d.outperform ? " mm-dot-out" : ""}" cx="${num(d.x)}" cy="${num(d.y)}" r="${d.outperform ? 8 : 5}" ${paint} data-path="${esc(d.path)}" data-match="${d.matchNumber}"><title>${esc(d.tooltip)}</title></circle>`);
+      if (d.medianY !== undefined) out.push(`<line class="mm-window-median" x1="${num(d.x - 5)}" x2="${num(d.x + 5)}" y1="${num(d.medianY)}" y2="${num(d.medianY)}" stroke="var(--text-normal)" stroke-width="2" pointer-events="none"/>`);
     }
   }
   out.push("</svg>");
@@ -330,6 +354,23 @@ export function renderOverlaySvg(model: OverlayModel): string {
     out.push(`<text class="mm-empty" x="${width / 2}" y="${height / 2}" text-anchor="middle" fill="var(--text-muted)">記録なし</text>`);
   } else {
     if (model.kind === "line") {
+      // 均した折れ線の帯(指標ごとの最小〜最大)を線の背後に描く。値のない試合で切る(T-0480)
+      for (const s of model.series) {
+        const mine = model.bars.filter((b) => b.metric === s.id && b.range);
+        let run: OverlayBar[] = [];
+        const flushBand = () => {
+          if (run.length > 0) {
+            const pts = [...run.map((b) => `${num(b.cx)},${num(b.range!.maxY)}`), ...[...run].reverse().map((b) => `${num(b.cx)},${num(b.range!.minY)}`)];
+            out.push(`<polygon class="mm-window-band" data-metric="${esc(s.id)}" points="${pts.join(" ")}" fill="${s.color}" fill-opacity="0.15" stroke="none" pointer-events="none"/>`);
+          }
+          run = [];
+        };
+        for (const b of mine) {
+          if (run.length > 0 && b.index !== run[run.length - 1].index + 1) flushBand();
+          run.push(b);
+        }
+        flushBand();
+      }
       for (const s of model.series) {
         const mine = model.bars.filter((b) => b.metric === s.id);
         let run: OverlayBar[] = [];
@@ -355,6 +396,7 @@ export function renderOverlaySvg(model: OverlayModel): string {
           continue;
         }
         out.push(`<circle class="mm-overlay-dot${b.outperform ? " mm-overlay-dot-out" : ""}" cx="${num(b.cx)}" cy="${num(b.y)}" r="${b.outperform ? 7 : 4}" fill="${b.color}" data-metric="${esc(b.metric)}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></circle>`);
+        if (b.range) out.push(`<line class="mm-window-median" data-metric="${esc(b.metric)}" x1="${num(b.cx - 4)}" x2="${num(b.cx + 4)}" y1="${num(b.range.medianY)}" y2="${num(b.range.medianY)}" stroke="${b.color}" stroke-width="2" pointer-events="none"/>`);
       }
     } else for (const b of model.bars) {
       // 集計棒は高さ0%もありうるので、描画域の高さの透明な当たり判定を下に敷く(終点の試合へ移動できるように)
