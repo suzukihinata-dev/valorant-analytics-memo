@@ -122,7 +122,7 @@ function buildBarModel(points: MatchPoint[], metric: MetricId, width: number, hi
     if (v === null) return;
     const y = yAt(v);
     const win = windows?.[i];
-    const tooltip = win && win.min !== null && win.max !== null && win.median !== null ? `${points[Math.max(0, i - windowSize! + 1)].label}〜${p.label} / ${win.count}試合 / 平均 ${formatTick(v)} / 最小 ${formatTick(win.min)} / 最大 ${formatTick(win.max)} / 中央値 ${formatTick(win.median)}` : tooltipOf(p);
+    const tooltip = win && win.min !== null ? windowTooltip(points, i, windowSize!, win, v) : tooltipOf(p);
     bars.push({ x: xAt(i) - barW / 2, y: Math.min(y, y0), width: barW, height: Math.abs(y0 - y), ...(windows ? {} : { result: p.values.result }), label: p.label, tooltip, path: p.path, matchNumber: p.matchNumber, ...(flags ? { outperform: flags[i] } : {}), ...(win && win.min !== null && win.max !== null && win.median !== null ? { range: { minY: yAt(win.min), maxY: yAt(win.max), medianY: yAt(win.median) } } : {}) });
   });
   const avg = present.length > 0 ? present.reduce((a, b) => a + b, 0) / present.length : null;
