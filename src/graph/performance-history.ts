@@ -24,15 +24,15 @@ class RunningStats {
 }
 
 /**
- * 全履歴を時系列順に受け取り、各試合をその試合より前の試合だけで判定する。
- * 先頭20試合は unavailable。各指標は、対象の値・過去の有効値2つ以上・標準偏差が0でないときだけ合計に加える。加えた指標がなければ unavailable。
+ * 全履歴を時系列順に受け取り、各試合の成績の点数(標準化した差の合計。良い向きが正)を、その試合より前の試合だけで出す。
+ * 先頭20試合は null。各指標は、対象の値・過去の有効値2つ以上・標準偏差が0でないときだけ合計に加える。加えた指標がなければ null。
  */
-export function historicalPerformance(points: MatchPoint[], metrics: MetricId[]): Map<MatchPoint, HistoricalPerformance> {
-  const out = new Map<MatchPoint, HistoricalPerformance>();
+export function historicalScores(points: MatchPoint[], metrics: MetricId[]): Map<MatchPoint, number | null> {
+  const out = new Map<MatchPoint, number | null>();
   const stats = metrics.map(() => new RunningStats());
   points.forEach((p, i) => {
     const values = metrics.map((id) => metricValue(p, id));
-    if (i < HISTORY_MIN_MATCHES) out.set(p, "unavailable");
+    if (i < HISTORY_MIN_MATCHES) out.set(p, null);
     else {
       let sum = 0;
       let used = 0;
@@ -43,10 +43,17 @@ export function historicalPerformance(points: MatchPoint[], metrics: MetricId[])
         sum += (LOWER_IS_BETTER.includes(id) ? s.mean - v : v - s.mean) / s.std;
         used++;
       });
-      out.set(p, used === 0 ? "unavailable" : performanceClass(sum));
+      out.set(p, used === 0 ? null : sum);
     }
     values.forEach((v, j) => { if (v !== null) stats[j].add(v); });
   });
+  return out;
+}
+
+/** 全履歴を時系列順に受け取り、各試合をその試合より前の試合だけで判定する。点数が出せない試合は unavailable、それ以外は合計 +1 超で out、-1 未満で under。 */
+export function historicalPerformance(points: MatchPoint[], metrics: MetricId[]): Map<MatchPoint, HistoricalPerformance> {
+  const out = new Map<MatchPoint, HistoricalPerformance>();
+  for (const [p, score] of historicalScores(points, metrics)) out.set(p, score === null ? "unavailable" : performanceClass(score));
   return out;
 }
 
