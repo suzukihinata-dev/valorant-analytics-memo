@@ -88,6 +88,11 @@ describe("ダッシュボードの状態(T-0245)", () => {
     await saveDashboardState(store, SAVED_D);
     expect(await loadDashboardState(store)).toEqual(SAVED_D);
   });
+  it("推移の平均に使う試合数を保存して復元する", async () => {
+    const { store } = memory();
+    await saveDashboardState(store, { ...SAVED_D, trend: { ...SAVED_D.trend, windowSize: 7 } });
+    expect((await loadDashboardState(store)).trend.windowSize).toBe(7);
+  });
   it("壊れた項目だけ初期値にし、壊れていない項目は保つ。保存がなければ初期値", async () => {
     const d = defaultDashboard();
     expect(await loadDashboardState(memory().store)).toEqual(d);
