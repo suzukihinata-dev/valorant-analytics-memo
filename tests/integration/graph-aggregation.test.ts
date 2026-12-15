@@ -14,7 +14,7 @@ describe("集計した推移と指標の選択", () => {
     expect(windows[4]).toMatchObject({ mean: 40, min: 30, max: 50, median: 40, count: 3 });
     expect(windows[1]).toMatchObject({ mean: 15, min: 10, max: 20, median: 15, count: 2 });
   });
-  it.fails("値が不明な試合を 0 にせず、窓内の値が全て不明なら集計値を null にする [T-0467]", () => {
+  it("値が不明な試合を 0 にせず、窓内の値が全て不明なら集計値を null にする", () => {
     const missing = points.map((p) => ({ ...p, values: { ...p.values, ps: undefined } }));
     const mixed = [points[0], missing[1], points[2]];
     expect(buildTrendWindows(mixed, "ps", 3)[2]).toMatchObject({ mean: 20, min: 10, max: 30, median: 20, count: 2 });
