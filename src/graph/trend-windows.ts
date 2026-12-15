@@ -13,6 +13,7 @@ export interface TrendWindow {
 
 /** 時系列順の試合と指標、窓の試合数から各終点の統計を作る。 */
 export function buildTrendWindows(points: MatchPoint[], metric: MetricId, count: number): TrendWindow[] {
+  if (!Number.isInteger(count) || count < 1) throw new RangeError("試合数は1以上の整数を指定してください");
   return points.map((end, i) => {
     const sorted = points.slice(Math.max(0, i - count + 1), i + 1).map((p) => metricValue(p, metric)).filter((v): v is number => v !== null).sort((a, b) => a - b);
     const n = sorted.length;
