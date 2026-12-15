@@ -180,7 +180,7 @@ flowchart LR
   i462["✓ T-0462 · IMP<br/>表示速度テストの一時スキップ"]:::done
   i467["✓ T-0467 · IMP<br/>推移グラフの移動集計・表示方向・指標選択を実装"]:::done
   i469["✓ T-0469 · IMP<br/>過去の全試合を基準にした成績判定と除外フィルターを実装"]:::done
-  i480["T-0480 · IMP<br/>折れ線グラフの均しを実装"]:::ready
+  i480["T-0480 · IMP<br/>折れ線グラフの均しを実装<br/>@suzukihinata-dev"]:::doing
   i479["T-0479 · REVIEW<br/>まとめレビュー: v0.8.0 ダッシュボードと特徴量<br/>@suzukihinata-dev"]:::doing
   i242 --> i243
   i242 --> i459

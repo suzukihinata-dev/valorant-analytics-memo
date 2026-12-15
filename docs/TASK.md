@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v2.9.0 より 13 コミット先行（マージした PR 2 件。前回のリリース v2.9.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v2.9.0 より 14 コミット先行（マージした PR 2 件。前回のリリース v2.9.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -90,7 +90,7 @@
 - [x] T-0462 [IMP] 表示速度テストの一時スキップ (#462) @suzukihinata-dev
 - [x] T-0467 [IMP] 推移グラフの移動集計・表示方向・指標選択を実装 (#467) @suzukihinata-dev
 - [x] T-0469 [IMP] 過去の全試合を基準にした成績判定と除外フィルターを実装 (#469) @suzukihinata-dev
-- [ ] T-0480 [IMP] 折れ線グラフの均しを実装 (#480)
+- [ ] T-0480 [IMP] 折れ線グラフの均しを実装 (#480) @suzukihinata-dev
 - [ ] T-0479 [REVIEW] まとめレビュー: v0.8.0 ダッシュボードと特徴量 (#479) @suzukihinata-dev
 
 ## v0.9.0 ダッシュボードの改善とメンバーのスコアボード
