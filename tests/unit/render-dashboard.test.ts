@@ -81,6 +81,13 @@ describe("renderDashboard(T-0247)", () => {
     expect(q<HTMLButtonElement>(el, '.mm-trend-metric-list button[data-metric="d"]').getAttribute("aria-pressed")).toBe("true");
     el.remove();
   });
+  it("保存済みの指標が選択状態で表示され、選び直すと解除できる(T-0467)", () => {
+    const m = mount(P, ST({ trend: { metrics: ["ps", "d"], overlay: false } }));
+    const chip = (id: string) => q<HTMLButtonElement>(m.el, `.mm-trend-metric-list button[data-metric="${id}"]`);
+    expect([chip("ps").getAttribute("aria-pressed"), chip("d").getAttribute("aria-pressed"), chip("k").getAttribute("aria-pressed")]).toEqual(["true", "true", "false"]);
+    chip("ps").click();
+    expect(m.states.at(-1)?.trend.metrics).toEqual(["d"]);
+  });
   it("不正な試合数は保存せず入力理由を表示する", () => {
     const m = mount();
     const input = q<HTMLInputElement>(m.el, 'input[aria-label="平均する試合数"]');
