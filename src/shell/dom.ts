@@ -818,8 +818,19 @@ function sectionTitle(title: string, sub: string): HTMLElement {
   return h;
 }
 
+type LegendItem = [swatch: "green" | "red" | "gray" | "strong" | "dot" | "tri" | "none", text: string];
+/** 推移グラフの凡例。棒は直近 n 試合の集計(勝敗色・試合の強調なし)、折れ線は試合ごと(T-0467)。 */
+function trendLegendItems(overlay: boolean, kind: "bar" | "line", windowSize: number): LegendItem[] {
+  if (overlay) return kind === "bar"
+    ? [["none", `棒 = 直近${windowSize}試合の平均(その試合を終わりとする期間)。縦線 = 期間内の最小〜最大、横の印 = 中央値`], ["none", "色は特徴量ごと。高さは特徴量ごとに表示期間の最小〜最大を0〜100%にそろえています(小さいほど良い指標は上下反転)。カーソルを載せると実際の値を表示します"]]
+    : [["dot", "大きい点・枠線の棒 = アウトパフォーム(その特徴量が平均より標準偏差1つ分以上良い試合)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"], ["none", "色は特徴量ごと。高さは期間内の最大値を100%にそろえています"]];
+  return kind === "bar"
+    ? [["gray", `灰の棒 = 直近${windowSize}試合の平均(その試合を終わりとする期間)`], ["none", "縦線 = 期間内の最小〜最大、横の印 = 中央値。カーソルを載せると実際の値を表示します"], ["none", "デスなど小さいほど良い指標は、小さい値ほど上に表示します"]]
+    : [["green", "緑 = 勝ち"], ["red", "赤 = 負け"], ["gray", "灰 = 引き分け・結果なし"], ["dot", "大きい点・枠線の棒 = アウトパフォーム(平均より標準偏差1つ分以上良い試合。デス数は少ないほど良い)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"]];
+}
+
 /** 色の凡例(色見本と意味を並べる)。緑・赤の意味を画面に書く。 */
-function legend(items: [swatch: "green" | "red" | "gray" | "strong" | "dot" | "tri" | "none", text: string][]): HTMLElement {
+function legend(items: LegendItem[]): HTMLElement {
   const box = node("div", "mm-legend");
   for (const [sw, text] of items) {
     const item = node("span", "mm-legend-item");
@@ -1584,13 +1595,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
     remove: (name) => setTemplates("trend", (state.templates?.trend ?? []).filter((x) => x.name !== name) as NamedView<never>[]),
     save: (name) => setTemplates("trend", upsertNamed(state.templates?.trend, name, state.trend) as NamedView<never>[]),
   }));
-  trend.append(legend(state.trend.overlay
-    ? trendKind === "bar"
-      ? [["none", `棒 = 直近${state.trend.windowSize ?? 5}試合の平均(その試合を終わりとする期間)。縦線 = 期間内の最小〜最大、横の印 = 中央値`], ["none", "色は特徴量ごと。高さは特徴量ごとに表示期間の最小〜最大を0〜100%にそろえています(小さいほど良い指標は上下反転)。カーソルを載せると実際の値を表示します"]]
-      : [["dot", "大きい点・枠線の棒 = アウトパフォーム(その特徴量が平均より標準偏差1つ分以上良い試合)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"], ["none", "色は特徴量ごと。高さは期間内の最大値を100%にそろえています"]]
-    : trendKind === "bar"
-      ? [["gray", `灰の棒 = 直近${state.trend.windowSize ?? 5}試合の平均(その試合を終わりとする期間)`], ["none", "縦線 = 期間内の最小〜最大、横の印 = 中央値。カーソルを載せると実際の値を表示します"], ["none", "デスなど小さいほど良い指標は、小さい値ほど上に表示します"]]
-      : [["green", "緑 = 勝ち"], ["red", "赤 = 負け"], ["gray", "灰 = 引き分け・結果なし"], ["dot", "大きい点・枠線の棒 = アウトパフォーム(平均より標準偏差1つ分以上良い試合。デス数は少ないほど良い)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"]]));
+  trend.append(legend(trendLegendItems(state.trend.overlay, trendKind, state.trend.windowSize ?? 5)));
   const chartWidth = w === 0 ? 600 : Math.max(300, w - 16);
   if (state.trend.metrics.length === 0) {
     trend.append(node("p", "mm-empty", "特徴量を選んでください"));
