@@ -50,6 +50,14 @@ describe("renderDashboard(T-0247)", () => {
     death.click();
     expect(m.states.at(-1)?.trend.metrics).toContain("d");
   });
+  it("不正な試合数は保存せず入力理由を表示する", () => {
+    const m = mount();
+    const input = q<HTMLInputElement>(m.el, 'input[aria-label="平均する試合数"]');
+    input.value = "0";
+    fire(input, "change");
+    expect(m.states).toHaveLength(0);
+    expect(m.el.querySelector(".mm-trend-window-error")?.textContent).toContain("1以上の整数");
+  });
   it("0件では案内と「試合を記録」ボタンだけを出す", () => {
     const m = mount([]);
     expect(m.el.textContent).toContain("まだスコアボードのある試合がありません");
