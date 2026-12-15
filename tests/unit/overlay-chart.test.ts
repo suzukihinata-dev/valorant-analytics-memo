@@ -17,6 +17,10 @@ describe("buildOverlayModel(T-0246)", () => {
     expect(svg).toContain("mm-window-range");
     expect(svg).toContain("中央値");
   });
+  it("重ね合わせの折れ線ではデスが少ないほど上に出る", () => {
+    const model = buildOverlayModel([pt(1, { d: 2 }), pt(2, { d: 10 })], ["d"], { width: 600, kind: "line" });
+    expect(model.bars[0].y).toBeLessThan(model.bars[1].y);
+  });
   it("series が metrics の順で、表示名と色(パレットを順に。9つ目は先頭に戻る)を持つ", () => {
     const m = buildOverlayModel(P, ["ps", "dmg_r"], OPT);
     expect(m.series.map((s) => [s.id, s.label])).toEqual([["ps", "PS"], ["dmg_r", "ダメージ/R"]]);
