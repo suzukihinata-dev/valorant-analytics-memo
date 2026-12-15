@@ -47,11 +47,13 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
     const header = node("div", "mm-card-header");
     if (resultText) header.append(node("span", "mm-result", resultText));
     for (const t of [orUnknown(h.score, "score"), orUnknown(h.mode, "mode"), orUnknown(h.agent, "agent"), orUnknown(h.map, "map"), orUnknown(h.rank, "rank")]) if (t !== undefined) header.append(node("span", "mm-header-item", t));
-    // この試合の成績(直近10試合との比較。アウトパフォーム/アンダーパフォーム/どちらでもない。REQ-124)
+    // この試合の成績(その試合より前の全試合との比較。アウトパフォーム/アンダーパフォーム/平均的/判定対象外。REQ-124・T-0469)
     if (perf !== undefined) {
-      const badge = node("span", `mm-perf-badge mm-perf-${perf}`, perf === "out" ? "▲ アウトパフォーム" : perf === "under" ? "▼ アンダーパフォーム" : "－ 平均的");
+      const badge = node("span", `mm-perf-badge mm-perf-${perf}`, perf === "out" ? "▲ アウトパフォーム" : perf === "under" ? "▼ アンダーパフォーム" : perf === "even" ? "－ 平均的" : "判定対象外");
       const score = compare?.performanceScore;
-      badge.title = `この試合までの直近10試合の平均と比べた成績(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)。各指標の「平均との差を標準偏差で数えた値」の合計${score === undefined ? "" : ` ${score >= 0 ? "+" : "-"}${Math.abs(score).toFixed(1)}`}(+1 を超えればアウト、-1 を下回ればアンダー)`;
+      badge.title = perf === "unavailable"
+        ? "判定対象外: 最初の20試合、または判定に使える指標(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)がない試合です"
+        : `その試合より前の全試合の平均と比べた成績(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)。各指標の「平均との差を標準偏差で数えた値」の合計${score === undefined ? "" : ` ${score >= 0 ? "+" : "-"}${Math.abs(score).toFixed(1)}`}(+1 を超えればアウト、-1 を下回ればアンダー)`;
       header.append(badge);
     }
     root.append(header);

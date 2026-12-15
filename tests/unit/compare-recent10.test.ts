@@ -44,12 +44,12 @@ describe("buildMatchCompare(直近10試合)", () => {
     expect(buildMatchCompare(mixed, 1, [], "試合メモ/Day 1.md").rows.find((r) => r.id === "ps")?.value).toBe(10);
   });
   it("比較表の平均は渡した直近10試合だけで決まり、成績の判定はその試合より前の全履歴で決まる(T-0469)", () => {
-    const old = pastMatches((i) => ({ ps: i % 2 ? 1100 : 900 })); // 昔の高い試合: 比較表には入らないが、成績の基準には入る
+    const old = pastMatches((i) => ({ ps: i % 2 ? 20 : 10 })); // 昔の低い試合: 比較表には入らないが、成績の基準には入る
     const recent = [...Array.from({ length: 9 }, (_, i) => pt(2, i + 1, 100)), pt(2, 10, 400)];
     const history = [...old, ...recent];
     const m = buildMatchCompare(recentMatches(history, "試合メモ/Day 2.md", 10), 10, [], "試合メモ/Day 2.md", history);
     expect(m.rows.find((r) => r.id === "ps")?.dayAvg).toBe(130); // (100×9+400)/10
-    expect(m.performance).toBe("under"); // 過去の全試合(1000前後が20試合)と比べると低い
+    expect(m.performance).toBe("out"); // 過去の全試合(10・20が20試合と100が9試合)と比べると高い
     expect(buildMatchCompare(recentMatches(history, "試合メモ/Day 2.md", 10), 10, [], "試合メモ/Day 2.md").performance).toBe("unavailable"); // 全履歴を渡さなければ推測しない
   });
   it("レーダーの系列のラベルは「直近10試合の平均」と「この試合」", () => {
