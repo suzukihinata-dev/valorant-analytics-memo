@@ -93,6 +93,19 @@ describe("ダッシュボードの状態(T-0245)", () => {
     await saveDashboardState(store, { ...SAVED_D, trend: { ...SAVED_D.trend, windowSize: 7 } });
     expect((await loadDashboardState(store)).trend.windowSize).toBe(7);
   });
+  it("折れ線の均し(smooth)の真偽値を保存・復元し、真偽値でない値と旧設定はオフ(未指定)にする。テンプレートも同じ(T-0480)", async () => {
+    for (const smooth of [true, false]) {
+      const { store } = memory();
+      await saveDashboardState(store, { ...SAVED_D, trend: { ...SAVED_D.trend, kind: "line", smooth } });
+      expect((await loadDashboardState(store)).trend.smooth).toBe(smooth);
+    }
+    for (const smooth of ["yes", 1, null]) {
+      const l = await loadDashboardState(memory({ dashboardState: { ...SAVED_D, trend: { ...SAVED_D.trend, smooth } } }).store);
+      expect(l.trend).toEqual(SAVED_D.trend);
+    }
+    const tpl = await loadDashboardState(memory({ dashboardState: { ...SAVED_D, templates: { trend: [{ name: "均す", value: { ...SAVED_D.trend, kind: "line", smooth: true } }] } } }).store);
+    expect(tpl.templates?.trend?.[0].value.smooth).toBe(true);
+  });
   it("試合数が壊れている・旧設定で無い場合は未指定として読み、ほかの推移の設定は保つ(T-0467)", async () => {
     for (const windowSize of [0, -3, 2.5, "7", null]) {
       const l = await loadDashboardState(memory({ dashboardState: { ...SAVED_D, trend: { ...SAVED_D.trend, windowSize } } }).store);
