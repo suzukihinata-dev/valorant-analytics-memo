@@ -22,6 +22,11 @@ describe("色の凡例", () => {
     for (const w of ["直近7試合", "平均", "最小", "最大", "中央値"]) expect(t).toContain(w);
     for (const w of ["勝ち", "負け", "アウトパフォーム"]) expect(t).not.toContain(w);
   });
+  it("推移グラフ(重ね合わせの棒): 直近n試合の平均・範囲・中央値と、最小〜最大を0〜100%にそろえることを説明し、試合の強調は書かない(T-0467)", () => {
+    const t = trendLegend({ kind: "bar", overlay: true, windowSize: 3 });
+    for (const w of ["直近3試合", "平均", "最小", "最大", "中央値", "0〜100%"]) expect(t).toContain(w);
+    expect(t).not.toContain("アウトパフォーム");
+  });
   it("推移グラフ(折れ線): 点の色(勝ち・負け・引き分け)とアウトパフォームの印", () => {
     const t = trendLegend({ kind: "line" });
     for (const w of ["緑", "勝ち", "赤", "負け", "灰", "アウトパフォーム"]) expect(t).toContain(w);
