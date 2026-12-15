@@ -63,7 +63,7 @@ describe("v0.9.0 ダッシュボードの改善", () => {
     expect(radii[4]).toBeGreaterThan(5);
     expect(line.querySelectorAll(".mm-chart-card rect.mm-bar")).toHaveLength(0);
     const bar = mount(five, state({ trend: { metrics: ["ps"], overlay: false, kind: "bar" } }));
-    expect(bar.querySelectorAll(".mm-chart-card rect.mm-bar-out")).toHaveLength(1);
+    expect(bar.querySelectorAll(".mm-chart-card rect.mm-bar-out")).toHaveLength(0); // 集計棒は試合単位の強調を付けない
     // 切り替えの操作は onState に渡る
     const states: { trend: { kind: string } }[] = [];
     const el = mount(five, state({ trend: { metrics: ["ps"], overlay: false, kind: "bar" } }), { ...noop, onState: (s: never) => states.push(s) });

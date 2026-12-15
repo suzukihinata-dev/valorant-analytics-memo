@@ -818,8 +818,19 @@ function sectionTitle(title: string, sub: string): HTMLElement {
   return h;
 }
 
+type LegendItem = [swatch: "green" | "red" | "gray" | "strong" | "dot" | "tri" | "none", text: string];
+/** 推移グラフの凡例。棒は直近 n 試合の集計(勝敗色・試合の強調なし)、折れ線は試合ごと(T-0467)。 */
+function trendLegendItems(overlay: boolean, kind: "bar" | "line", windowSize: number): LegendItem[] {
+  if (overlay) return kind === "bar"
+    ? [["none", `棒 = 直近${windowSize}試合の平均(その試合を終わりとする期間)。縦線 = 期間内の最小〜最大、横の印 = 中央値`], ["none", "色は特徴量ごと。高さは特徴量ごとに表示期間の最小〜最大を0〜100%にそろえています(小さいほど良い指標は上下反転)。カーソルを載せると実際の値を表示します"]]
+    : [["dot", "大きい点・枠線の棒 = アウトパフォーム(その特徴量が平均より標準偏差1つ分以上良い試合)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"], ["none", "色は特徴量ごと。高さは期間内の最大値を100%にそろえています"]];
+  return kind === "bar"
+    ? [["gray", `灰の棒 = 直近${windowSize}試合の平均(その試合を終わりとする期間)`], ["none", "縦線 = 期間内の最小〜最大、横の印 = 中央値。カーソルを載せると実際の値を表示します"], ["none", "デスなど小さいほど良い指標は、小さい値ほど上に表示します"]]
+    : [["green", "緑 = 勝ち"], ["red", "赤 = 負け"], ["gray", "灰 = 引き分け・結果なし"], ["dot", "大きい点・枠線の棒 = アウトパフォーム(平均より標準偏差1つ分以上良い試合。デス数は少ないほど良い)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"]];
+}
+
 /** 色の凡例(色見本と意味を並べる)。緑・赤の意味を画面に書く。 */
-function legend(items: [swatch: "green" | "red" | "gray" | "strong" | "dot" | "tri" | "none", text: string][]): HTMLElement {
+function legend(items: LegendItem[]): HTMLElement {
   const box = node("div", "mm-legend");
   for (const [sw, text] of items) {
     const item = node("span", "mm-legend-item");
@@ -1367,6 +1378,8 @@ export interface DashboardHandlers {
   onRecord(): void;
 }
 /** ダッシュボード画面(絞り込み・まとめ・棒グラフ・ヒートマップ・色分けの表)を描く。 */
+/** 指標リストの開閉・検索語・最後に操作した指標。選ぶたびに描き直しても複数選択を続けられるよう、描画先ごとに保つ(T-0467)。 */
+const metricMenuUi = new WeakMap<HTMLElement, { open: boolean; query: string; focus?: string }>();
 export function renderDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardState, ctx: DashboardContext, handlers: DashboardHandlers): void {
   keepScroll(el, () => drawDashboard(el, points, state, ctx, handlers));
 }
@@ -1520,16 +1533,73 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
 
   // 特徴量ごとの棒グラフ(並べる・重ね合わせ)
   const trend = node("div", "mm-dash-trend");
-  trend.append(sectionTitle("特徴量ごとの推移", "試合ごとの値の変化。平均より大きく良かった試合を強調します"));
-  const chips = node("div", "mm-chips");
+  trend.append(sectionTitle("特徴量ごとの推移", (state.trend.kind ?? "bar") === "bar"
+    ? `各試合までの直近${state.trend.windowSize ?? 5}試合の平均と、その期間の最小・最大・中央値`
+    : "試合ごとの値の変化。平均より大きく良かった試合を強調します"));
+  const windowInput = node("input", "mm-trend-window") as HTMLInputElement;
+  windowInput.type = "number";
+  windowInput.setAttribute("aria-label", "平均する試合数");
+  windowInput.value = String(state.trend.windowSize ?? 5);
+  windowInput.min = "1";
+  windowInput.step = "1";
+  const windowError = node("span", "mm-trend-window-error");
+  windowError.setAttribute("role", "status");
+  windowInput.addEventListener("change", () => {
+    const value = Number(windowInput.value);
+    if (Number.isInteger(value) && value > 0) { windowError.textContent = ""; emit({ trend: { ...state.trend, windowSize: value } }); }
+    else windowError.textContent = "1以上の整数を入力してください";
+  });
+  const metricButton = node("button", "mm-trend-metric-button", "表示する指標");
+  metricButton.setAttribute("aria-label", "表示する指標");
+  metricButton.setAttribute("aria-expanded", "false");
+  const windowLabel = node("label", "mm-trend-window-label", "平均する試合数");
+  windowLabel.append(windowInput);
+  const controls = node("div", "mm-trend-controls");
+  controls.append(windowLabel, windowError, metricButton);
+  trend.append(controls);
+  const ui = metricMenuUi.get(el) ?? { open: false, query: "" };
+  metricMenuUi.set(el, ui);
+  const menu = node("div", "mm-trend-metric-menu");
+  menu.hidden = !ui.open;
+  metricButton.setAttribute("aria-expanded", String(ui.open));
+  const search = node("input", "mm-trend-metric-search") as HTMLInputElement;
+  search.type = "search";
+  search.setAttribute("aria-label", "指標を検索");
+  search.value = ui.query;
+  const chips = node("div", "mm-chips mm-trend-metric-list");
   for (const m of defs) {
     const on = state.trend.metrics.includes(m.id);
     const chip = node("button", `mm-chip${on ? " mm-on" : ""}`, m.label);
     chip.dataset.metric = m.id;
-    chip.addEventListener("click", () => emit({ trend: { ...state.trend, metrics: on ? state.trend.metrics.filter((x) => x !== m.id) : [...state.trend.metrics, m.id] } }));
+    chip.setAttribute("aria-pressed", String(on));
+    chip.addEventListener("click", () => { ui.focus = m.id; emit({ trend: { ...state.trend, metrics: on ? state.trend.metrics.filter((x) => x !== m.id) : [...state.trend.metrics, m.id] } }); });
     chips.append(chip);
   }
-  trend.append(chips);
+  const applySearch = () => {
+    const query = search.value.trim().toLocaleLowerCase();
+    chips.querySelectorAll<HTMLButtonElement>("button").forEach((chip) => { chip.hidden = !(chip.textContent ?? "").toLocaleLowerCase().includes(query); });
+  };
+  applySearch();
+  search.addEventListener("input", () => { ui.query = search.value; applySearch(); });
+  const setOpen = (open: boolean) => {
+    ui.open = open;
+    menu.hidden = !open;
+    metricButton.setAttribute("aria-expanded", String(open));
+  };
+  metricButton.addEventListener("click", () => {
+    setOpen(menu.hidden);
+    if (!menu.hidden) search.focus();
+  });
+  menu.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") { setOpen(false); metricButton.focus(); }
+  });
+  if (ui.open) {
+    // 描き直したあとも、最後に選んだ指標(なければ検索欄)にフォーカスを戻す
+    const target = (ui.focus ? chips.querySelector<HTMLButtonElement>(`button[data-metric="${CSS.escape(ui.focus)}"]`) : null) ?? search;
+    queueMicrotask(() => target.focus({ preventScroll: true }));
+  }
+  menu.append(search, chips);
+  trend.append(menu);
   const toggle = node("button", "mm-overlay-toggle", state.trend.overlay ? "並べる" : "重ね合わせ");
   toggle.addEventListener("click", () => emit({ trend: { ...state.trend, overlay: !state.trend.overlay } }));
   const trendKind = state.trend.kind ?? "bar";
@@ -1548,15 +1618,13 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
     remove: (name) => setTemplates("trend", (state.templates?.trend ?? []).filter((x) => x.name !== name) as NamedView<never>[]),
     save: (name) => setTemplates("trend", upsertNamed(state.templates?.trend, name, state.trend) as NamedView<never>[]),
   }));
-  trend.append(legend(state.trend.overlay
-    ? [["dot", "大きい点・枠線の棒 = アウトパフォーム(その特徴量が平均より標準偏差1つ分以上良い試合)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"], ["none", "色は特徴量ごと。高さは期間内の最大値を100%にそろえています"]]
-    : [["green", "緑 = 勝ち"], ["red", "赤 = 負け"], ["gray", "灰 = 引き分け・結果なし"], ["dot", "大きい点・枠線の棒 = アウトパフォーム(平均より標準偏差1つ分以上良い試合。デス数は少ないほど良い)"], ["tri", "逆三角 = アンダーパフォーム(折れ線で、標準偏差1つ分以上悪い試合)"]]));
+  trend.append(legend(trendLegendItems(state.trend.overlay, trendKind, state.trend.windowSize ?? 5)));
   const chartWidth = w === 0 ? 600 : Math.max(300, w - 16);
   if (state.trend.metrics.length === 0) {
     trend.append(node("p", "mm-empty", "特徴量を選んでください"));
   } else if (state.trend.overlay) {
     const box = node("div", "mm-overlay");
-    box.innerHTML = renderOverlaySvg(buildOverlayModel(filtered, state.trend.metrics, { width: chartWidth, kind: trendKind, highlight: true }, custom));
+    box.innerHTML = renderOverlaySvg(buildOverlayModel(filtered, state.trend.metrics, { width: chartWidth, kind: trendKind, highlight: true, ...(trendKind === "bar" ? { windowSize: state.trend.windowSize ?? 5 } : {}) }, custom));
     trend.append(box);
   } else {
     const charts = node("div", "mm-charts");
@@ -1565,7 +1633,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
       card.dataset.metric = id;
       card.append(node("div", "mm-chart-title", defs.find((m) => m.id === id)?.label ?? id));
       const holder = node("div", "mm-chart");
-      holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: trendKind, highlight: true }));
+      holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: trendKind, highlight: true, ...(trendKind === "bar" ? { windowSize: state.trend.windowSize ?? 5 } : {}) }));
       card.append(holder);
       charts.append(card);
     }
@@ -1586,7 +1654,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
   trend.addEventListener("mouseover", (e) => dim(metricAt(e)));
   trend.addEventListener("mouseout", (e) => { if (metricAt(e) !== null) dim(null); });
   trend.addEventListener("click", (e) => {
-    const c = (e.target as Element).closest?.("rect.mm-bar[data-path], rect.mm-overlay-bar[data-path], circle.mm-dot[data-path], polygon.mm-tri[data-path], polygon.mm-overlay-tri[data-path], circle.mm-dot-ring[data-path], circle.mm-overlay-dot[data-path], circle.mm-overlay-dot-ring[data-path]") as SVGElement | null;
+    const c = (e.target as Element).closest?.("rect.mm-bar[data-path], rect.mm-bar-hit[data-path], rect.mm-overlay-bar[data-path], rect.mm-overlay-hit[data-path], circle.mm-dot[data-path], polygon.mm-tri[data-path], polygon.mm-overlay-tri[data-path], circle.mm-dot-ring[data-path], circle.mm-overlay-dot[data-path], circle.mm-overlay-dot-ring[data-path]") as SVGElement | null;
     if (c) handlers.onOpenMatch(c.getAttribute("data-path") ?? "", Number(c.getAttribute("data-match")));
   });
   root.append(trend);

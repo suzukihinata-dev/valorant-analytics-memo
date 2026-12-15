@@ -30,6 +30,14 @@ describe("styles.css", () => {
     expect(css).toMatch(/\.mm-wizard input:not\(\[type="checkbox"\]\)/);
     expect(css).toMatch(/\.mm-wizard input:not\(\[type="checkbox"\]\):focus/);
   });
+  it("指標リスト: hidden の候補とメニューは表示の指定に負けず隠れ、リストは高さを抑えてスクロールし、入力エラーは CSS 変数の色(T-0467)", () => {
+    expect(css).toMatch(/\.mm-trend-metric-menu\[hidden\][^{]*\{[^}]*display:\s*none\s*!important/);
+    expect(css).toMatch(/\.mm-trend-metric-list button\[hidden\][^{]*\{[^}]*display:\s*none\s*!important/);
+    expect(css).toMatch(/\.mm-trend-metric-list\s*\{[^}]*max-height:[^}]*overflow-y:\s*auto/);
+    expect(css).toMatch(/\.mm-trend-metric-search\s*\{[^}]*width:\s*100%/);
+    expect(css).toMatch(/\.mm-trend-window-error\s*\{[^}]*color:\s*var\(--text-error\)/);
+    expect(css).toMatch(/\.mm-trend-controls\s*\{[^}]*display:\s*flex[^}]*flex-wrap:\s*wrap/);
+  });
   it("styles.css に .mm-radar・.mm-kind があり、棒グラフ用の指定で固定の色を書かない", () => {
     expect(css).toMatch(/\.mm-radar\s*\{/);
     expect(css).toMatch(/\.mm-kind\s*\{/);

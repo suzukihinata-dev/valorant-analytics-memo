@@ -46,14 +46,15 @@ describe("F8 ダッシュボード", () => {
     const pts = [pt(1, 1, { ps: 100, dmg_r: 50, result: "VICTORY" }), pt(1, 2, { ps: 200, dmg_r: 100 }), pt(1, 3, { ps: 150 })];
     const split = mount(pts, state({ trend: { metrics: ["ps", "dmg_r"], overlay: false } }));
     expect(split.querySelectorAll(".mm-dash-trend .mm-chart-card")).toHaveLength(2);
-    expect(split.querySelectorAll(".mm-dash-trend .mm-chart-card rect.mm-bar")).toHaveLength(3 + 2); // 値のない試合の棒はない
+    expect(split.querySelectorAll(".mm-dash-trend .mm-chart-card rect.mm-bar")).toHaveLength(3 + 3); // 欠損していても窓に値があれば平均を描く
     const over = mount(pts, state({ trend: { metrics: ["ps", "dmg_r"], overlay: true } }));
     expect(over.querySelectorAll(".mm-dash-trend .mm-chart-card")).toHaveLength(0);
     const bars = Array.from(over.querySelectorAll(".mm-dash-trend .mm-overlay rect.mm-overlay-bar"));
-    expect(bars).toHaveLength(5);
+    expect(bars).toHaveLength(6); // 欠損の試合も窓に有効値があれば描く
     const h = (m: string) => bars.filter((b) => b.getAttribute("data-metric") === m).map((b) => Number(b.getAttribute("height")));
-    expect(Math.max(...h("ps"))).toBeCloseTo(Math.max(...h("dmg_r")), 5); // 各特徴量の最大が100%
-    expect(h("ps")[0] / h("ps")[1]).toBeCloseTo(0.5, 2);
+    expect(Math.max(...h("ps"))).toBeCloseTo(Math.max(...h("dmg_r")), 5);
+    expect(h("ps")[0]).toBe(0); // 各指標の最小値を0%に正規化
+    expect(h("ps")[1]).toBeGreaterThan(0);
     expect(bars[0].querySelector("title")?.textContent).toContain("PS");
     // 切り替えの操作は onState に渡る
     const states: unknown[] = [];
@@ -120,7 +121,7 @@ describe("F8 ダッシュボード", () => {
     expect(cells[0]).toContain("2");
     expect(cells[1]).toBe("−"); // d が 0
     expect(cells[2]).toBe("−"); // d がない
-    expect(el.querySelectorAll(".mm-dash-trend .mm-chart-card rect.mm-bar")).toHaveLength(1);
+    expect(el.querySelectorAll(".mm-dash-trend .mm-chart-card rect.mm-bar")).toHaveLength(3); // 直近の有効値から平均する
     // 設定: 式の検査
     const changes: { derivedMetrics?: { name: string; formula: string }[] }[] = [];
     const host = document.createElement("div");
