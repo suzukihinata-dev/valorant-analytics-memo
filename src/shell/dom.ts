@@ -1533,16 +1533,36 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
   });
   const metricButton = node("button", "mm-trend-metric-button", "表示する指標");
   metricButton.setAttribute("aria-label", "表示する指標");
+  metricButton.setAttribute("aria-expanded", "false");
   trend.append(windowInput, metricButton);
-  const chips = node("div", "mm-chips");
+  const menu = node("div", "mm-trend-metric-menu");
+  menu.hidden = true;
+  const search = node("input", "mm-trend-metric-search") as HTMLInputElement;
+  search.type = "search";
+  search.setAttribute("aria-label", "指標を検索");
+  const chips = node("div", "mm-chips mm-trend-metric-list");
   for (const m of defs) {
     const on = state.trend.metrics.includes(m.id);
     const chip = node("button", `mm-chip${on ? " mm-on" : ""}`, m.label);
     chip.dataset.metric = m.id;
+    chip.setAttribute("aria-pressed", String(on));
     chip.addEventListener("click", () => emit({ trend: { ...state.trend, metrics: on ? state.trend.metrics.filter((x) => x !== m.id) : [...state.trend.metrics, m.id] } }));
     chips.append(chip);
   }
-  trend.append(chips);
+  search.addEventListener("input", () => {
+    const query = search.value.trim().toLocaleLowerCase();
+    chips.querySelectorAll<HTMLButtonElement>("button").forEach((chip) => { chip.hidden = !(chip.textContent ?? "").toLocaleLowerCase().includes(query); });
+  });
+  metricButton.addEventListener("click", () => {
+    menu.hidden = !menu.hidden;
+    metricButton.setAttribute("aria-expanded", String(!menu.hidden));
+    if (!menu.hidden) search.focus();
+  });
+  menu.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") { menu.hidden = true; metricButton.setAttribute("aria-expanded", "false"); metricButton.focus(); }
+  });
+  menu.append(search, chips);
+  trend.append(menu);
   const toggle = node("button", "mm-overlay-toggle", state.trend.overlay ? "並べる" : "重ね合わせ");
   toggle.addEventListener("click", () => emit({ trend: { ...state.trend, overlay: !state.trend.overlay } }));
   const trendKind = state.trend.kind ?? "bar";
