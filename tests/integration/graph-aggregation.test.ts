@@ -20,7 +20,7 @@ describe("集計した推移と指標の選択", () => {
     expect(buildTrendWindows(mixed, "ps", 3)[2]).toMatchObject({ mean: 20, min: 10, max: 30, median: 20, count: 2 });
     expect(buildTrendWindows(missing, "ps", 3)[4]).toMatchObject({ mean: null, min: null, max: null, median: null, count: 0 });
   });
-  it.fails("ダッシュボードで試合数と指標リストを操作できる [T-0467]", () => {
+  it("ダッシュボードで試合数と指標リストを操作できる", () => {
     const el = document.createElement("div");
     renderDashboard(el, points, state, { customMetrics: [], derived: [] }, { onState: () => {}, onOpenMatch: () => {}, onRecord: () => {} });
     expect(el.querySelector('input[aria-label="平均する試合数"]')).not.toBeNull();

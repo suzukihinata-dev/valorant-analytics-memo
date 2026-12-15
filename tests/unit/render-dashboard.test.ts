@@ -25,6 +25,11 @@ const q = <E extends Element>(el: Element, sel: string) => el.querySelector(sel)
 const fire = (e: Element, type: string) => e.dispatchEvent(new Event(type, { bubbles: true }));
 
 describe("renderDashboard(T-0247)", () => {
+  it("推移の試合数と指標リストを開く操作を表示する", () => {
+    const m = mount();
+    expect(m.el.querySelector('input[aria-label="平均する試合数"]')).not.toBeNull();
+    expect(m.el.querySelector('button[aria-label="表示する指標"]')).not.toBeNull();
+  });
   it("0件では案内と「試合を記録」ボタンだけを出す", () => {
     const m = mount([]);
     expect(m.el.textContent).toContain("まだスコアボードのある試合がありません");
