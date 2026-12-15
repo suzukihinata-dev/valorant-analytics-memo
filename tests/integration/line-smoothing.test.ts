@@ -18,7 +18,7 @@ const mount = (st: DashboardState, onOpen: (n: number) => void = () => {}, onSta
 };
 
 describe("折れ線の均し", () => {
-  it.fails("均すと直近 n 試合の平均の線・最小〜最大の帯・中央値の印を描き、点で終点の試合へ移動する [T-0476]", () => {
+  it.fails("均すと直近 n 試合の平均の線・最小〜最大の帯・中央値の印を描き、点で終点の試合へ移動する [T-0480]", () => {
     const model = buildChartModel(points, "ps", { ...LINE, windowSize: 3 });
     expect(model.dots[4].tooltip).toContain("平均 190");
     expect(model.dots[4].tooltip).toContain("中央値 40");
@@ -30,7 +30,7 @@ describe("折れ線の均し", () => {
     el.querySelectorAll<SVGElement>(".mm-dash-trend circle.mm-dot")[4].dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(opened).toEqual([5]);
   });
-  it.fails("均した線には試合ごとの印を付けず、均さなければ従来どおり印を付ける [T-0476]", () => {
+  it.fails("均した線には試合ごとの印を付けず、均さなければ従来どおり印を付ける [T-0480]", () => {
     const smooth = mount(state({ smooth: true }));
     expect(smooth.querySelectorAll(".mm-dash-trend .mm-dot-out, .mm-dash-trend .mm-dot-ring, .mm-dash-trend polygon.mm-tri-under")).toHaveLength(0);
     expect(smooth.querySelector(".mm-dash-trend .mm-window-band")).not.toBeNull();
@@ -38,14 +38,14 @@ describe("折れ線の均し", () => {
     expect(raw.querySelectorAll(".mm-dash-trend .mm-dot-out")).toHaveLength(1); // 500 の試合(過去20試合と比べてアウトパフォーム)
     expect(raw.querySelector(".mm-dash-trend .mm-window-band")).toBeNull();
   });
-  it.fails("重ね合わせの折れ線も均せる [T-0476]", () => {
+  it.fails("重ね合わせの折れ線も均せる [T-0480]", () => {
     const svg = renderOverlaySvg(buildOverlayModel(points, ["ps", "dmg_r"], { width: 600, kind: "line", windowSize: 3 }));
     expect(svg).toContain("mm-window-band");
     expect(svg).toContain("中央値");
     const el = mount(state({ smooth: true, overlay: true, metrics: ["ps", "dmg_r"] }));
     expect(el.querySelectorAll(".mm-dash-trend .mm-overlay .mm-window-band").length).toBeGreaterThan(0);
   });
-  it.fails("均すの切り替えは折れ線のときだけ出し、操作を通知し、保存・復元する(旧設定・不正値はオフ) [T-0476]", async () => {
+  it.fails("均すの切り替えは折れ線のときだけ出し、操作を通知し、保存・復元する(旧設定・不正値はオフ) [T-0480]", async () => {
     const states: DashboardState[] = [];
     const el = mount(state({}), undefined, (s) => states.push(s));
     const toggle = el.querySelector<HTMLButtonElement>('.mm-dash-trend button[aria-label="均す"]')!;
