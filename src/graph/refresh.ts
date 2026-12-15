@@ -131,7 +131,7 @@ export function defaultDashboard(): DashboardState {
 const asObj = (v: unknown): Record<string, unknown> | null => (typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
 function parseTrend(v: unknown): TrendSettings | null {
   const t = asObj(v);
-  return t && isStrings(t.metrics) && typeof t.overlay === "boolean" ? { metrics: [...t.metrics], overlay: t.overlay, ...(t.kind === "bar" || t.kind === "line" ? { kind: t.kind } : {}) } : null;
+  return t && isStrings(t.metrics) && typeof t.overlay === "boolean" ? { metrics: [...t.metrics], overlay: t.overlay, ...(t.kind === "bar" || t.kind === "line" ? { kind: t.kind } : {}), ...(typeof t.windowSize === "number" && Number.isInteger(t.windowSize) && t.windowSize > 0 ? { windowSize: t.windowSize } : {}) } : null;
 }
 function parseHeat(v: unknown): HeatmapSettings | null {
   const h = asObj(v);
