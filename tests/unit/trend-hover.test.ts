@@ -6,15 +6,18 @@ import { defaultDashboard } from "../../src/graph/refresh";
 import { correlationMatrix, relatedOpacity } from "../../src/graph/stats";
 import { renderDashboard } from "../../src/shell/dom";
 import type { DashboardState, MatchPoint } from "../../src/graph/types";
+import { pastMatches } from "../history-helper";
 
 const pt = (n: number, v: object): MatchPoint => ({ day: 1, matchNumber: n, path: "p.md", label: `D1-${n}`, values: { custom: {}, ...v } as MatchPoint["values"] });
 // ps と k は完全に比例、d は弱い関係、a は一定(相関なし)
 const pts = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => pt(i + 1, { ps: i === 7 ? 900 : 100 + i, k: i === 7 ? 90 : 10 + i, d: [5, 1, 9, 3, 7, 2, 8, 4][i], a: 3 }));
+// 強調はその試合より前の全履歴で判定する(T-0469)。基準になる過去20試合
+const history = [...pastMatches((i) => ({ ps: i % 2 ? 110 : 90, k: i % 2 ? 15 : 5 })), ...pts];
 
 describe("二重丸", () => {
   it("折れ線のアウトパフォームの点は、点の外側に輪(mm-dot-ring)がもう1つ付く", () => {
     const el = document.createElement("div");
-    el.innerHTML = renderChartSvg(buildChartModel(pts, "ps", { width: 600, movingAverage: false, kind: "line", highlight: true }));
+    el.innerHTML = renderChartSvg(buildChartModel(pts, "ps", { width: 600, movingAverage: false, kind: "line", highlight: true, history }));
     const dots = el.querySelectorAll("circle.mm-dot");
     const rings = Array.from(el.querySelectorAll("circle.mm-dot-ring"));
     expect(dots).toHaveLength(8);
@@ -32,7 +35,7 @@ describe("二重丸", () => {
   });
   it("重ね合わせの折れ線も二重丸", () => {
     const el = document.createElement("div");
-    el.innerHTML = renderOverlaySvg(buildOverlayModel(pts, ["ps"], { width: 600, kind: "line", highlight: true }));
+    el.innerHTML = renderOverlaySvg(buildOverlayModel(pts, ["ps"], { width: 600, kind: "line", highlight: true, history }));
     expect(el.querySelectorAll("circle.mm-overlay-dot-ring")).toHaveLength(1);
   });
 });

@@ -47,11 +47,13 @@ export function renderCard(el: HTMLElement, card: CardModel, onEdit: () => void,
     const header = node("div", "mm-card-header");
     if (resultText) header.append(node("span", "mm-result", resultText));
     for (const t of [orUnknown(h.score, "score"), orUnknown(h.mode, "mode"), orUnknown(h.agent, "agent"), orUnknown(h.map, "map"), orUnknown(h.rank, "rank")]) if (t !== undefined) header.append(node("span", "mm-header-item", t));
-    // この試合の成績(直近10試合との比較。アウトパフォーム/アンダーパフォーム/どちらでもない。REQ-124)
+    // この試合の成績(その試合より前の全試合との比較。アウトパフォーム/アンダーパフォーム/平均的/判定対象外。REQ-124・T-0469)
     if (perf !== undefined) {
-      const badge = node("span", `mm-perf-badge mm-perf-${perf}`, perf === "out" ? "▲ アウトパフォーム" : perf === "under" ? "▼ アンダーパフォーム" : "－ 平均的");
+      const badge = node("span", `mm-perf-badge mm-perf-${perf}`, perf === "out" ? "▲ アウトパフォーム" : perf === "under" ? "▼ アンダーパフォーム" : perf === "even" ? "－ 平均的" : "判定対象外");
       const score = compare?.performanceScore;
-      badge.title = `この試合までの直近10試合の平均と比べた成績(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)。各指標の「平均との差を標準偏差で数えた値」の合計${score === undefined ? "" : ` ${score >= 0 ? "+" : "-"}${Math.abs(score).toFixed(1)}`}(+1 を超えればアウト、-1 を下回ればアンダー)`;
+      badge.title = perf === "unavailable"
+        ? "判定対象外: 最初の20試合、または判定に使える指標(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)がない試合です"
+        : `その試合より前の全試合の平均と比べた成績(PS・K/D・ダメージ/R・アビリティ/R・トレード/R・アシスト/R)。各指標の「平均との差を標準偏差で数えた値」の合計${score === undefined ? "" : ` ${score >= 0 ? "+" : "-"}${Math.abs(score).toFixed(1)}`}(+1 を超えればアウト、-1 を下回ればアンダー)`;
       header.append(badge);
     }
     root.append(header);
@@ -1378,6 +1380,8 @@ export interface DashboardHandlers {
   onRecord(): void;
 }
 /** ダッシュボード画面(絞り込み・まとめ・棒グラフ・ヒートマップ・色分けの表)を描く。 */
+/** 成績の絞り込みの選択肢(ダッシュボードと一覧表。除くは T-0469 で追加)。 */
+const PERFORMANCE_CHOICES = [["all", "すべて"], ["out", "アウトパフォームのみ"], ["under", "アンダーパフォームのみ"], ["exclude-out", "アウトパフォームを除く"], ["exclude-under", "アンダーパフォームを除く"]] as const;
 /** 指標リストの開閉・検索語・最後に操作した指標。選ぶたびに描き直しても複数選択を続けられるよう、描画先ごとに保つ(T-0467)。 */
 const metricMenuUi = new WeakMap<HTMLElement, { open: boolean; query: string; focus?: string }>();
 export function renderDashboard(el: HTMLElement, points: MatchPoint[], state: DashboardState, ctx: DashboardContext, handlers: DashboardHandlers): void {
@@ -1503,13 +1507,13 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
     const { missing: _drop, ...rest } = f;
     emit({ filter: { ...rest, performance, ...(next ? { missing: next } : {}) } });
   }));
-  // 成績(選んでいる推移の特徴量で判定する)
+  // 成績(選んでいる推移の特徴量で、その試合より前の全試合を基準に判定する。T-0469)
   const perf = filterRow("perf", "成績");
-  for (const [v, label] of [["all", "すべて"], ["out", "アウトパフォームのみ"], ["under", "アンダーパフォームのみ"]] as const) {
+  for (const [v, label] of PERFORMANCE_CHOICES) {
     filterChip(perf, label, performance === v, ["perf", v], () => emitFilter({ performance: v }));
   }
   const basis = state.trend.metrics.map((id) => metricLabel(id, custom)).join("・");
-  perf.append(node("span", "mm-filter-note", basis === "" ? "判定する特徴量を推移で選んでください" : `判定: ${basis}(各特徴量の平均との差を標準偏差で数えて足し引きし、合計が +1 を超えればアウト、-1 を下回ればアンダー)`));
+  perf.append(node("span", "mm-filter-note", basis === "" ? "判定する特徴量を推移で選んでください" : `判定: ${basis}(その試合より前の全試合の平均との差を標準偏差で数えて足し引きし、合計が +1 を超えればアウト、-1 を下回ればアンダー。最初の20試合は判定対象外で、「除く」では残ります)`));
   filterBox.prepend(sectionTitle("絞り込み", "分析する試合を選びます。まとめ・推移・ヒートマップに効きます"));
 
   // まとめ
@@ -1624,7 +1628,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
     trend.append(node("p", "mm-empty", "特徴量を選んでください"));
   } else if (state.trend.overlay) {
     const box = node("div", "mm-overlay");
-    box.innerHTML = renderOverlaySvg(buildOverlayModel(filtered, state.trend.metrics, { width: chartWidth, kind: trendKind, highlight: true, ...(trendKind === "bar" ? { windowSize: state.trend.windowSize ?? 5 } : {}) }, custom));
+    box.innerHTML = renderOverlaySvg(buildOverlayModel(filtered, state.trend.metrics, { width: chartWidth, kind: trendKind, highlight: true, history: all, ...(trendKind === "bar" ? { windowSize: state.trend.windowSize ?? 5 } : {}) }, custom));
     trend.append(box);
   } else {
     const charts = node("div", "mm-charts");
@@ -1633,7 +1637,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
       card.dataset.metric = id;
       card.append(node("div", "mm-chart-title", defs.find((m) => m.id === id)?.label ?? id));
       const holder = node("div", "mm-chart");
-      holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: trendKind, highlight: true, ...(trendKind === "bar" ? { windowSize: state.trend.windowSize ?? 5 } : {}) }));
+      holder.innerHTML = renderChartSvg(buildChartModel(filtered, id, { width: chartWidth, movingAverage: false, kind: trendKind, highlight: true, history: all, ...(trendKind === "bar" ? { windowSize: state.trend.windowSize ?? 5 } : {}) }));
       card.append(holder);
       charts.append(card);
     }
@@ -1767,7 +1771,7 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
 
   // 色分けの表
   const tf = state.table.filter;
-  const tableRows = applyTableFilter(filtered, tf, state.table.metrics);
+  const tableRows = applyTableFilter(filtered, tf, state.table.metrics, all);
   const tableBox = node("div", "mm-dash-table");
   tableBox.append(sectionTitle("試合の一覧", "平均との差で色分けします"));
   const tChecks = node("div", "mm-chips");
@@ -1815,13 +1819,13 @@ function drawDashboard(el: HTMLElement, points: MatchPoint[], stateIn: Dashboard
     tfResult.append(chip);
   }
   const tfPerf = tfRow("perf", "成績");
-  for (const [v, label] of [["all", "すべて"], ["out", "アウトパフォームのみ"], ["under", "アンダーパフォームのみ"]] as const) {
+  for (const [v, label] of PERFORMANCE_CHOICES) {
     const chip = node("button", `mm-chip${(tf?.performance ?? "all") === v ? " mm-on" : ""}`, label);
     chip.dataset.perf = v;
     chip.addEventListener("click", () => setTf({ performance: v }));
     tfPerf.append(chip);
   }
-  tfPerf.append(node("span", "mm-filter-note", "表の特徴量で判定"));
+  tfPerf.append(node("span", "mm-filter-note", "表の特徴量で、その試合より前の全試合を基準に判定(最初の20試合は判定対象外)"));
   tfRow("missing", "欠損値").append(missingEditor(tf?.missing, condDefs, (next) => setTf({ missing: next })));
   tfRow("cond", "条件").append(conditionEditor(tf?.conditions ?? [], condDefs, (next) => setTf({ conditions: next })));
   tableBox.append(tfBox);

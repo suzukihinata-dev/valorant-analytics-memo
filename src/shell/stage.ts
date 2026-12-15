@@ -235,7 +235,7 @@ async function ensureStatsSvgs(env: StageEnv, s: PluginSettings, map: string, po
   for (const g of groupReferences(refs)) {
     const path = paths.statsSvg(g.point);
     try {
-      const compare = buildMatchCompare(recentMatches(points, g.point.path, g.point.matchNumber), g.point.matchNumber, [], g.point.path);
+      const compare = buildMatchCompare(recentMatches(points, g.point.path, g.point.matchNumber), g.point.matchNumber, [], g.point.path, points);
       const svg = buildStatsSvg(g, compare);
       const exists = await env.exists(path);
       if (!exists || (await env.readText(path)) !== svg) {

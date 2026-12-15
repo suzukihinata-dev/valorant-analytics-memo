@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { buildMatchCompare, recentMatches, RECENT_COMPARE_SIZE } from "../../src/view/card";
 import type { MatchPoint } from "../../src/graph/types";
+import { pastMatches } from "../history-helper";
 
 const pt = (day: number, n: number, ps: number): MatchPoint => ({ day, matchNumber: n, path: `試合メモ/Day ${day}.md`, label: `D${day}-${n}`, values: { custom: {}, ps, k: 5, d: 5, a: 1 } });
 // Day 1 に5試合、Day 2 に8試合、Day 3 に2試合(通し番号 1〜15)
@@ -42,12 +43,14 @@ describe("buildMatchCompare(直近10試合)", () => {
     expect(buildMatchCompare(mixed, 1, [], "試合メモ/Day 2.md").rows.find((r) => r.id === "ps")?.value).toBe(300);
     expect(buildMatchCompare(mixed, 1, [], "試合メモ/Day 1.md").rows.find((r) => r.id === "ps")?.value).toBe(10);
   });
-  it("平均・アウトパフォームの判定は、渡した直近10試合だけで決まる", () => {
-    const old = Array.from({ length: 6 }, (_, i) => pt(1, i + 1, 1000)); // 昔の高い試合は、直近10試合に入れなければ影響しない
+  it("比較表の平均は渡した直近10試合だけで決まり、成績の判定はその試合より前の全履歴で決まる(T-0469)", () => {
+    const old = pastMatches((i) => ({ ps: i % 2 ? 20 : 10 })); // 昔の低い試合: 比較表には入らないが、成績の基準には入る
     const recent = [...Array.from({ length: 9 }, (_, i) => pt(2, i + 1, 100)), pt(2, 10, 400)];
-    const m = buildMatchCompare(recentMatches([...old, ...recent], "試合メモ/Day 2.md", 10), 10, [], "試合メモ/Day 2.md");
-    expect(m.performance).toBe("out");
+    const history = [...old, ...recent];
+    const m = buildMatchCompare(recentMatches(history, "試合メモ/Day 2.md", 10), 10, [], "試合メモ/Day 2.md", history);
     expect(m.rows.find((r) => r.id === "ps")?.dayAvg).toBe(130); // (100×9+400)/10
+    expect(m.performance).toBe("out"); // 過去の全試合(10・20が20試合と100が9試合)と比べると高い
+    expect(buildMatchCompare(recentMatches(history, "試合メモ/Day 2.md", 10), 10, [], "試合メモ/Day 2.md").performance).toBe("unavailable"); // 全履歴を渡さなければ推測しない
   });
   it("レーダーの系列のラベルは「直近10試合の平均」と「この試合」", () => {
     const m = buildMatchCompare(all, 2, [], "試合メモ/Day 3.md");

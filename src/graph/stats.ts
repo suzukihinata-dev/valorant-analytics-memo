@@ -1,6 +1,7 @@
 /** 特徴量の統計・相関・色分け(REQ-103, 106)。基本設計: docs/design/basic/view-graph.md */
 import { applyFilter, matchesCondition, matchesMissing, metricLabel, metricValue } from "./aggregate";
 import type { Filter, MatchPoint, MetricId, TableFilter } from "./types";
+import { chronological, filterHistoricalPerformance, historicalPerformance } from "./performance-history";
 
 export interface MetricStats {
   /** 値のある試合の数。 */
@@ -109,13 +110,12 @@ export function performanceOf(points: MatchPoint[], metrics: MetricId[]): Map<Ma
   for (const [p, score] of performanceScores(points, metrics)) out.set(p, performanceClass(score));
   return out;
 }
-/** ダッシュボードの絞り込み: 期間 → ピック・ステージ で絞った試合で成績を判定し、成績で絞る(REQ-113)。 */
+/** ダッシュボードの絞り込み: 期間・ピック・ステージで絞り、成績で絞る(REQ-113)。成績は絞り込む前の全履歴で、その試合より前の試合だけを基準に判定する(T-0469)。 */
 export function applyDashboardFilter(points: MatchPoint[], filter: Filter, metrics: MetricId[]): MatchPoint[] {
   const base = applyFilter(points, filter);
   const want = filter.performance ?? "all";
   if (want === "all") return base;
-  const perf = performanceOf(base, metrics);
-  return base.filter((p) => perf.get(p) === want);
+  return filterHistoricalPerformance(base, historicalPerformance(chronological(points), metrics), want);
 }
 
 /** 信頼区間の水準(%)。 */
@@ -152,14 +152,11 @@ export function relatedOpacity(cm: CorrelationMatrix, id: string): Record<string
   return out;
 }
 
-/** 試合の一覧表だけのフィルター: 結果・条件・成績(表の特徴量で判定)。 */
-export function applyTableFilter(points: MatchPoint[], filter: TableFilter | undefined, metrics: MetricId[]): MatchPoint[] {
+/** 試合の一覧表だけのフィルター: 結果・条件・成績(表の特徴量で判定)。成績は history(絞り込む前の全履歴。なければ points)で、その試合より前の試合だけを基準に判定する(T-0469)。 */
+export function applyTableFilter(points: MatchPoint[], filter: TableFilter | undefined, metrics: MetricId[], history: MatchPoint[] = points): MatchPoint[] {
   if (!filter) return points;
   let r = points.filter((p) => (!filter.results || filter.results.length === 0 || filter.results.includes(p.values.result as never)) && matchesMissing(p, filter.missing) && (filter.conditions ?? []).every((c) => matchesCondition(p, c)));
-  if (filter.performance === "out" || filter.performance === "under") {
-    const perf = performanceOf(points, metrics);
-    r = r.filter((p) => perf.get(p) === filter.performance);
-  }
+  if (filter.performance && filter.performance !== "all") r = filterHistoricalPerformance(r, historicalPerformance(chronological(history), metrics), filter.performance);
   return r;
 }
 

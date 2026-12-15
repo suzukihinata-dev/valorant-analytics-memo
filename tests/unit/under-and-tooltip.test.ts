@@ -7,23 +7,26 @@ import { attachFastTooltip } from "../../src/shell/tooltip";
 import { renderDashboard, renderGraphView } from "../../src/shell/dom";
 import { styles } from "./styles-helper";
 import type { DashboardState, MatchPoint } from "../../src/graph/types";
+import { pastMatches } from "../history-helper";
 
 const pt = (n: number, v: object): MatchPoint => ({ day: 1, matchNumber: n, path: "p.md", label: `D1-${n}`, values: { custom: {}, result: "VICTORY", ...v } as MatchPoint["values"] });
 // PS: 6試合が 100、1試合だけ極端に低い(0)、1試合だけ極端に高い(400)
 const pts = [100, 100, 100, 100, 100, 100, 0, 400].map((ps, i) => pt(i + 1, { ps }));
+// 強調はその試合より前の全履歴で判定する(T-0469)。基準になる過去20試合
+const history = [...pastMatches(), ...pts];
 const W = { width: 600, movingAverage: false };
 
 describe("折れ線のアンダーパフォームは逆三角", () => {
   it("モデル: 標準偏差1つ分以上悪い点に underperform が付く", () => {
-    expect(buildChartModel(pts, "ps", { ...W, kind: "line", highlight: true }).dots.map((d) => d.underperform)).toEqual([false, false, false, false, false, false, true, false]);
+    expect(buildChartModel(pts, "ps", { ...W, kind: "line", highlight: true, history }).dots.map((d) => d.underperform)).toEqual([false, false, false, false, false, false, true, false]);
   });
   it("デス数は少ないほうが良いので、多い試合が underperform", () => {
     const ds = [4, 4, 4, 4, 4, 4, 20, 4].map((d, i) => pt(i + 1, { d }));
-    expect(buildChartModel(ds, "d", { ...W, kind: "line", highlight: true }).dots.map((x) => x.underperform)[6]).toBe(true);
+    expect(buildChartModel(ds, "d", { ...W, kind: "line", highlight: true, history: [...pastMatches((i) => ({ d: i % 2 ? 5 : 3 })), ...ds] }).dots.map((x) => x.underperform)[6]).toBe(true);
   });
   it("SVG: 円の代わりに下向きの三角(polygon.mm-tri-under)を描き、押して試合を開ける", () => {
     const el = document.createElement("div");
-    el.innerHTML = renderChartSvg(buildChartModel(pts, "ps", { ...W, kind: "line", highlight: true }));
+    el.innerHTML = renderChartSvg(buildChartModel(pts, "ps", { ...W, kind: "line", highlight: true, history }));
     expect(el.querySelectorAll("circle.mm-dot")).toHaveLength(7);
     const tri = el.querySelectorAll("polygon.mm-tri-under");
     expect(tri).toHaveLength(1);
@@ -40,7 +43,7 @@ describe("折れ線のアンダーパフォームは逆三角", () => {
   });
   it("重ね合わせの折れ線も同じ", () => {
     const el = document.createElement("div");
-    el.innerHTML = renderOverlaySvg(buildOverlayModel(pts, ["ps"], { width: 600, kind: "line", highlight: true }));
+    el.innerHTML = renderOverlaySvg(buildOverlayModel(pts, ["ps"], { width: 600, kind: "line", highlight: true, history }));
     expect(el.querySelectorAll("polygon.mm-overlay-tri-under")).toHaveLength(1);
     expect(el.querySelectorAll("circle.mm-overlay-dot")).toHaveLength(7);
   });

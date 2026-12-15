@@ -8,6 +8,7 @@ import { splitMatches } from "../../src/core/note";
 import { buildMatchMarkdown, createInitialState, defaultTemplates } from "../../src/wizard/flow";
 import type { MatchPoint } from "../../src/graph/types";
 import { INPUT } from "./helpers";
+import { pastMatches } from "../history-helper";
 
 type Fn = (...a: unknown[]) => unknown;
 const renderDashboard = (dom as unknown as Record<string, Fn>).renderDashboard;
@@ -56,7 +57,9 @@ describe("v0.9.0 ダッシュボードの改善", () => {
   });
 
   it("REQ-112 棒と折れ線を切り替えられ、アウトパフォームの点が大きい", () => {
-    const line = mount(five, state({ trend: { metrics: ["ps"], overlay: false, kind: "line" } }));
+    // 強調はその試合より前の全履歴で判定する(T-0469)。基準になる過去20試合(Day 0)は表示しない
+    const past = pastMatches((i) => ({ ps: i % 2 ? 110 : 90, result: "VICTORY", agent: "セージ", map: "アセント" }));
+    const line = mount([...past, ...five], state({ filter: { range: { kind: "day", day: 1 }, agents: [], maps: [] }, trend: { metrics: ["ps"], overlay: false, kind: "line" } }));
     const radii = Array.from(line.querySelectorAll(".mm-chart-card circle.mm-dot")).map((c) => Number(c.getAttribute("r")));
     expect(radii).toHaveLength(5);
     expect(radii.slice(0, 4).every((x) => x === 5)).toBe(true);
@@ -72,10 +75,12 @@ describe("v0.9.0 ダッシュボードの改善", () => {
   });
 
   it("REQ-113 絞り込み(期間・ピック・ステージ・成績)とリセット・件数", () => {
-    const pts = [...five.map((p) => ({ ...p })), pt(6, { ps: 100, agent: "ジェット", map: "ヘイヴン", result: "DEFEAT" })];
+    // 成績はその試合より前の全履歴で判定し、先頭20試合は判定対象外(T-0469)。基準になる過去20試合を前に置く
+    const history = pastMatches((i) => ({ ps: i % 2 ? 110 : 90, agent: "レイズ", map: "バインド", result: "VICTORY" }));
+    const pts = [...history, ...five.map((p) => ({ ...p })), pt(6, { ps: 100, agent: "ジェット", map: "ヘイヴン", result: "DEFEAT" })];
     const out = mount(pts, state({ filter: { range: { kind: "all" }, agents: ["セージ"], maps: [], performance: "out" } }));
     expect(out.querySelectorAll(".mm-dash-table tbody tr")).toHaveLength(1); // セージの中で PS が突出した1試合
-    expect(out.querySelector(".mm-filter-count")?.textContent).toContain("1 / 全6試合");
+    expect(out.querySelector(".mm-filter-count")?.textContent).toContain("1 / 全26試合");
     for (const row of ["period", "pick", "stage", "perf"]) expect(out.querySelector(`.mm-filter-row[data-row="${row}"]`)).not.toBeNull();
     const under = mount(pts, state({ filter: { range: { kind: "all" }, agents: ["セージ"], maps: [], performance: "under" } }));
     expect(under.querySelectorAll(".mm-dash-table tbody tr")).toHaveLength(0); // 標準偏差1つ分以上悪い試合はない
