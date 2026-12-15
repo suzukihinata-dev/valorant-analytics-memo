@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
 import { CHART_LAYOUT, buildOverlayModel, renderOverlaySvg, xTickLabels } from "../../src/graph/chart";
 import type { MatchPoint } from "../../src/graph/types";
@@ -34,6 +35,19 @@ describe("buildOverlayModel(T-0246)", () => {
         expect(b.range!.minY).toBeGreaterThanOrEqual(top - 1e-9);
         expect(b.range!.maxY).toBeLessThanOrEqual(top + plotH + 1e-9);
       }
+    });
+    it("高さ0%の集計棒も、描画域の高さの透明な当たり判定で終点の試合を示す", () => {
+      const m = buildOverlayModel([pt(1, { ps: 100 }), pt(2, { ps: 200 })], ["ps"], { width: 600, windowSize: 1 });
+      expect(m.bars[0].height).toBe(0);
+      const doc = new DOMParser().parseFromString(renderOverlaySvg(m), "image/svg+xml");
+      const hits = Array.from(doc.querySelectorAll("rect.mm-overlay-hit"));
+      expect(hits).toHaveLength(2);
+      expect(hits[0].getAttribute("data-match")).toBe("1");
+      expect(hits[0].getAttribute("data-path")).toBe("p.md");
+      expect(hits[0].getAttribute("data-metric")).toBe("ps");
+      expect(Number(hits[0].getAttribute("height"))).toBeCloseTo(plotH, 5);
+      expect(Number(hits[0].getAttribute("y"))).toBeCloseTo(top, 5);
+      expect(hits[0].querySelector("title")?.textContent).toContain("平均 100");
     });
     it("小さいほど良い指標は集計棒でも小さい値ほど高く、説明は元の値にする", () => {
       const m = buildOverlayModel([pt(1, { d: 2 }), pt(2, { d: 10 }), pt(3, { d: 6 })], ["d"], { width: 600, windowSize: 1 });
