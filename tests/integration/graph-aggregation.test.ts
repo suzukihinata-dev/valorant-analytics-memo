@@ -38,6 +38,14 @@ describe("集計した推移と指標の選択", () => {
     last.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(opened).toEqual([5]);
   });
+  it("重ね合わせで高さ0%の集計棒も、当たり判定を押すと終点の試合へ移動できる(T-0467)", () => {
+    const el = document.createElement("div");
+    const opened: number[] = [];
+    renderDashboard(el, points, { ...state, trend: { metrics: ["ps"], overlay: true, windowSize: 1 } }, { customMetrics: [], derived: [] }, { onState: () => {}, onOpenMatch: (_p, n) => opened.push(n), onRecord: () => {} });
+    const hit = el.querySelector<SVGElement>('.mm-dash-trend rect.mm-overlay-hit[data-match="1"]')!;
+    hit.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    expect(opened).toEqual([1]);
+  });
   it("小さいほど良いデス数は折れ線で小さい値ほど上に出す", () => {
     const deaths = points.slice(0, 2).map((p, i) => ({ ...p, values: { ...p.values, d: i === 0 ? 2 : 10 } }));
     const model = buildChartModel(deaths, "d", { width: 600, movingAverage: false, kind: "line" });
