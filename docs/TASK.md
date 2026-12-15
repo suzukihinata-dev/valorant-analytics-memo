@@ -4,7 +4,7 @@
 
 依存関係の図: [DEPENDENCIES.md](DEPENDENCIES.md)
 
-未リリース：develop は v2.8.0 より 122 コミット先行（マージした PR 7 件。前回のリリース v2.8.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
+未リリース：develop は v2.9.0 より 43 コミット先行（マージした PR 3 件。前回のリリース v2.9.0 以降）。目標のまとめレビューが閉じたら `/testfirst-waterfall:release` でリリースする。
 
 ## v0.2.0 入力画面の改善
 
@@ -70,23 +70,27 @@
 
 ## v0.8.0 ダッシュボードと特徴量
 
-進捗：15 / 15 件完了
+進捗：19 / 19 件完了
 
 - [x] T-0242 [REQ] ダッシュボードと特徴量(棒グラフ・相関ヒートマップ・特徴量の追加・色分け) (#242) @suzukihinata-dev
 - [x] T-0243 [BD] ダッシュボードと特徴量(統計・相関・式・重ね合わせ・画面) (#243)
 - [x] T-0459 [BD] グラフの試合数ごとの集計と指標選択 UI の設計変更 (#459) @suzukihinata-dev
 - [x] T-0464 [BD] 過去の試合に基づく成績判定と除外フィルターの設計変更 (#464) @suzukihinata-dev
+- [x] T-0476 [BD] 折れ線グラフの均し（直近 n 試合の平均）の設計変更 (#476) @suzukihinata-dev
 - [x] T-0245 [DD] 統計・相関・色分け・式・期間・ダッシュボードの状態 (#245)
 - [x] T-0246 [DD] 重ね合わせの棒グラフ (#246)
 - [x] T-0247 [DD] ダッシュボード画面・特徴量の UI・表の色分け (#247)
 - [x] T-0460 [DD] 推移グラフの直近 n 試合集計と指標選択の詳細設計 (#460) @suzukihinata-dev
 - [x] T-0465 [DD] 過去の試合による成績判定と除外フィルターの詳細設計 (#465) @suzukihinata-dev
+- [x] T-0477 [DD] 折れ線グラフの均しの詳細設計 (#477) @suzukihinata-dev
 - [x] T-0249 [IMP] 統計・相関・色分け・式・期間・ダッシュボードの状態の実装 (#249)
 - [x] T-0251 [IMP] 重ね合わせの棒グラフの実装 (#251)
 - [x] T-0253 [IMP] ダッシュボード画面・特徴量の UI・表の色分けの実装 (#253)
 - [x] T-0462 [IMP] 表示速度テストの一時スキップ (#462) @suzukihinata-dev
 - [x] T-0467 [IMP] 推移グラフの移動集計・表示方向・指標選択を実装 (#467) @suzukihinata-dev
 - [x] T-0469 [IMP] 過去の全試合を基準にした成績判定と除外フィルターを実装 (#469) @suzukihinata-dev
+- [x] T-0480 [IMP] 折れ線グラフの均しを実装 (#480) @suzukihinata-dev
+- [x] T-0479 [REVIEW] まとめレビュー: v0.8.0 ダッシュボードと特徴量 (#479) @suzukihinata-dev
 
 ## v0.9.0 ダッシュボードの改善とメンバーのスコアボード
 
@@ -110,4 +114,4 @@ Issue がありません。`/testfirst-waterfall:plan`（Codex は `$testfirst-p
 
 どの目標（Milestone）にも紐付いていない Issue です。`/testfirst-waterfall:triage`（Codex は `$testfirst-triage`）で付け先を決めてください。
 
-- [ ] T-0473 [IMP] バージョンを 2.9.0 に上げる (#473) @suzukihinata-dev
+- [ ] T-0483 [IMP] バージョンを 2.10.0 に上げる (#483) @suzukihinata-dev

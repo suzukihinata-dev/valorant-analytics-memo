@@ -90,6 +90,8 @@ export interface ChartDot {
   outperform?: boolean;
   /** アンダーパフォーム(平均より標準偏差1つ分以上悪い)。折れ線では逆三角で描く。highlight 指定のときだけ。 */
   underperform?: boolean;
+  /** 均した折れ線で、窓の中央値の y(T-0480 で追加)。 */
+  medianY?: number;
 }
 /** 棒グラフの1本(値のある試合だけ。y は棒の上端、height は 0 の線までの長さ)。 */
 export interface ChartBar {
@@ -118,12 +120,14 @@ export interface ChartModel {
   xTicks: { x: number; label: string }[];
   average: { y: number; label: string } | null;
   movingAverage: { x: number; y: number }[] | null;
+  /** 均した折れ線の帯(窓の最小〜最大の y)。値のない窓で切った区間の配列。均さないときはない(T-0480 で追加)。 */
+  band?: { x: number; minY: number; maxY: number }[][];
   /** 値が1つもないとき true(「記録なし」を中央に出す)。 */
   empty: boolean;
 }
 
 /** ダッシュボードの設定の一部(推移・ヒートマップ・表)。 */
-export type TrendSettings = { metrics: MetricId[]; overlay: boolean; windowSize?: number; /** 棒か折れ線か。なければ棒(T-0266 で追加) */ kind?: ChartKind };
+export type TrendSettings = { metrics: MetricId[]; overlay: boolean; windowSize?: number; /** 棒か折れ線か。なければ棒(T-0266 で追加) */ kind?: ChartKind; /** 折れ線を直近 windowSize 試合の平均で均す。なければオフ(T-0476 で追加) */ smooth?: boolean };
 export type HeatmapSettings = { metrics: MetricId[]; /** 信頼区間の水準(%)。なければオフ(T-0289 で追加) */ confidence?: number; /** 非表示にした特徴量の組(pairKey)。なければなし(T-0289 で追加) */ hidden?: string[] };
 export type TableSettings = { metrics: MetricId[]; /** 一覧表だけのフィルター(T-0291 で追加) */ filter?: TableFilter };
 /** ページ全体の設定(絞り込み・推移・ヒートマップ・表)。名前を付けて保存する(REQ-122)。 */

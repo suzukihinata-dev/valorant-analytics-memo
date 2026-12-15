@@ -23,3 +23,31 @@
 - [x] 試合数の初期値・変更・保存復元と、不正値・旧設定の扱いを確認する
 - [x] 指標の検索可能なリストで複数選択・解除でき、保存後に選択が復元される
 - [x] 指標リストをキーボードで開閉・検索・選択でき、Escape で閉じられる
+
+## 折れ線の均し（T-0477）
+
+基本設計: `docs/design/basic/view-graph.md`「折れ線の均し（T-0476）」。対象: `chart.ts`、`types.ts`、`refresh.ts`、`dom.ts`、`styles.css`。
+
+### 契約
+
+- `buildChartModel` は `kind: "line"` で `windowSize` があるとき、`buildTrendWindows` の各窓の平均を点にする。点の位置は窓の終点の x、`path`・`matchNumber` は終点の試合、吹き出しは集計棒と同じ書式（期間・有効件数・平均・最小・最大・中央値の実値）。値のない窓は点を作らず、線（`segments`）と帯はそこで切る。点に勝敗の色は付けない（`result` なし）。
+- 均した線のモデルは `band`（窓の最小〜最大の y の列。値のない窓で切った区間の配列）と、各点の中央値の y（`medianY`）を持つ。縦軸は窓の最小・最大を含む範囲にする。小さいほど良い指標は従来の折れ線と同じく上下を反転する。`movingAverage` は作らない。
+- `windowSize` のある折れ線では `highlight` があっても `outperform`・`underperform` を付けない。`windowSize` がなければ従来どおり（`history` による履歴の判定）。
+- `renderChartSvg` は帯を線の背後に `polygon.mm-window-band`（CSS 変数の色・半透明・`pointer-events="none"`）、中央値を短い横線 `line.mm-window-median` で描く。
+- `buildOverlayModel` は `kind: "line"` で `windowSize` があるとき、集計棒と同じ指標ごとの最小〜最大による 0〜100% の変換で、平均の点・帯・中央値を作る。吹き出しは実値、試合ごとの印は付けない。`renderOverlaySvg` は指標ごとの帯を `polygon.mm-window-band[data-metric]` で描く。
+- `parseTrend` は `smooth` が真偽値のときだけ保つ（それ以外は付けない＝オフ）。テンプレートの推移の設定も同じ。
+- `renderDashboard` は折れ線のときだけ「均す」ボタン（`button.mm-smooth-toggle`、`aria-label="均す"`、`aria-pressed`）を出し、押すと `trend.smooth` を反転して通知する。棒、または折れ線で `smooth` が真のときに `windowSize` を渡す。均した線の凡例・説明文は、直近 n 試合の平均・最小〜最大の帯・中央値と、試合ごとの印がないことを示す。
+- 先行する結合テスト `tests/integration/line-smoothing.test.ts` は実装 Issue の担当に付け替え、実装時に pending を外す。
+
+### テストリスト（実装は1 Issue）
+
+- [x] 均した折れ線: 各窓の平均を点にし、吹き出しに期間・有効件数・平均・最小・最大・中央値を出し、終点の試合を指す
+- [x] 均した折れ線: 値のない窓は点を作らず、線と帯をそこで切る
+- [x] 均した折れ線: 帯（最小〜最大）と中央値の y を持ち、縦軸に収まり、SVG に帯と中央値の印を描く
+- [x] 均した折れ線: 小さいほど良い指標は小さい平均ほど上に描く
+- [x] 均した折れ線: highlight と履歴があっても試合ごとの印を付けず、均さない折れ線は従来どおり印を付ける
+- [x] 重ね合わせの均した折れ線: 指標ごとに最小〜最大で正規化した平均・帯・中央値を作り、吹き出しは実値、印は付けない
+- [x] 推移の設定: `smooth` の真偽値を保存・復元し、真偽値でない値と旧設定はオフにする
+- [x] ダッシュボード: 「均す」ボタンを折れ線のときだけ出し、押下状態を示し、押すと `smooth` を反転して通知する
+- [x] ダッシュボード: 均すと均した線を描いて点で終点の試合へ移動でき、凡例・説明文が均した線の意味を示す。均さなければ従来の凡例
+- [x] 先行する結合テスト（`line-smoothing.test.ts` の4件）の pending を外して通す
