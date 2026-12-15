@@ -17,4 +17,10 @@ describe("均した折れ線", () => {
     expect(m.dots[4].y).toBeLessThan(m.dots[0].y); // 平均 190 は 平均 10 より上
     expect(m.movingAverage).toBeNull();
   });
+  it("値のない窓は点を作らず、線をそこで切る", () => {
+    const gap = [undefined, undefined, 10, undefined, undefined, undefined, 20].map((ps, i) => pt(i + 1, { ps }));
+    const m = buildChartModel(gap, "ps", { ...LINE, windowSize: 2 });
+    expect(m.dots.map((d) => d.matchNumber)).toEqual([3, 4, 7]);
+    expect(m.segments.map((seg) => seg.length)).toEqual([2, 1]);
+  });
 });
