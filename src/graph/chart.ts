@@ -289,7 +289,10 @@ export function buildOverlayModel(points: MatchPoint[], metrics: MetricId[], opt
       if (v === null || (!windows && maxOf[j] <= 0)) return;
       const bound = bounds?.[j];
       const fraction = (value: number) => {
-        if (!bound) return Math.max(0, value) / maxOf[j];
+        if (!bound) {
+          const f = Math.max(0, value) / maxOf[j];
+          return LOWER_IS_BETTER.includes(id) ? 1 - f : f;
+        }
         const f = bound.max === bound.min ? 0.5 : (value - bound.min) / (bound.max - bound.min);
         return LOWER_IS_BETTER.includes(id) ? 1 - f : f;
       };
