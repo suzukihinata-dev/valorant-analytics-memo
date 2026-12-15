@@ -351,6 +351,8 @@ export function renderOverlaySvg(model: OverlayModel): string {
         out.push(`<circle class="mm-overlay-dot${b.outperform ? " mm-overlay-dot-out" : ""}" cx="${num(b.cx)}" cy="${num(b.y)}" r="${b.outperform ? 7 : 4}" fill="${b.color}" data-metric="${esc(b.metric)}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></circle>`);
       }
     } else for (const b of model.bars) {
+      // 集計棒は高さ0%もありうるので、描画域の高さの透明な当たり判定を下に敷く(終点の試合へ移動できるように)
+      if (b.range) out.push(`<rect class="mm-overlay-hit mm-overlay-bar-hit" x="${num(b.x)}" y="${num(CHART_LAYOUT.padT)}" width="${num(b.width)}" height="${num(height - CHART_LAYOUT.padT - CHART_LAYOUT.padB)}" fill="transparent" pointer-events="all" data-metric="${esc(b.metric)}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></rect>`);
       out.push(`<rect class="mm-overlay-bar${b.outperform ? " mm-overlay-bar-out" : ""}"${b.outperform ? ' stroke="var(--text-normal)" stroke-width="2"' : ""} x="${num(b.x)}" y="${num(b.y)}" width="${num(b.width)}" height="${num(b.height)}" fill="${b.color}" data-metric="${esc(b.metric)}" data-path="${esc(b.path)}" data-match="${b.matchNumber}"><title>${esc(b.tooltip)}</title></rect>`);
       if (b.range) {
         const x = b.x + b.width / 2;
