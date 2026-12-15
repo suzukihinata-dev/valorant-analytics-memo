@@ -93,6 +93,13 @@ describe("ダッシュボードの状態(T-0245)", () => {
     await saveDashboardState(store, { ...SAVED_D, trend: { ...SAVED_D.trend, windowSize: 7 } });
     expect((await loadDashboardState(store)).trend.windowSize).toBe(7);
   });
+  it("試合数が壊れている・旧設定で無い場合は未指定として読み、ほかの推移の設定は保つ(T-0467)", async () => {
+    for (const windowSize of [0, -3, 2.5, "7", null]) {
+      const l = await loadDashboardState(memory({ dashboardState: { ...SAVED_D, trend: { ...SAVED_D.trend, windowSize } } }).store);
+      expect(l.trend).toEqual(SAVED_D.trend);
+      expect(l.trend.windowSize).toBeUndefined();
+    }
+  });
   it("壊れた項目だけ初期値にし、壊れていない項目は保つ。保存がなければ初期値", async () => {
     const d = defaultDashboard();
     expect(await loadDashboardState(memory().store)).toEqual(d);
