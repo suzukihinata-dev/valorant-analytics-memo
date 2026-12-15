@@ -40,6 +40,13 @@ describe("renderChartSvg", () => {
 });
 
 describe("renderChartSvg の棒グラフ(T-0215)", () => {
+  it("直近試合の集計棒に範囲と中央値を描く", () => {
+    const points = [10, 20, 30].map((ps, i) => ({ day: 1, matchNumber: i + 1, path: "Day 1.md", label: `D1-${i + 1}`, values: { custom: {}, ps } }));
+    const options = { width: 600, movingAverage: false, kind: "bar" as const, windowSize: 3 };
+    const svg = renderChartSvg(buildChartModel(points, "ps", options));
+    expect(svg).toContain("mm-window-range");
+    expect(svg).toContain("中央値");
+  });
   const bars = (vals: [number, "VICTORY" | "DEFEAT" | "DRAW" | undefined][]) =>
     renderChartSvg(buildChartModel(vals.map(([acs, r], i) => pt(i + 1, acs, r)), "acs", { width: 600, movingAverage: false, kind: "bar" }));
   it("棒を rect.mm-bar で描き、結果のクラス・data-path・data-match・title が付く。点は描かない", () => {

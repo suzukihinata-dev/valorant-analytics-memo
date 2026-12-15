@@ -26,7 +26,7 @@ describe("集計した推移と指標の選択", () => {
     expect(el.querySelector('input[aria-label="平均する試合数"]')).not.toBeNull();
     expect(el.querySelector('button[aria-label="表示する指標"]')).not.toBeNull();
   });
-  it.fails("集計棒に最大・最小・中央値を表示し、終点の試合へ移動できる [T-0467]", () => {
+  it("集計棒に最大・最小・中央値を表示し、終点の試合へ移動できる", () => {
     const el = document.createElement("div");
     const opened: number[] = [];
     renderDashboard(el, points, state, { customMetrics: [], derived: [] }, { onState: () => {}, onOpenMatch: (_p, n) => opened.push(n), onRecord: () => {} });
